@@ -123,6 +123,7 @@ function initStrategyUI(imported, preservedLegs){
     { kind:'call', label:'Call ۳', cls:'call', position:'n/a', qty:1, sym:'' },
     { kind:'call', label:'Call ۴', cls:'call', position:'n/a', qty:1, sym:'' },
     { kind:'call', label:'Call ۵', cls:'call', position:'n/a', qty:1, sym:'' },
+    { kind:'call', label:'Call ۶', cls:'call', position:'n/a', qty:1, sym:'' },
     { kind:'put',  label:'Put ۱',  cls:'put',  position:'n/a', qty:1, sym:'' },
     { kind:'put',  label:'Put ۲',  cls:'put',  position:'n/a', qty:1, sym:'' }
   ];
