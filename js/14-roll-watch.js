@@ -32,7 +32,7 @@ function renderRollWatch(){
   }
   const expiries = sortExpiries([...dates]);
   const field = $('#rollQuote').value;
-  hint.textContent = 'پرمیوم به ریال است. YTM بازده سالانه در صورت اعمال، بر مبنای قیمت دیده‌بان است. برای جزئیات روی خانه بزنید.';
+  hint.textContent = 'پرمیوم به ریال است. YTM بازده سالانه در صورت اعمال، بر مبنای قیمت دیده‌بان است. حجم، حجم معاملات روزانه همان قرارداد است. برای جزئیات روی خانه بزنید.';
   const header = expiries.map(d => `<th scope="col"><bdi>${escapeHtml(d)}</bdi><br><small>${daysToExpiry(parseJalaliDate(d)).toLocaleString('fa-IR')} روز تا سررسید</small></th>`).join('');
   const body = [...rows.keys()].sort((a,b) => a-b).map(strike => {
     const cells = expiries.map(d => {
@@ -40,7 +40,7 @@ function renderRollWatch(){
       const quotes = items && items.map(o => {
         const P = o[field], r = computeWatchlistRow(o);
         const index = rollVisibleContracts.push(o) - 1;
-        return `<button type="button" class="roll-contract" data-roll-index="${index}" aria-haspopup="dialog" title="${escapeAttr(o.sym)}" aria-label="جزئیات ${escapeAttr(o.sym)}">پرمیوم: <bdi>${P > 0 ? fmt0(P) : '—'}</bdi><br>YTM: ${rollRate(r.deepPct, 2)}</button>`;
+        return `<button type="button" class="roll-contract" data-roll-index="${index}" aria-haspopup="dialog" title="${escapeAttr(o.sym)}" aria-label="جزئیات ${escapeAttr(o.sym)}">پرمیوم: <bdi>${P > 0 ? fmt0(P) : '—'}</bdi><br>YTM: ${rollRate(r.deepPct, 2)}<br>حجم: <bdi>${o.tvol > 0 ? fmt0(o.tvol) : '—'}</bdi></button>`;
       }).join('');
       return `<td>${quotes || '—'}</td>`;
     }).join('');
@@ -60,7 +60,7 @@ function openRollDetails(o){
     <p>سود از امروز تا سررسید = مبلغ سود ÷ سرمایهٔ مبنا × ۱۰۰<br>${eq(`${num(amount)} ÷ ${num(r.denom)} × 100`)} = <b>${rollRate(period, 4)}</b></p>
     <p>بازده سالانه: <b>${rollRate(annual, 2)}</b></p></section>`;
   $('#rollDetailsTitle').textContent = `محاسبات ${o.sym}`;
-  $('#rollDetailsBody').innerHTML = `<p>${r.isCall ? 'اختیار خرید' : 'اختیار فروش'} ${escapeHtml(o.underlying)} · سررسید <bdi>${escapeHtml(o.expiryStr)}</bdi> · ${r.days} روز تا سررسید</p>
+  $('#rollDetailsBody').innerHTML = `<p>${r.isCall ? 'اختیار خرید' : 'اختیار فروش'} ${escapeHtml(o.underlying)} · سررسید <bdi>${escapeHtml(o.expiryStr)}</bdi> · ${r.days} روز تا سررسید · حجم معاملات: <bdi>${o.tvol > 0 ? fmt0(o.tvol) : '—'}</bdi></p>
     <section><h3>قیمت‌های مبنای دیده‌بان (ریال)</h3><p>دارایی پایه: <b>${num(r.S)}</b> | قیمت اعمال: <b>${num(r.strike)}</b> | پرمیوم اختیار: <b>${num(r.price)}</b></p></section>` +
     (!r.isCall ? '<p>در دیده‌بان اختیار، محاسبات اعمال (Deep) و سوخت برای اختیار فروش تعریف نشده‌اند.</p>' :
     `<section><h3>کارمزد و سرمایهٔ مبنا</h3><p>${feeLine}</p><p>پرمیوم خالص = پرمیوم − کارمزد = ${eq(`${num(r.price)} − ${num(r.fee)} = ${num(r.netPremium)}`)} ریال</p>
