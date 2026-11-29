@@ -56,6 +56,7 @@
       <button class="nav-item" data-view="marketmap"><span class="ico">🗺</span> نقشه بازار اختیار</button>
       <button class="nav-item" data-view="coveredcall"><span class="ico">🛡</span> استراتژی کاورد کال <span class="badge" id="ccBadge">0</span></button>
       <button class="nav-item" data-view="report"><span class="ico">📋</span> گزارش موقعیت‌ها <span class="badge" id="rpBadge">0</span></button>
+      <button class="nav-item" data-view="analytical"><span class="ico">🧭</span> گزارش تحلیلی موقعیت‌ها</button>
       <button class="nav-item" data-view="ledger"><span class="ico">📒</span> موقعیت‌های بسته‌شده</button>
       <!-- منوی تست استراتژی برگشت داده شد -->
       <button class="nav-item" data-view="strategytest"><span class="ico">🧪</span> تست استراتژی</button>
@@ -485,6 +486,33 @@
       </section>
     </div>
 
+    <!-- ========== پنل گزارش تحلیلی موقعیت‌ها ========== -->
+    <div class="app hidden" data-panel="analytical">
+      <header class="topbar">
+        <div class="logo">🧭</div>
+        <div>
+          <h1>گزارش تحلیلی موقعیت‌ها</h1>
+          <div class="sub">سود و زیان آفست، سود و زیان اعمال در تاریخ اعمال و مانده تا اعمال — به تفکیک هر استراتژی</div>
+        </div>
+        <div class="topbar-actions"><span class="status" id="anStatus"><span class="dot wait"></span>در انتظار داده</span></div>
+      </header>
+      <section class="card">
+        <div class="card-head"><div class="num">🧭</div><h2>جدول تحلیلی استراتژی‌ها</h2><div class="hint" id="anTableHint"></div></div>
+        <div class="card-body">
+          <div class="summary" id="anSummary"></div>
+          <div class="table-wrap" style="max-height:calc(100vh - 420px)">
+            <table id="anTable"><tbody><tr><td colspan="4" style="text-align:center;padding:30px;color:#64748b">هنوز تحلیلی موجود نیست.</td></tr></tbody></table>
+          </div>
+          <div class="note" style="margin-top:14px">
+            <b>راهنما:</b>
+            <b>سود و زیان آفست:</b> سود/زیان لحظه‌ای فعلی بر مبنای قیمت‌های جاری بازار (همان ستون «سود/زیان» گزارش موقعیت‌ها).
+            <b>سود و زیان اعمال در تاریخ اعمال:</b> سود/زیان کل استراتژی در سررسید، بر اساس وضعیت هر اختیار (اعمال/سوخت) و ارزش ذاتی به قیمت فعلی دارایی پایه.
+            <b>سود و زیان مانده تا اعمال:</b> تفاضلِ این دو؛ یعنی سودی که از الان تا تاریخ اعمال (سررسید) به نتیجهٔ نهایی اضافه می‌شود.
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- ========== پنل تست استراتژی ========== -->
     <div class="app hidden" data-panel="strategytest">
       <header class="topbar">
@@ -697,5 +725,6 @@
 <script src="js/15-position-ledger.js"></script>
 <script src="js/13-strategy-test.js"></script>
 <script src="js/16-cloud-sync.js"></script>
+<script src="js/17-analytical-report.js?v=20261129"></script>
 </body>
 </html>
