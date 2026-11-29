@@ -1,0 +1,25 @@
+name: update-prices
+on:
+  schedule:
+    - cron: '*/15 4-11 * * 0-4,6'   # ساعات بازار به وقت UTC (۷:۳۰ تا ۱۴:۴۵ تهران)؛ شنبه تا چهارشنبه + پنجشنبه
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: update-prices
+  cancel-in-progress: true
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/fetch-prices.mjs
+      - name: commit
+        run: |
+          git config user.name "price-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add prices.json prices.js
+          git diff --cached --quiet || (git commit -m "update prices" && git push)
