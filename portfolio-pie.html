@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پورتفوی من</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#4f46e5;--bg:#f3f4f8;--ink:#1f2433;--mut:#6b7280;--line:#e8eaf0}
+*{box-sizing:border-box}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);margin:0;color:var(--ink);display:flex;min-height:100vh}
+nav{width:230px;background:#1e1b4b;color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;flex-shrink:0}
+nav .logo{font-weight:700;font-size:18px;padding:0 10px 22px;border-bottom:1px solid #ffffff22;margin-bottom:14px}
+nav a{display:flex;gap:10px;align-items:center;padding:11px 14px;border-radius:10px;color:#c7c9ee;cursor:pointer;margin-bottom:4px;font-size:14.5px}
+nav a:hover{background:#ffffff14}
+nav a.act{background:var(--pri);color:#fff}
+main{flex:1;padding:26px 30px;min-width:0}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+.view{display:none}.view.act{display:block}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+button,select{font-family:inherit;padding:8px 15px;border:1px solid #d5d8e2;border-radius:9px;background:#fff;cursor:pointer;font-size:13.5px}
+button:hover{border-color:var(--pri)}
+button.primary{background:var(--pri);color:#fff;border-color:var(--pri)}
+#status{font-size:13px;color:var(--mut)}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px #1e1b4b0d;margin-bottom:20px}
+.card h2{font-size:16px;margin:0 0 14px}
+.kpi{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.kpi .card{flex:1;min-width:200px;margin:0}
+.kpi small{color:var(--mut)}.kpi b{display:block;font-size:22px;margin-top:6px}
+.chartbox{display:flex;flex-direction:column;align-items:center;gap:18px}
+canvas{max-width:100%;height:auto}
+.legend{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 24px}
+.legend div{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.legend i{width:13px;height:13px;border-radius:4px;display:inline-block}
+.tablewrap{overflow:auto;max-height:560px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:#f6f7fb;position:sticky;top:0;font-weight:500;color:var(--mut)}
+td.num{direction:ltr}
+tr.neg td.val{color:#c0392b}
+.ok{color:#1a8a3a}.err{color:#c0392b}.man{color:#888}.wrn{color:#b45309}
+input.pr{width:110px;direction:ltr;text-align:right;padding:4px;border:1px solid #d5d8e2;border-radius:6px;font-family:inherit}
+.entry{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:20px;align-items:start}
+@media(max-width:1000px){.entry{grid-template-columns:1fr}}
+@media(max-width:700px){body{flex-direction:column}nav{width:100%;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px;padding:10px}nav .logo{display:none}}
+.side label{display:block;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+.side input[type=text],.side input[type=number]{width:100%;padding:9px;border:1px solid #d5d8e2;border-radius:9px;font-family:inherit}
+.side .chk{display:flex;align-items:center;gap:6px;margin:8px 0}
+.side .chk label{margin:0;color:var(--ink)}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.alist{max-height:620px;overflow:auto}
+.alist>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.alist small{color:var(--mut)}
+.alist button{padding:3px 10px;font-size:12px}
+.alist button.del{color:#c0392b}
+tr.editing td{background:#fff8dc}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">📊 پورتفوی من</div>
+  <a data-v="report" class="act">📈 گزارش</a>
+  <a data-v="entry">✏️ ورود و ویرایش اطلاعات</a>
+  <a href="index.html" style="margin-top:10px;border-top:1px solid #ffffff22;border-radius:0;padding-top:12px">🏠 بازگشت به پنل</a>
+</nav>
+<main>
+
+<section class="view act" id="v-report">
+  <h1>گزارش پورتفوی</h1>
+  <div class="sub">قیمت زنده از TSETMC و ره‌آورد ۳۶۵</div>
+  <div class="bar">
+    <button class="primary" id="btnRefresh">بروزرسانی قیمت‌ها</button>
+    <label>قیمت: <select id="priceType">
+      <option value="pDrCotVal">آخرین معامله</option>
+      <option value="pClosing">قیمت پایانی</option>
+    </select></label>
+    <label>گروه‌بندی: <select id="groupBy">
+      <option value="type">نوع دارایی</option>
+      <option value="asset">هر دارایی</option>
+    </select></label>
+    <button id="btnPng">دانلود PNG</button>
+    <span id="status"></span>
+  </div>
+  <div class="kpi"><div class="card"><small>ارزش خالص کل (ریال)</small><b id="total"></b></div></div>
+  <div class="card chartbox">
+    <canvas id="pie" width="460" height="460"></canvas>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="card">
+    <h2>جزئیات دارایی‌ها</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>نوع</th><th>دارایی</th><th>تعداد</th><th>آخرین قیمت</th><th>ارزش خالص</th><th>وضعیت</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="view" id="v-entry">
+  <h1>ورود و ویرایش اطلاعات</h1>
+  <div class="sub">دارایی جدید اضافه کنید یا از فهرست، ویرایش/حذف کنید</div>
+  <div class="entry">
+    <div class="card side">
+      <h2 id="formTitle">افزودن دارایی</h2>
+      <label>نوع دارایی</label>
+      <input type="text" id="fType" list="types" placeholder="مثلاً سهام">
+      <datalist id="types"></datalist>
+      <label>نام دارایی (نماد)</label>
+      <input type="text" id="fName" placeholder="مثلاً وبملت">
+      <label>تعداد</label>
+      <input type="number" id="fQty" step="any">
+      <label>قیمت (ریال)</label>
+      <input type="number" id="fPrice" step="any">
+      <div class="chk"><input type="checkbox" id="fManual"><label for="fManual">قیمت دستی (نماد در TSETMC نیست)</label></div>
+      <div class="chk"><input type="checkbox" id="fShort"><label for="fShort">موقعیت فروش (ارزش منفی)</label></div>
+      <div class="btns">
+        <button class="primary" id="fSave">افزودن</button>
+        <button id="fCancel" style="display:none">انصراف</button>
+      </div>
+      <div class="btns" style="margin-top:22px;border-top:1px solid var(--line);padding-top:14px">
+        <button id="btnExport">خروجی JSON</button>
+        <button id="btnImport">ورودی JSON</button>
+        <button id="btnReset">بازنشانی</button>
+      </div>
+      <label style="margin-top:22px">آدرس فایل قیمت‌ها (raw ریپوی شما؛ برای اجرای محلی الزامی است)</label>
+      <input type="text" id="fPUrl" placeholder="https://raw.githubusercontent.com/USER/REPO/main/prices.json" style="direction:ltr">
+      <input type="file" id="fileIn" accept=".json" style="display:none">
+    </div>
+    <div class="card">
+      <h2>فهرست دارایی‌ها</h2>
+      <div class="alist" id="alist"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+<script src="prices.js"></script>
+<script>
+document.querySelectorAll('nav a[data-v]').forEach(a=>a.onclick=()=>{
+  document.querySelectorAll('nav a[data-v]').forEach(x=>x.classList.toggle('act',x===a));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('act',v.id==='v-'+a.dataset.v));
+  window.scrollTo(0,0);
+});
+</script>
+<script>
+// ===== داده‌ها (از تب «دیتا») =====
+// sign=-1 : موقعیت فروش (ارزش منفی) ; auto=false : قیمت در TSETMC نیست و دستی است
+const DEFAULT_DATA = [
+ {type:'سهام',name:'وبملت',qty:609079,price:1518},
+ {type:'طلا',name:'طلا',qty:136980,price:169994},
+ {type:'سهام',name:'سقاین',qty:1418107,price:34600},
+ {type:'نقره',name:'نقران',qty:6067476,price:11033},
+ {type:'اختیار',name:'خودرو',qty:160158752,price:698},
+ {type:'اختیار',name:'اهرم',qty:1400000,price:91320},
+ {type:'نقره',name:'سیمین',qty:12300000,price:11315},
+ {type:'درآمدثابت',name:'کیان',qty:2088108,price:117290},
+ {type:'سهام',name:'پالایش',qty:436044,price:571052},
+ {type:'طلا',name:'عیار',qty:661048,price:661000},
+ {type:'اختیار',name:'ضخود1322',qty:37248000,price:46,sign:-1},
+ {type:'اختیار',name:'ضخود1319',qty:64064000,price:116,sign:-1},
+ {type:'اختیار',name:'ضخود1320',qty:43326000,price:86,sign:-1},
+ {type:'اختیار',name:'ضخود1321',qty:14170000,price:68,sign:-1},
+ {type:'اختیار',name:'ضخود9027',qty:280000,price:33500,sign:-1},
+ {type:'اختیار',name:'ضخود9028',qty:350000,price:28949,sign:-1},
+ {type:'اختیار',name:'ضخود9030',qty:220000,price:20000,sign:-1},
+ {type:'اختیار',name:'ضخود9029',qty:550000,price:23999,sign:-1},
+ {type:'نقره',name:'گواهی سپرده پیوسته شمش نقره 999.9',qty:17028,price:4500000,rv:35945},
+ {type:'طلا',name:'گواهی سپرده پیوسته شمش طلای +995',qty:571,price:34910150,rv:27501},
+ {type:'کالا',name:'گواهی سپرده پیوسته قیر',qty:3486,price:1230630,rv:44056},
+ {type:'درآمدثابت',name:'وجه نقد',qty:1,price:172394370252,auto:false,cash:true},
+];
+const COLORS=['#2563eb','#f59e0b','#10b981','#ef4444','#8b5cf6','#06b6d4','#ec4899','#84cc16','#f97316','#64748b',
+ '#14b8a6','#a855f7','#eab308','#0ea5e9','#d946ef','#22c55e','#fb7185','#94a3b8'];
+
+const API='https://cdn.tsetmc.com/api/';
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const norm=s=>s.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]/g,'').trim();
+const $=id=>document.getElementById(id);
+
+// کش کد نماد
+let codeCache=JSON.parse(localStorage.getItem('tsetmcCodes')||'{}');
+// قیمت دستی کاربر
+let manual=JSON.parse(localStorage.getItem('manualPrices')||'{}');
+let DATA=JSON.parse(localStorage.getItem('portfolioData')||'null')||JSON.parse(JSON.stringify(DEFAULT_DATA));
+const save=()=>localStorage.setItem('portfolioData',JSON.stringify(DATA.map(({status,date,...r})=>r)));
+function initStatus(){DATA.forEach(d=>{ if(!d.status) d.status = d.auto===false ? 'دستی' : 'قیمت فایل'; });}
+// دارایی‌های ره‌آورد ۳۶۵ (شناسه دارایی)
+const RV={'گواهی سپرده پیوسته شمش نقره 999.9':35945,'گواهی سپرده پیوسته شمش طلای +995':27501,'گواهی سپرده پیوسته قیر':44056};
+DATA.forEach(d=>{ if(RV[d.name] && !d.rv){d.rv=RV[d.name]; d.auto=true; d.status='قیمت فایل';} });
+initStatus();
+
+// ===== قیمت گواهی‌های ره‌آورد ۳۶۵ =====
+let rvUpdated='';
+const faNum=n=>Number(n).toLocaleString('fa-IR');
+function ageTxt(ms){
+  const m=Math.max(1,Math.round(ms/6e4));
+  if(m<60)return faNum(m)+' دقیقه پیش';
+  if(m<1440)return faNum(Math.round(m/60))+' ساعت پیش';
+  return faNum(Math.round(m/1440))+' روز پیش';
+}
+async function getJSON(u,ms){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||30000);
+  try{
+    const r=await fetch(u,{signal:c.signal,cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    return await r.json();
+  }finally{clearTimeout(t);}
+}
+// قیمت زنده از پاسخ API ره‌آورد
+const rvLive=j=>{const lt=j&&j.data&&j.data.last_trade;return lt?(lt.real_close_price??lt.close_price??lt.price):null;};
+// قیمت از فایل prices.json / prices.js (به همراه زمان ثبت آن قیمت)
+function rvFile(j,id){
+  if(j&&j.prices&&j.prices[id]!=null){
+    const at=(j.fetched&&j.fetched[id])||j.updated;
+    if(at)rvUpdated=at;
+    return {p:j.prices[id],at};
+  }
+}
+async function rvPrice(id){
+  // ۱) تلاش برای قیمت لحظه‌ای: مستقیم + پراکسی‌های عمومی، همه به‌صورت موازی (اولین پاسخ موفق برنده)
+  //    توجه: API ره‌آورد هدر CORS ندارد؛ در مرورگر درخواست مستقیم رد می‌شود و پراکسی‌های عمومی هم همیشه در دسترس نیستند.
+  const u='https://rahavard365.com/api/v2/asset/'+id+'/header';
+  const tries=[
+    u,
+    'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+    'https://api.cors.lol/?url='+encodeURIComponent(u),
+    'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
+  ].map(t=>getJSON(t,8000).then(j=>{const p=rvLive(j);if(p)return p;throw new Error('بدون قیمت');}));
+  try{const p=await Promise.any(tries);return {p,live:true};}catch(e){}
+  // ۲) فایل قیمت‌ها: آدرس raw ریپوی شما (فیلد «آدرس فایل قیمت‌ها»)، prices.json کنار صفحه (مثل GitHub Pages)، prices.js
+  for(const u2 of [localStorage.getItem('pricesUrl'),'prices.json'].filter(Boolean)){
+    try{
+      const r=rvFile(await getJSON(u2+(u2.includes('?')?'&':'?')+'t='+Date.now(),10000),id);
+      if(r)return r;
+    }catch(e){}
+  }
+  const r=rvFile(window.RV_PRICES,id);
+  if(r)return r;
+  throw new Error('rv');
+}
+
+async function findCode(name){
+  const k=norm(name);
+  if(codeCache[k]) return codeCache[k];
+  const j=await getJSON(API+'Instrument/GetInstrumentSearch/'+encodeURIComponent(name));
+  const m=(j.instrumentSearch||[]).find(x=>norm(x.lVal18AFC)===k);
+  if(!m) throw new Error('نماد پیدا نشد');
+  codeCache[k]=m.insCode;
+  localStorage.setItem('tsetmcCodes',JSON.stringify(codeCache));
+  return m.insCode;
+}
+async function updateOne(d){
+  if(d.auto===false) return;
+  try{
+    if(d.rv){
+      const r=await rvPrice(d.rv);
+      d.price=r.p;
+      if(r.live){ d.status='زنده'; }
+      else{
+        const age=r.at?Date.now()-new Date(r.at).getTime():NaN;
+        // اگر داده فایل بیش از ~۲۰ ساعت قدیمی باشد، صادقانه «قدیمی» اعلام می‌شود نه «زنده»
+        d.status=isNaN(age)?'فایل':((age>20*36e5?'قدیمی · ':'فایل · ')+ageTxt(age));
+      }
+      return;
+    }
+    const code=await findCode(d.name);
+    const j=await getJSON(API+'ClosingPrice/GetClosingPriceInfo/'+code);
+    const p=j.closingPriceInfo[$('priceType').value] || j.closingPriceInfo.pClosing;
+    if(!p) throw new Error('قیمت ندارد');
+    d.price=p; d.status='زنده'; d.date=j.closingPriceInfo.dEven;
+  }catch(e){ d.status='خطا (قیمت فایل)'; }
+}
+async function refresh(){
+  $('btnRefresh').disabled=true; $('status').textContent='در حال دریافت قیمت‌ها...';
+  const auto=DATA.filter(d=>d.auto!==false);
+  // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
+  for(let i=0;i<auto.length;i+=5){
+    await Promise.all(auto.slice(i,i+5).map(updateOne));
+    $('status').textContent=`دریافت ${Math.min(i+5,auto.length)} از ${auto.length}...`;
+  }
+  const live=auto.filter(d=>d.status==='زنده').length;
+  const stale=auto.filter(d=>d.status&&d.status.startsWith('قدیمی')).length;
+  const bad=auto.filter(d=>d.status&&d.status.startsWith('خطا')).length;
+  const dt=auto.find(d=>d.date)?.date;
+  $('status').textContent=`زنده: ${live} از ${auto.length}`
+   +(stale?` | قدیمی: ${stale}`:'')+(bad?` | خطا: ${bad}`:'')
+   +(dt?` | تاریخ داده TSETMC: ${dt}`:'')
+   +(rvUpdated?` | آخرین فایل گواهی‌ها: ${new Date(rvUpdated).toLocaleString('fa-IR')}`:'')
+   +' | '+new Date().toLocaleTimeString('fa-IR');
+  $('btnRefresh').disabled=false; render();
+}
+
+const value=d=>(d.qty*d.price*(d.sign||1));
+
+function renderTable(){
+  $('rows').innerHTML=DATA.map((d,i)=>{
+    const v=value(d);
+    const cls=d.status==='زنده'?'ok':d.status.startsWith('خطا')?'err':d.status.startsWith('قدیمی')?'wrn':'man';
+    const price=d.auto===false
+      ? `<input class="pr" data-i="${i}" value="${d.price}" type="number">`
+      : fmt(d.price);
+    return `<tr class="${v<0?'neg':''}"><td>${d.type}</td><td>${d.name}</td>
+      <td class="num">${d.cash?'-':fmt(d.qty)}</td><td class="num">${price}</td>
+      <td class="num val">${fmt(v)}</td><td class="${cls}">${d.status}</td></tr>`;
+  }).join('');
+  document.querySelectorAll('input.pr').forEach(el=>el.onchange=()=>{
+    const d=DATA[el.dataset.i]; d.price=+el.value||0; save(); render();
+  });
+}
+
+function groups(){
+  const by=$('groupBy').value, m={};
+  DATA.forEach(d=>{const k=by==='type'?d.type:d.name; m[k]=(m[k]||0)+value(d);});
+  return Object.entries(m).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+}
+function drawPie(){
+  const g=groups(), sum=g.reduce((s,[,v])=>s+v,0);
+  const c=$('pie'), x=c.getContext('2d'), W=c.width, cx=W/2, cy=W/2, R=W/2-10;
+  x.clearRect(0,0,W,W); x.fillStyle='#fff'; x.fillRect(0,0,W,W);
+  let a=-Math.PI/2;
+  g.forEach(([k,v],i)=>{
+    const ang=v/sum*2*Math.PI;
+    x.beginPath(); x.moveTo(cx,cy); x.arc(cx,cy,R,a,a+ang); x.closePath();
+    x.fillStyle=COLORS[i%COLORS.length]; x.fill(); x.strokeStyle='#fff'; x.lineWidth=2; x.stroke();
+    if(v/sum>0.03){
+      const m=a+ang/2; x.fillStyle='#fff'; x.font='bold 15px Vazirmatn,Tahoma'; x.textAlign='center'; x.textBaseline='middle';
+      x.fillText((v/sum*100).toFixed(1)+'%',cx+Math.cos(m)*R*0.68,cy+Math.sin(m)*R*0.68);
+    }
+    a+=ang;
+  });
+  $('legend').innerHTML=g.map(([k,v],i)=>
+    `<div><i style="background:${COLORS[i%COLORS.length]}"></i><b>${k}</b> — ${(v/sum*100).toFixed(2)}% <span style="color:#777;direction:ltr">(${fmt(v)})</span></div>`).join('');
+  $('total').textContent=fmt(DATA.reduce((s,d)=>s+value(d),0));
+}
+function render(){renderTable();drawPie();renderSide();}
+
+// ===== منوی ویرایش =====
+let editIdx=-1;
+function renderSide(){
+  $('types').innerHTML=[...new Set(DATA.map(d=>d.type))].map(t=>`<option value="${t}">`).join('');
+  $('alist').innerHTML=DATA.map((d,i)=>`<div><span>${d.name}<br><small>${d.type}${d.sign<0?' · فروش':''}</small></span>
+    <span><button data-e="${i}">ویرایش</button> <button class="del" data-d="${i}">حذف</button></span></div>`).join('');
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>startEdit(+b.dataset.e));
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    const d=DATA[+b.dataset.d]; if(confirm('حذف «'+d.name+'»؟')){DATA.splice(+b.dataset.d,1);save();resetForm();render();}});
+}
+function resetForm(){
+  editIdx=-1; ['fType','fName','fQty','fPrice'].forEach(i=>$(i).value='');
+  $('fManual').checked=false;$('fShort').checked=false;
+  $('formTitle').textContent='افزودن دارایی';$('fSave').textContent='افزودن';$('fCancel').style.display='none';
+}
+function startEdit(i){
+  const d=DATA[i]; editIdx=i;
+  $('fType').value=d.type;$('fName').value=d.name;$('fQty').value=d.qty;$('fPrice').value=d.price;
+  $('fManual').checked=d.auto===false;$('fShort').checked=d.sign<0;
+  $('formTitle').textContent='ویرایش: '+d.name;$('fSave').textContent='ذخیره تغییرات';$('fCancel').style.display='';
+  document.querySelector('nav a[data-v=entry]').click();
+}
+$('fSave').onclick=async()=>{
+  const type=$('fType').value.trim(), name=$('fName').value.trim();
+  if(!type||!name){alert('نوع و نام دارایی را وارد کنید');return;}
+  const old=editIdx>=0?DATA[editIdx]:{};
+  const d={type,name,qty:+$('fQty').value||0,price:+$('fPrice').value||0};
+  if($('fManual').checked) d.auto=false;
+  if($('fShort').checked) d.sign=-1;
+  if(old.cash) d.cash=true;
+  if(editIdx>=0) DATA[editIdx]=d; else DATA.push(d);
+  initStatus(); save(); resetForm(); render();
+  if(d.auto!==false){ await updateOne(d); save(); render(); }
+};
+$('fCancel').onclick=resetForm;
+$('btnReset').onclick=()=>{if(confirm('همه تغییرات پاک و داده‌های اولیه برگردانده شود؟')){
+  DATA=JSON.parse(JSON.stringify(DEFAULT_DATA));initStatus();save();resetForm();render();refresh();}};
+$('btnExport').onclick=()=>{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([localStorage.getItem('portfolioData')||'[]'],{type:'application/json'}));a.download='portfolio.json';a.click();};
+$('btnImport').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
+  if(!Array.isArray(j))throw 0;DATA=j;initStatus();save();render();refresh();}catch(_){alert('فایل نامعتبر است');}};
+
+$('fPUrl').value=localStorage.getItem('pricesUrl')||'';
+$('fPUrl').onchange=e=>{localStorage.setItem('pricesUrl',e.target.value.trim());};
+$('btnRefresh').onclick=refresh;
+$('groupBy').onchange=drawPie;
+$('priceType').onchange=refresh;
+$('btnPng').onclick=()=>{const a=document.createElement('a');a.download='pie-chart.png';a.href=$('pie').toDataURL('image/png');a.click();};
+render(); refresh();
+</script>
+</body>
+</html>
