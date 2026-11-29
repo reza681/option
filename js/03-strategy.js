@@ -122,17 +122,19 @@ function initStrategyUI(imported, preservedLegs){
     { kind:'call', label:'Call ۲', cls:'call', position:'n/a', qty:1, sym:'' },
     { kind:'call', label:'Call ۳', cls:'call', position:'n/a', qty:1, sym:'' },
     { kind:'call', label:'Call ۴', cls:'call', position:'n/a', qty:1, sym:'' },
+    { kind:'call', label:'Call ۵', cls:'call', position:'n/a', qty:1, sym:'' },
     { kind:'put',  label:'Put ۱',  cls:'put',  position:'n/a', qty:1, sym:'' },
     { kind:'put',  label:'Put ۲',  cls:'put',  position:'n/a', qty:1, sym:'' }
   ];
   if (preservedLegs){
     preservedLegs.forEach((p, i) => {
-      if (!state.legs[i]) return;
-      state.legs[i].position = p.position || 'n/a';
-      state.legs[i].qty = p.qty || 1;
+      const target = (i === 0) ? state.legs[0] : state.legs.find(l => l.kind === p.kind && l.label === p.label);
+      if (!target) return;
+      target.position = p.position || 'n/a';
+      target.qty = p.qty || 1;
       if (i > 0){
         const rec = state.options.find(o => o.sym === p.sym);
-        if (rec && rec.underlying === defaultUnderlying) state.legs[i].sym = p.sym;
+        if (rec && rec.underlying === defaultUnderlying) target.sym = p.sym;
       }
     });
   }
