@@ -581,75 +581,170 @@ const pfValidDb=j=>(j&&j.data&&Array.isArray(j.data.assets))?j:null;
 /* خواندن از ابر — زنجیرهٔ منابع: raw → api.github → jsdelivr
    اگر یکی در شبکهٔ کاربر مسدود/فیلتر باشد، منبع بعدی به‌طور خودکار امتحان می‌شود */
 async function pfCloudRead(){
-  let notFound=false,lastErr='';
-  /* ۱) raw.githubusercontent.com — سریع‌ترین و تازه‌ترین (حداکثر ۵ دقیقه کش) */
+  let lastErr='',notFound=false;
+
+  // منبع اصلی: GitHub API؛ از کش مرورگر و CDN عبور نمی‌کنیم
   try{
-    const r=await pfFetchT(PF_RAW+'?v='+Date.now(),{cache:'no-store'});
-    if(r.status===404)notFound=true;
-    else if(r.ok){
-      const t=await r.text();
-      const j=(t&&t.trim().charAt(0)==='{')?pfValidDb(JSON.parse(t)):null;
-      if(j)return j;
-      notFound=true;  /* فایل مال برنامهٔ دیگری است یا خالی */
-    }else lastErr='HTTP '+r.status;
-  }catch(e){lastErr=String(e&&e.message||e)}
-  /* ۲) api.github.com — بدون توکن هم جواب می‌دهد (با توکن سهمیهٔ بیشتری دارد) */
-  try{
-    const H={'Accept':'application/vnd.github+json'};
-    const tk=pfToken();if(tk)H['Authorization']='Bearer '+tk;
-    const h=await pfFetchT(PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),{headers:H,cache:'no-store'});
-    if(h.status===404)notFound=true;
-    else if(h.ok){
-      const meta=await h.json();
-      const t=(meta&&meta.content)?pfUnB64(meta.content):'';
-      const j=(t&&t.trim().charAt(0)==='{')?pfValidDb(JSON.parse(t)):null;
-      if(j)return j;
+    const H={
+      'Accept':'application/vnd.github+json',
+      'Cache-Control':'no-cache',
+      'Pragma':'no-cache'
+    };
+    const tk=pfToken();
+    if(tk)H['Authorization']='Bearer '+tk;
+
+    const r=await pfFetchT(
+      PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),
+      {headers:H,cache:'no-store'},
+      15000
+    );
+
+    if(r.status===404){
       notFound=true;
-    }else lastErr='HTTP '+h.status;
-  }catch(e){lastErr=String(e&&e.message||e)}
-  /* ۳) cdn.jsdelivr.net — CDN جایگزین؛ وقتی raw فیلتر است معمولاً در دسترس می‌ماند.
-     کش این CDN ممکن است کهنه باشد — هم‌زمان درخواست تازه‌سازی (purge) می‌فرستیم
-     تا دفعهٔ بعدی که این مسیر استفاده شد، نسخهٔ جدید سرو شود. */
+    }else if(r.ok){
+      const meta=await r.json();
+      const raw=(meta&&meta.content)?pfUnB64(meta.content):'';
+      const j=(raw&&raw.trim().charAt(0)==='{')
+        ?pfValidDb(JSON.parse(raw)):null;
+      if(j)return j;
+      throw new Error('محتوای فایل GitHub معتبر نیست');
+    }else{
+      lastErr='GitHub API: HTTP '+r.status;
+    }
+  }catch(e){
+    lastErr=String(e&&e.message||e);
+  }
+
+  // جایگزین اول: raw.githubusercontent.com
   try{
-    const r=await pfFetchT(PF_JSD+'?v='+Date.now(),{cache:'no-store'});
-    if(r.status===404)notFound=true;
-    else if(r.ok){
+    const r=await pfFetchT(
+      PF_RAW+'?nocache='+Date.now(),
+      {cache:'no-store'},
+      15000
+    );
+    if(r.ok){
       const t=await r.text();
-      const j=(t&&t.trim().charAt(0)==='{')?pfValidDb(JSON.parse(t)):null;
-      if(j){pfPurge();return j}
+      const j=(t&&t.trim().charAt(0)==='{')
+        ?pfValidDb(JSON.parse(t)):null;
+      if(j)return j;
+    }else if(r.status===404){
       notFound=true;
-    }else lastErr='HTTP '+r.status;
-  }catch(e){lastErr=String(e&&e.message||e)}
-  if(notFound)return null;  /* دیتابیس ابری خالی است */
-  throw new Error(pfNetMsg(lastErr||'خطای شبکه'));
+    }else{
+      lastErr='Raw GitHub: HTTP '+r.status;
+    }
+  }catch(e){
+    lastErr=String(e&&e.message||e);
+  }
+
+  // جایگزین دوم: jsDelivr
+  try{
+    const r=await pfFetchT(
+      PF_JSD+'?nocache='+Date.now(),
+      {cache:'no-store'},
+      15000
+    );
+    if(r.ok){
+      const t=await r.text();
+      const j=(t&&t.trim().charAt(0)==='{')
+        ?pfValidDb(JSON.parse(t)):null;
+      if(j)return j;
+    }else if(r.status===404){
+      notFound=true;
+    }else{
+      lastErr='jsDelivr: HTTP '+r.status;
+    }
+  }catch(e){
+    lastErr=String(e&&e.message||e);
+  }
+
+  if(notFound)return null;
+  throw new Error(pfNetMsg(lastErr||'دریافت اطلاعات از ابر ناموفق بود'));
 }
 /* نوشتن در فایل دیتابیس از طریق GitHub API — نیاز به توکن */
 async function pfCloudWrite(payload){
   const token=pfToken();
   if(!token)throw new Error('توکن ذخیره نشده است');
-  const H={'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'};
+
+  const H={
+    'Accept':'application/vnd.github+json',
+    'Authorization':'Bearer '+token,
+    'X-GitHub-Api-Version':'2022-11-28',
+    'Cache-Control':'no-cache'
+  };
+  const expectedTime=payload.updatedAt;
+  let committed=false;
+
+  // ثبت فایل در GitHub Contents API
   for(let a=0;a<2;a++){
     let sha=null;
     try{
-      const h=await fetch(PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),{headers:H,cache:'no-store'});
-      if(h.ok)sha=(await h.json()).sha;
-      else if(h.status!==404&&h.status!==409){
-        let m='HTTP '+h.status;try{m=(await h.json()).message||m}catch(e){}
+      const h=await pfFetchT(
+        PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),
+        {headers:H,cache:'no-store'},
+        15000
+      );
+      if(h.ok){
+        sha=(await h.json()).sha;
+      }else if(h.status!==404&&h.status!==409){
+        let m='HTTP '+h.status;
+        try{m=(await h.json()).message||m}catch(e){}
         throw new Error('خواندن وضعیت دیتابیس: '+m);
       }
-    }catch(e){if(String(e.message).indexOf('HTTP')===0)throw e}
-    const body={message:'به‌روزرسانی پورتفوی — '+new Date().toLocaleString('fa-IR',{hour12:false}),branch:PF_CLOUD.branch,content:pfB64(JSON.stringify(payload,null,2))};
+    }catch(e){
+      if(String(e.message||'').indexOf('HTTP')===0)throw e;
+    }
+
+    const body={
+      message:'به‌روزرسانی پورتفوی — '+new Date().toLocaleString('fa-IR',{hour12:false}),
+      branch:PF_CLOUD.branch,
+      content:pfB64(JSON.stringify(payload,null,2))
+    };
     if(sha)body.sha=sha;
-    const r=await fetch(PF_API,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
-    if(r.ok)return true;
-    if(r.status===409&&a===0)continue;  /* SHA قدیمی شده — یک‌بار دیگر */
-    let m='HTTP '+r.status;try{m=(await r.json()).message||m}catch(e){}
-    if(r.status===401)m='توکن نامعتبر است — دوباره ذخیره کنید';
+
+    const r=await pfFetchT(PF_API,{
+      method:'PUT',
+      headers:Object.assign({'Content-Type':'application/json'},H),
+      body:JSON.stringify(body)
+    },20000);
+
+    if(r.ok){
+      committed=true;
+      break;
+    }
+    if(r.status===409&&a===0)continue;
+
+    let m='HTTP '+r.status;
+    try{m=(await r.json()).message||m}catch(e){}
+    if(r.status===401)m='توکن GitHub نامعتبر است';
     else if(r.status===403)m='توکن اجازهٔ نوشتن ندارد یا سهمیهٔ API تمام شده — '+m;
-    else if(r.status===404)m='فایل پیدا نشد — توکن باید دسترسی به ریپوی '+PF_CLOUD.owner+'/'+PF_CLOUD.repo+' داشته باشد';
+    else if(r.status===404)m='فایل یا ریپوی '+PF_CLOUD.owner+'/'+PF_CLOUD.repo+' پیدا نشد';
     throw new Error(m);
   }
-  throw new Error('نوشتن پس از تلاش مجدد هم ناموفق بود');
+
+  if(!committed)throw new Error('ثبت فایل در GitHub تأیید نشد');
+
+  // تأیید نسخهٔ ثبت‌شده با خواندن مجدد از GitHub
+  for(let check=0;check<8;check++){
+    try{
+      const verify=await pfFetchT(
+        PF_API+'?ref='+PF_CLOUD.branch+'&_verify='+Date.now(),
+        {headers:H,cache:'no-store'},
+        15000
+      );
+      if(verify.ok){
+        const meta=await verify.json();
+        const raw=meta&&meta.content?pfUnB64(meta.content):'';
+        const saved=raw?JSON.parse(raw):null;
+        if(saved&&saved.updatedAt===expectedTime){
+          pfPurge();
+          return true;
+        }
+      }
+    }catch(e){}
+    await new Promise(resolve=>setTimeout(resolve,700));
+  }
+
+  throw new Error('فایل ارسال شد، اما نسخهٔ جدید از GitHub تأیید نشد. چند لحظه بعد دوباره دریافت را امتحان کنید.');
 }
 function pfPayload(t){
   return {app:'portfolio-pie',cloud:1,updatedAt:new Date(t).toISOString(),
