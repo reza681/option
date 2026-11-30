@@ -2,16 +2,12 @@ name: Update prices
 
 on:
   schedule:
-    # هر ۱۵ دقیقه. توجه: GitHub ممکن است تا چند دقیقه تأخیر داشته باشد.
     - cron: '*/15 * * * *'
-  # امکان اجرای دستی از تب Actions برای تست
   workflow_dispatch:
 
-# مجوز لازم برای اینکه Action بتواند در مخزن commit و push کند
 permissions:
   contents: write
 
-# جلوگیری از اجرای هم‌زمان چند نمونه
 concurrency:
   group: update-prices
   cancel-in-progress: false
@@ -23,28 +19,43 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
-          # نیاز به توکن با دسترسی نوشتن برای push
           token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: true
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'   # نسخه 18+ برای fetch داخلی لازم است
+          node-version: '22'
+
+      - name: Debug — files before run
+        run: |
+          echo "=== Working directory ==="
+          pwd
+          ls -la
+          echo "=== Git status before ==="
+          git status
 
       - name: Fetch prices
-        run: node fetch-prices.mjs
+        run: |
+          echo "=== Running fetch-prices.mjs ==="
+          node fetch-prices.mjs
+          echo "=== Files after run ==="
+          ls -la prices.* 2>/dev/null || echo "NO prices files found!"
 
       - name: Commit and push changes
         run: |
+          set -x
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add prices.json prices.js
-          # اگر تغییری نبود، commit نکن (جلوگیری از خطای خروج غیرصفر)
+
+          # all changes: works even if only one of the two files exists
+          git add -A
+
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
             git commit -m "chore: update prices [skip ci]"
-            git push
+            git push origin HEAD:${{ github.ref_name }}
           fi
