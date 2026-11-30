@@ -106,7 +106,6 @@ async function main() {
     PRICES_JS,
     `// Auto-generated — do not edit manually\n` +
       `window.__PRICES__ = ${pretty};\n` +
-      `export default window.__PRICES__;\n`,
     'utf8'
   );
   console.log(`✅ نوشته شد: ${PRICES_JS}`);
