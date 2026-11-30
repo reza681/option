@@ -397,6 +397,7 @@ render(); refresh();
 const PF_CLOUD={owner:'reza681',repo:'option1',branch:'main',path:'portfolio.json'};
 const PF_RAW='https://raw.githubusercontent.com/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'/'+PF_CLOUD.branch+'/'+PF_CLOUD.path;
 const PF_API='https://api.github.com/repos/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'/contents/'+PF_CLOUD.path;
+const PF_JSD='https://cdn.jsdelivr.net/gh/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'@'+PF_CLOUD.branch+'/'+PF_CLOUD.path;
 const PF_CFG='pfCloudCfg',PF_DIRTY='pfCloudDirtyAt';
 const PF_POLL_MS=5*60*1000,PF_PUSH_MS=4000;
 const PFS={busy:false,applying:false,pushTimer:null,pollTimer:null};
@@ -420,16 +421,70 @@ function pfToast(msg,type,ms){
   setTimeout(()=>{el.style.transition='opacity .3s';el.style.opacity='0';setTimeout(()=>{if(el.parentNode)el.parentNode.removeChild(el)},350)},ms||4000);
 }
 
-/* خواندن از CDN عمومی — بدون توکن */
+/* پیام خطای شبکه به فارسی — بعضی شبکه‌ها/فیلترینگ‌ها دسترسی به سرورهای GitHub را می‌بندند */
+function pfNetMsg(m){
+  m=String(m||'');
+  if(/failed to fetch|networkerror|load failed|network request failed|timed? ?out|abort/i.test(m))
+    return 'اتصال به سرورهای گیت‌هاب برقرار نشد — اینترنت را بررسی کنید (بعضی شبکه‌ها raw.githubusercontent.com را مسدود می‌کنند)';
+  return m;
+}
+/* دیکد base64 با پشتیبانی UTF-8 (متن فارسی) — معکوسِ pfB64 */
+function pfUnB64(s){
+  const bin=atob(String(s).replace(/\s+/g,''));
+  const b=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(b);
+}
+/* fetch با مهلت انتظار — اتصال معلق (مسدودِ ناقص) را هم متوقف می‌کند */
+function pfFetchT(url,opts,ms){
+  const o=Object.assign({},opts||{});
+  try{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)o.signal=AbortSignal.timeout(ms||10000)}catch(e){}
+  return fetch(url,o);
+}
+const pfValidDb=j=>(j&&j.data&&Array.isArray(j.data.assets))?j:null;
+
+/* خواندن از ابر — زنجیرهٔ منابع: raw → api.github → jsdelivr
+   اگر یکی در شبکهٔ کاربر مسدود/فیلتر باشد، منبع بعدی به‌طور خودکار امتحان می‌شود */
 async function pfCloudRead(){
-  const r=await fetch(PF_RAW+'?v='+Date.now(),{cache:'no-store'});
-  if(r.status===404)return null;
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const t=await r.text();
-  if(!t||t.trim().charAt(0)!=='{')return null;
-  const j=JSON.parse(t);
-  if(!j||!j.data||!Array.isArray(j.data.assets))return null;  /* فایل مال برنامهٔ دیگری است */
-  return j;
+  let notFound=false,lastErr='';
+  /* ۱) raw.githubusercontent.com — سریع‌ترین و تازه‌ترین (حداکثر ۵ دقیقه کش) */
+  try{
+    const r=await pfFetchT(PF_RAW+'?v='+Date.now(),{cache:'no-store'});
+    if(r.status===404)notFound=true;
+    else if(r.ok){
+      const t=await r.text();
+      const j=(t&&t.trim().charAt(0)==='{')?pfValidDb(JSON.parse(t)):null;
+      if(j)return j;
+      notFound=true;  /* فایل مال برنامهٔ دیگری است یا خالی */
+    }else lastErr='HTTP '+r.status;
+  }catch(e){lastErr=String(e&&e.message||e)}
+  /* ۲) api.github.com — بدون توکن هم جواب می‌دهد (با توکن سهمیهٔ بیشتری دارد) */
+  try{
+    const H={'Accept':'application/vnd.github+json'};
+    const tk=pfToken();if(tk)H['Authorization']='Bearer '+tk;
+    const h=await pfFetchT(PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),{headers:H,cache:'no-store'});
+    if(h.status===404)notFound=true;
+    else if(h.ok){
+      const meta=await h.json();
+      const t=(meta&&meta.content)?pfUnB64(meta.content):'';
+      const j=(t&&t.trim().charAt(0)==='{')?pfValidDb(JSON.parse(t)):null;
+      if(j)return j;
+      notFound=true;
+    }else lastErr='HTTP '+h.status;
+  }catch(e){lastErr=String(e&&e.message||e)}
+  /* ۳) cdn.jsdelivr.net — CDN جایگزین؛ وقتی raw فیلتر است معمولاً در دسترس می‌ماند (ممکن است کمی قدیمی‌تر باشد) */
+  try{
+    const r=await pfFetchT(PF_JSD+'?v='+Date.now(),{cache:'no-store'});
+    if(r.status===404)notFound=true;
+    else if(r.ok){
+      const t=await r.text();
+      const j=(t&&t.trim().charAt(0)==='{')?pfValidDb(JSON.parse(t)):null;
+      if(j)return j;
+      notFound=true;
+    }else lastErr='HTTP '+r.status;
+  }catch(e){lastErr=String(e&&e.message||e)}
+  if(notFound)return null;  /* دیتابیس ابری خالی است */
+  throw new Error(pfNetMsg(lastErr||'خطای شبکه'));
 }
 /* نوشتن در فایل دیتابیس از طریق GitHub API — نیاز به توکن */
 async function pfCloudWrite(payload){
@@ -508,8 +563,8 @@ async function pfDoPull(auto,force){
       pfToast('⬇ داده‌های ابر دریافت شد — '+DATA.length+' دارایی','ok',5000);
     }
   }catch(e){
-    pfSetCfg({lastError:String(e.message||e)});
-    if(!auto)pfToast('✗ دریافت از ابر ناموفق: '+(e.message||e),'err',7000);
+    pfSetCfg({lastError:pfNetMsg(e.message||e)});
+    if(!auto)pfToast('✗ دریافت از ابر ناموفق: '+pfNetMsg(e.message||e),'err',8000);
   }finally{
     PFS.busy=false;pfRefreshStatus();
     if(seed){clearTimeout(PFS.pushTimer);PFS.pushTimer=setTimeout(()=>pfDoPush('auto'),600)}
@@ -527,8 +582,8 @@ async function pfDoPush(kind){
     pfSetCfg({lastSync:t,lastPush:t,lastError:null,lastConflictAt:null,lastConflictRemote:0});
     pfToast('✓ به ابر ارسال شد — دیگران با باز کردن صفحه همین داده‌ها را می‌بینند','ok',4500);
   }catch(e){
-    pfSetCfg({lastError:String(e.message||e)});
-    pfToast('✗ ارسال به ابر ناموفق: '+(e.message||e),'err',8000);
+    pfSetCfg({lastError:pfNetMsg(e.message||e)});
+    pfToast('✗ ارسال به ابر ناموفق: '+pfNetMsg(e.message||e),'err',8000);
   }finally{PFS.busy=false;pfRefreshStatus()}
 }
 function pfSchedulePush(){
