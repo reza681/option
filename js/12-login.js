@@ -67,14 +67,24 @@
       const open=()=>{
         if(el.dataset.app==='portfolio'){location.href='portfolio-pie.html';return;}
         ov.style.opacity='0';
-        setTimeout(()=>{ov.remove();document.body.style.overflow='';addHomeBtn();},250);
+        setTimeout(()=>{
+          ov.remove();document.body.style.overflow='';addHomeBtn();
+          // پاک کردن ?chooser=1 از آدرس تا رفرش بعدی، مستقیم همان برنامه باز شود
+          try{history.replaceState(null,'',location.pathname);}catch(e){}
+        },250);
       };
       el.onclick=open;
       el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
     });
   }
 
-  if (sessionStorage.getItem(AUTH_KEY)==='1'){gate.remove();addHomeBtn();return;}
+  if (sessionStorage.getItem(AUTH_KEY)==='1'){
+    gate.remove();
+    // اگر از صفحهٔ پورتفوی با «بازگشت به پنل» برگشته باشد (?chooser=1)، صفحهٔ انتخاب برنامه باز شود نه برنامهٔ آپشن
+    if(new URLSearchParams(location.search).has('chooser')){showChooser();}
+    else{addHomeBtn();}
+    return;
+  }
   document.body.style.overflow='hidden';
   function showError(msg){errBox.textContent=msg;errBox.style.display='block';errBox.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:250});}
   function tryLogin(){
