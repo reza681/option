@@ -63,7 +63,7 @@ tr.editing td{background:#fff8dc}
   <div class="logo">📊 پورتفوی من</div>
   <a data-v="report" class="act">📈 گزارش</a>
   <a data-v="entry">✏️ ورود و ویرایش اطلاعات</a>
-  <a href="index.html" style="margin-top:10px;border-top:1px solid #ffffff22;border-radius:0;padding-top:12px">🏠 بازگشت به پنل</a>
+  <a href="index.html?chooser=1" style="margin-top:10px;border-top:1px solid #ffffff22;border-radius:0;padding-top:12px">🏠 بازگشت به پنل</a>
 </nav>
 <main>
 
@@ -228,8 +228,11 @@ async function rvPrice(id){
     'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
   ].map(t=>getJSON(t,8000).then(j=>{const p=rvLive(j);if(p)return p;throw new Error('بدون قیمت');}));
   try{const p=await Promise.any(tries);return {p,live:true};}catch(e){}
-  // ۲) فایل قیمت‌ها: آدرس raw ریپوی شما (فیلد «آدرس فایل قیمت‌ها»)، prices.json کنار صفحه (مثل GitHub Pages)، prices.js
-  for(const u2 of [localStorage.getItem('pricesUrl'),'prices.json'].filter(Boolean)){
+  // ۲) فایل قیمت‌ها: آدرس raw ریپوی شما (فیلد «آدرس فایل قیمت‌ها»)، فایل raw خود ریپو، prices.json کنار صفحه (مثل GitHub Pages)، prices.js
+  // نکته: فایل raw روی main با هر کامیت price-bot بلافاصله تازه می‌شود (raw.githubusercontent.com هم CORS باز دارد)،
+  // ولی prices.json کنار صفحه فقط وقتی تازه می‌شود که Pages دوباره دپلوی شده باشد.
+  const RV_RAW='https://raw.githubusercontent.com/reza681/option/main/prices.json';
+  for(const u2 of [localStorage.getItem('pricesUrl'),RV_RAW,'prices.json'].filter(Boolean)){
     try{
       const r=rvFile(await getJSON(u2+(u2.includes('?')?'&':'?')+'t='+Date.now(),10000),id);
       if(r)return r;
@@ -276,7 +279,7 @@ async function refresh(){
   const auto=DATA.filter(d=>d.auto!==false);
   // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
   for(let i=0;i<auto.length;i+=5){
-    await Promise.all(auto.slice(i,i+5).map(updateOne));
+    await Promise.all(auto.slice(i,5+i).map(updateOne));
     $('status').textContent=`دریافت ${Math.min(i+5,auto.length)} از ${auto.length}...`;
   }
   const live=auto.filter(d=>d.status==='زنده').length;
