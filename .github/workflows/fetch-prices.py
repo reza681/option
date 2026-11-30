@@ -85,7 +85,6 @@ def main():
     PRICES_JS.write_text(
         "// Auto-generated — do not edit manually\n"
         f"window.__PRICES__ = {pretty};\n"
-        "export default window.__PRICES__;\n",
         encoding='utf-8'
     )
     print(f"✅ نوشته شد: {PRICES_JS}")
