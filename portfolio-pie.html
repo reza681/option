@@ -292,21 +292,40 @@ async function updateOne(d,{forceLive=false}={}){
   }catch(e){ d.status=forceLive?'دریافت قیمت تازه ناموفق · قیمت قبلی حفظ شد':'خطا (قیمت فایل)'; }
 }
 async function rvRequestServerUpdate(){
-  const token=String((JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}')).token||'').trim();
-  if(token.length<10)throw new Error('برای درخواست مستقیم به سرور، توکن GitHub در تنظیمات همگام‌سازی لازم است.');
-  const headers={'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
-  // زمان فایل قبلی را قبل از dispatch می‌خوانیم تا اجرای سریع workflow را از دست ندهیم.
+  let cfg={};
+  try{cfg=JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}')}catch(e){}
+  let workerUrl=String(cfg.rvWorkerUrl||'').trim();
+  let requestSecret=String(cfg.rvRequestSecret||'').trim();
+  if(!workerUrl){
+    workerUrl=String(prompt('آدرس Worker کلادفلر را وارد کنید:')||'').trim();
+    if(!workerUrl)throw new Error('آدرس Worker وارد نشد.');
+  }
+  if(!requestSecret){
+    requestSecret=String(prompt('رمز درخواست (REQUEST_SECRET) که در Cloudflare ذخیره کرده‌اید را وارد کنید:')||'').trim();
+    if(!requestSecret)throw new Error('رمز درخواست وارد نشد.');
+  }
+  let parsed;
+  try{parsed=new URL(workerUrl)}catch(e){throw new Error('آدرس Worker معتبر نیست.');}
+  if(parsed.protocol!=='https:')throw new Error('آدرس Worker باید با https شروع شود.');
+  if(!/^https:\/\//i.test(workerUrl))throw new Error('آدرس Worker باید HTTPS باشد.');
+  cfg.rvWorkerUrl=workerUrl;
+  cfg.rvRequestSecret=requestSecret;
+  localStorage.setItem('cloudSyncCfg',JSON.stringify(cfg));
+
+  // زمان نسخه قبلی را پیش از dispatch می‌گیریم تا اجرای سریع workflow از دست نرود.
   const old=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
   const oldAt=old&&old.updatedAt?Date.parse(old.updatedAt):0;
-  const dispatch=await fetch('https://api.github.com/repos/reza681/option/actions/workflows/prices.yml/dispatches',{
-    method:'POST',headers,body:JSON.stringify({ref:'main'})
+  const dispatch=await fetch(workerUrl,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-Refresh-Secret':requestSecret},
+    body:JSON.stringify({action:'refresh-prices'})
   });
-  if(dispatch.status!==204){
-    let detail='HTTP '+dispatch.status;
-    try{const j=await dispatch.json();if(j.message)detail=j.message}catch(e){}
-    throw new Error('GitHub نتوانست اجرای دریافت قیمت را شروع کند: '+detail+'. توکن باید مجوز Actions: write داشته باشد.');
+  let response={};
+  try{response=await dispatch.json()}catch(e){}
+  if(!dispatch.ok||response.accepted!==true){
+    throw new Error(response.error||('Worker درخواست را نپذیرفت (HTTP '+dispatch.status+'). بررسی کنید که Worker و secretها درست تنظیم شده باشند.'));
   }
-  $('status').textContent='درخواست به سرور ارسال شد؛ در حال دریافت قیمت از ره‌آورد...';
+  $('status').textContent='درخواست به سرور رسید؛ در حال دریافت تازه‌ترین قیمت‌های ره‌آورد...';
   const start=Date.now();
   while(Date.now()-start<120000){
     await new Promise(r=>setTimeout(r,4000));
@@ -324,7 +343,7 @@ async function rvRequestServerUpdate(){
       return;
     }
   }
-  throw new Error('درخواست اجرا شد، اما تا ۲ دقیقه فایل قیمت تازه منتشر نشد. وضعیت Actions را بررسی کنید.');
+  throw new Error('درخواست به Worker رسید، اما تا ۲ دقیقه فایل قیمت تازه منتشر نشد. اجرای Actions و لاگ Worker را بررسی کنید.');
 }
 let refreshBusy=false;
 async function refresh({forceLive=false}={}){
