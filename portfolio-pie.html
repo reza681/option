@@ -292,7 +292,7 @@ async function updateOne(d,{forceLive=false}={}){
   }catch(e){ d.status=forceLive?'دریافت قیمت تازه ناموفق · قیمت قبلی حفظ شد':'خطا (قیمت فایل)'; }
 }
 // این دو مقدار پس از ساخت Worker و Turnstile تنظیم می‌شوند. Site Key عمومی است؛ Secret Key هرگز در این فایل قرار نمی‌گیرد.
-const PRICE_REFRESH_WORKER_URL='https://portfolio-price-refresh.rezaabdollahi10.workers.dev';
+const PRICE_REFRESH_WORKER_URL='https://portfolio-price-refresh.rezaabdolahi10.workers.dev';
 const PRICE_REFRESH_TURNSTILE_SITE_KEY='0x4AAAAAAGZ0_wpfO4TQasqb';
 
 function loadTurnstile(){
