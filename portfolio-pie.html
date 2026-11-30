@@ -211,11 +211,22 @@ async function getJSON(u,ms){
 // قیمت زنده از پاسخ API ره‌آورد
 const rvLive=j=>{const lt=j&&j.data&&j.data.last_trade;return lt?(lt.real_close_price??lt.close_price??lt.price):null;};
 // قیمت از فایل prices.json / prices.js (به همراه زمان ثبت آن قیمت)
+const RV_ASSET_KEYS={'35945':'silver','27501':'gold','44056':'bitumen'};
 function rvFile(j,id){
-  if(j&&j.prices&&j.prices[id]!=null){
-    const at=(j.fetched&&j.fetched[id])||j.updated;
-    if(at)rvUpdated=at;
-    return {p:j.prices[id],at};
+  const key=RV_ASSET_KEYS[String(id)];
+  const asset=key&&j&&j.assets&&j.assets[key];
+  if(asset&&asset.price!=null&&Number.isFinite(Number(asset.price))&&Number(asset.price)>0){
+    const at=asset.fetchedAt||j.updatedAt||null;
+    const atMs=at?Date.parse(at):NaN;
+    if(at&&(!rvUpdated||(Number.isFinite(atMs)&&atMs>Date.parse(rvUpdated))))rvUpdated=at;
+    return {p:Number(asset.price),at,stale:asset.stale===true||asset.ok===false};
+  }
+  // سازگاری با فرمت قدیمی {prices:{id:price},fetched:{id:time},updated:time}
+  if(j&&j.prices&&j.prices[id]!=null&&Number.isFinite(Number(j.prices[id]))&&Number(j.prices[id])>0){
+    const at=(j.fetched&&j.fetched[id])||j.updated||null;
+    const atMs=at?Date.parse(at):NaN;
+    if(at&&(!rvUpdated||(Number.isFinite(atMs)&&atMs>Date.parse(rvUpdated))))rvUpdated=at;
+    return {p:Number(j.prices[id]),at,stale:false};
   }
 }
 async function rvPrice(id){
@@ -239,7 +250,7 @@ async function rvPrice(id){
       if(r)return r;
     }catch(e){}
   }
-  const r=rvFile(window.RV_PRICES,id);
+  const r=rvFile(window.__PRICES__,id);
   if(r)return r;
   throw new Error('rv');
 }
@@ -262,9 +273,12 @@ async function updateOne(d){
       d.price=r.p;
       if(r.live){ d.status='زنده'; }
       else{
-        const age=r.at?Date.now()-new Date(r.at).getTime():NaN;
-        // اگر داده فایل بیش از ~۲۰ ساعت قدیمی باشد، صادقانه «قدیمی» اعلام می‌شود نه «زنده»
-        d.status=isNaN(age)?'فایل':((age>20*36e5?'قدیمی · ':'فایل · ')+ageTxt(age));
+        const age=r.at?Date.now()-Date.parse(r.at):NaN;
+        // داده‌ای که منبع آن را stale اعلام کرده یا بیش از ۲۰ ساعت عمر دارد، زنده نمایش داده نمی‌شود.
+        const stale=!!r.stale||(Number.isFinite(age)&&age>20*36e5);
+        d.status=stale
+          ? (Number.isFinite(age)?'قدیمی · '+ageTxt(age):'قدیمی · زمان نامشخص')
+          : (Number.isFinite(age)?'فایل · '+ageTxt(age):'فایل');
       }
       return;
     }
@@ -275,24 +289,37 @@ async function updateOne(d){
     d.price=p; d.status='زنده'; d.date=j.closingPriceInfo.dEven;
   }catch(e){ d.status='خطا (قیمت فایل)'; }
 }
+let refreshBusy=false;
 async function refresh(){
-  $('btnRefresh').disabled=true; $('status').textContent='در حال دریافت قیمت‌ها...';
-  const auto=DATA.filter(d=>d.auto!==false);
-  // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
-  for(let i=0;i<auto.length;i+=5){
-    await Promise.all(auto.slice(i,i+5).map(updateOne));
-    $('status').textContent=`دریافت ${Math.min(i+5,auto.length)} از ${auto.length}...`;
+  if(refreshBusy)return;
+  refreshBusy=true;
+  const btn=$('btnRefresh');
+  btn.disabled=true;
+  $('status').textContent='در حال دریافت قیمت‌ها...';
+  try{
+    const auto=DATA.filter(d=>d.auto!==false);
+    // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
+    for(let i=0;i<auto.length;i+=5){
+      await Promise.all(auto.slice(i,i+5).map(updateOne));
+      $('status').textContent='دریافت '+Math.min(i+5,auto.length)+' از '+auto.length+'...';
+    }
+    const live=auto.filter(d=>d.status==='زنده').length;
+    const stale=auto.filter(d=>d.status&&d.status.startsWith('قدیمی')).length;
+    const bad=auto.filter(d=>d.status&&d.status.startsWith('خطا')).length;
+    const dt=auto.find(d=>d.date)?.date;
+    $('status').textContent='زنده: '+live+' از '+auto.length
+      +(stale?' | قدیمی: '+stale:'')+(bad?' | خطا: '+bad:'')
+      +(dt?' | تاریخ داده TSETMC: '+dt:'')
+      +(rvUpdated?' | آخرین فایل گواهی‌ها: '+new Date(rvUpdated).toLocaleString('fa-IR'):'')
+      +' | '+new Date().toLocaleTimeString('fa-IR');
+  }catch(e){
+    console.error('[portfolio] refresh failed:',e);
+    $('status').textContent='خطا در به‌روزرسانی قیمت‌ها؛ برای جزئیات کنسول مرورگر را بررسی کنید.';
+  }finally{
+    refreshBusy=false;
+    btn.disabled=false;
+    try{render();}catch(e){console.error('[portfolio] render failed:',e);}
   }
-  const live=auto.filter(d=>d.status==='زنده').length;
-  const stale=auto.filter(d=>d.status&&d.status.startsWith('قدیمی')).length;
-  const bad=auto.filter(d=>d.status&&d.status.startsWith('خطا')).length;
-  const dt=auto.find(d=>d.date)?.date;
-  $('status').textContent=`زنده: ${live} از ${auto.length}`
-    +(stale?` | قدیمی: ${stale}`:'')+(bad?` | خطا: ${bad}`:'')
-    +(dt?` | تاریخ داده TSETMC: ${dt}`:'')
-    +(rvUpdated?` | آخرین فایل گواهی‌ها: ${new Date(rvUpdated).toLocaleString('fa-IR')}`:'')
-    +' | '+new Date().toLocaleTimeString('fa-IR');
-  $('btnRefresh').disabled=false; render();
 }
 
 const value=d=>(d.qty*d.price*(d.sign||1));
@@ -388,7 +415,22 @@ $('btnRefresh').onclick=refresh;
 $('groupBy').onchange=drawPie;
 $('priceType').onchange=refresh;
 $('btnPng').onclick=()=>{const a=document.createElement('a');a.download='pie-chart.png';a.href=$('pie').toDataURL('image/png');a.click();};
-render(); refresh();
+const PRICE_POLL_MS=5*60*1000;
+let pricePollTimer=null;
+function startPricePolling(){
+  if(pricePollTimer)clearInterval(pricePollTimer);
+  pricePollTimer=setInterval(()=>{
+    if(document.visibilityState==='visible'&&!refreshBusy)refresh();
+  },PRICE_POLL_MS);
+  // هنگام بازگشت کاربر به صفحه یا وصل شدن مجدد اینترنت، قیمت‌ها تازه شوند.
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&!refreshBusy)refresh();
+  });
+  window.addEventListener('online',()=>{
+    setTimeout(()=>{if(!refreshBusy)refresh();},1000);
+  });
+}
+render(); startPricePolling(); refresh();
 
 // ===== همگام‌سازی ابری پورتفوی (مثل برنامهٔ آپشن: دیتابیس مشترک روی GitHub) =====
 // خواندن: بدون توکن از CDN عمومی — هر کسی صفحه را باز کند داده را می‌بیند
