@@ -63,6 +63,7 @@ tr.editing td{background:#fff8dc}
   <div class="logo">📊 پورتفوی من</div>
   <a data-v="report" class="act">📈 گزارش</a>
   <a data-v="entry">✏️ ورود و ویرایش اطلاعات</a>
+  <a id="pfCloudLink">☁️ همگام‌سازی ابری<span id="pfCloudDot"></span></a>
   <a href="index.html?chooser=1" style="margin-top:10px;border-top:1px solid #ffffff22;border-radius:0;padding-top:12px">🏠 بازگشت به پنل</a>
 </nav>
 <main>
@@ -183,7 +184,7 @@ let codeCache=JSON.parse(localStorage.getItem('tsetmcCodes')||'{}');
 // قیمت دستی کاربر
 let manual=JSON.parse(localStorage.getItem('manualPrices')||'{}');
 let DATA=JSON.parse(localStorage.getItem('portfolioData')||'null')||JSON.parse(JSON.stringify(DEFAULT_DATA));
-const save=()=>localStorage.setItem('portfolioData',JSON.stringify(DATA.map(({status,date,...r})=>r)));
+const save=()=>{localStorage.setItem('portfolioData',JSON.stringify(DATA.map(({status,date,...r})=>r)));if(typeof pfLocalChanged==='function')pfLocalChanged();};
 function initStatus(){DATA.forEach(d=>{ if(!d.status) d.status = d.auto===false ? 'دستی' : 'قیمت فایل'; });}
 // دارایی‌های ره‌آورد ۳۶۵ (شناسه دارایی)
 const RV={'گواهی سپرده پیوسته شمش نقره 999.9':35945,'گواهی سپرده پیوسته شمش طلای +995':27501,'گواهی سپرده پیوسته قیر':44056};
@@ -279,7 +280,7 @@ async function refresh(){
   const auto=DATA.filter(d=>d.auto!==false);
   // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
   for(let i=0;i<auto.length;i+=5){
-    await Promise.all(auto.slice(i,5+i).map(updateOne));
+    await Promise.all(auto.slice(i,i+5).map(updateOne));
     $('status').textContent=`دریافت ${Math.min(i+5,auto.length)} از ${auto.length}...`;
   }
   const live=auto.filter(d=>d.status==='زنده').length;
@@ -388,6 +389,354 @@ $('groupBy').onchange=drawPie;
 $('priceType').onchange=refresh;
 $('btnPng').onclick=()=>{const a=document.createElement('a');a.download='pie-chart.png';a.href=$('pie').toDataURL('image/png');a.click();};
 render(); refresh();
+
+// ===== همگام‌سازی ابری پورتفوی (مثل برنامهٔ آپشن: دیتابیس مشترک روی GitHub) =====
+// خواندن: بدون توکن از CDN عمومی — هر کسی صفحه را باز کند داده را می‌بیند
+// نوشتن: با Personal Access Token دارای «Contents: Read and write» روی ریپوی option1
+// توکن و نام کاربر با برنامهٔ آپشن مشترک است (هم‌مبدا → همان localStorage)
+const PF_CLOUD={owner:'reza681',repo:'option1',branch:'main',path:'portfolio.json'};
+const PF_RAW='https://raw.githubusercontent.com/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'/'+PF_CLOUD.branch+'/'+PF_CLOUD.path;
+const PF_API='https://api.github.com/repos/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'/contents/'+PF_CLOUD.path;
+const PF_CFG='pfCloudCfg',PF_DIRTY='pfCloudDirtyAt';
+const PF_POLL_MS=5*60*1000,PF_PUSH_MS=4000;
+const PFS={busy:false,applying:false,pushTimer:null,pollTimer:null};
+
+function pfGetCfg(){try{return JSON.parse(localStorage.getItem(PF_CFG)||'{}')}catch(e){return{}}}
+function pfSetCfg(p){try{const c=pfGetCfg();for(const k in p)c[k]=p[k];localStorage.setItem(PF_CFG,JSON.stringify(c))}catch(e){}}
+function pfShared(){try{return JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}')}catch(e){return{}}}
+function pfSetShared(p){try{const c=pfShared();for(const k in p)c[k]=p[k];localStorage.setItem('cloudSyncCfg',JSON.stringify(c))}catch(e){}}
+const pfToken=()=>String(pfShared().token||'').trim();
+const pfHasToken=()=>pfToken().length>10;
+function pfDirtyAt(){const v=Number(localStorage.getItem(PF_DIRTY));return isFinite(v)?v:0}
+function pfSetDirty(t){try{localStorage.setItem(PF_DIRTY,String(t))}catch(e){}}
+const pfFmt=ms=>ms?new Date(ms).toLocaleString('fa-IR',{hour12:false}):'—';
+const pfHasLocal=()=>localStorage.getItem('portfolioData')!==null;
+function pfB64(s){const b=new TextEncoder().encode(s);let r='';b.forEach(c=>r+=String.fromCharCode(c));return btoa(r)}
+function pfToast(msg,type,ms){
+  let w=document.getElementById('pfToasts');
+  if(!w){w=document.createElement('div');w.id='pfToasts';document.body.appendChild(w)}
+  const el=document.createElement('div');el.className='pf-toast '+(type||'');el.textContent=msg;w.appendChild(el);
+  while(w.children.length>3)w.firstChild.remove();
+  setTimeout(()=>{el.style.transition='opacity .3s';el.style.opacity='0';setTimeout(()=>{if(el.parentNode)el.parentNode.removeChild(el)},350)},ms||4000);
+}
+
+/* خواندن از CDN عمومی — بدون توکن */
+async function pfCloudRead(){
+  const r=await fetch(PF_RAW+'?v='+Date.now(),{cache:'no-store'});
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const t=await r.text();
+  if(!t||t.trim().charAt(0)!=='{')return null;
+  const j=JSON.parse(t);
+  if(!j||!j.data||!Array.isArray(j.data.assets))return null;  /* فایل مال برنامهٔ دیگری است */
+  return j;
+}
+/* نوشتن در فایل دیتابیس از طریق GitHub API — نیاز به توکن */
+async function pfCloudWrite(payload){
+  const token=pfToken();
+  if(!token)throw new Error('توکن ذخیره نشده است');
+  const H={'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'};
+  for(let a=0;a<2;a++){
+    let sha=null;
+    try{
+      const h=await fetch(PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),{headers:H,cache:'no-store'});
+      if(h.ok)sha=(await h.json()).sha;
+      else if(h.status!==404&&h.status!==409){
+        let m='HTTP '+h.status;try{m=(await h.json()).message||m}catch(e){}
+        throw new Error('خواندن وضعیت دیتابیس: '+m);
+      }
+    }catch(e){if(String(e.message).indexOf('HTTP')===0)throw e}
+    const body={message:'به‌روزرسانی پورتفوی — '+new Date().toLocaleString('fa-IR',{hour12:false}),branch:PF_CLOUD.branch,content:pfB64(JSON.stringify(payload,null,2))};
+    if(sha)body.sha=sha;
+    const r=await fetch(PF_API,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(body)});
+    if(r.ok)return true;
+    if(r.status===409&&a===0)continue;  /* SHA قدیمی شده — یک‌بار دیگر */
+    let m='HTTP '+r.status;try{m=(await r.json()).message||m}catch(e){}
+    if(r.status===401)m='توکن نامعتبر است — دوباره ذخیره کنید';
+    else if(r.status===403)m='توکن اجازهٔ نوشتن ندارد یا سهمیهٔ API تمام شده — '+m;
+    else if(r.status===404)m='فایل پیدا نشد — توکن باید دسترسی به ریپوی '+PF_CLOUD.owner+'/'+PF_CLOUD.repo+' داشته باشد';
+    throw new Error(m);
+  }
+  throw new Error('نوشتن پس از تلاش مجدد هم ناموفق بود');
+}
+function pfPayload(t){
+  return {app:'portfolio-pie',cloud:1,updatedAt:new Date(t).toISOString(),
+    updatedBy:(pfShared().userName||'کاربر'),count:DATA.length,
+    data:{assets:DATA.map(({status,date,...r})=>r)}};
+}
+function pfApplyRemote(remote){
+  PFS.applying=true;
+  try{
+    const d=(remote&&remote.data)||{};
+    DATA=(Array.isArray(d.assets)?d.assets:[]).filter(x=>x&&typeof x==='object');
+    DATA.forEach(x=>{if(RV[x.name]&&!x.rv){x.rv=RV[x.name];x.auto=true;}});
+    initStatus();save();
+    try{resetForm()}catch(e){}
+    const t=Date.parse(remote&&remote.updatedAt)||Date.now();
+    pfSetDirty(t);
+    pfSetCfg({lastSync:t,lastPull:Date.now(),lastError:null,lastConflictAt:null,lastConflictRemote:0});
+    render();   /* بلافاصله جدول/نمودار با دادهٔ ابری تازه شود — منتظر قیمت‌ها نماند */
+    refresh();  /* سپس قیمت‌های زنده (غیرمسدودکننده) */
+  }finally{PFS.applying=false}
+}
+async function pfDoPull(auto,force){
+  if(PFS.busy)return;
+  PFS.busy=true;pfRefreshStatus();
+  let seed=false;
+  try{
+    const remote=await pfCloudRead();
+    if(!remote){
+      if(auto){if(pfHasToken()&&pfHasLocal())seed=true;}
+      else pfToast('☁️ دیتابیس ابری خالی است — با «ارسال به ابر» داده‌های این دستگاه را منتشر کنید.','warn',6000);
+      pfSetCfg({lastPull:Date.now(),lastError:null});
+      return;
+    }
+    const remoteAt=Date.parse(remote.updatedAt||'')||0;
+    const dirty=pfDirtyAt(),lastSync=pfGetCfg().lastSync||0;
+    const unsynced=pfHasLocal()&&dirty>lastSync;
+    if(auto&&!force){
+      /* خودکار: فقط اگر ابر جدیدتر از هم نسخهٔ محلی و هم آخرین همگام‌سازی باشد */
+      if(remoteAt<=dirty||remoteAt<=lastSync){pfSetCfg({lastPull:Date.now(),lastError:null});return}
+      if(unsynced){pfSetCfg({lastConflictAt:Date.now(),lastConflictRemote:remoteAt});pfToast('⚠️ هم دادهٔ محلی و هم ابر تغییر کرده‌اند — از «همگام‌سازی ابری» یکی را انتخاب کنید.','err',9000);return}
+      pfApplyRemote(remote);
+      pfToast('⬇ داده‌های جدید ابری دریافت شد — '+DATA.length+' دارایی','ok',5000);
+    }else{
+      /* دستی: دادهٔ ابری جایگزین محلی می‌شود */
+      const destructive=pfHasLocal()&&(unsynced||dirty>remoteAt);
+      if(destructive&&!confirm('دادهٔ ابری (به‌روزرسانی '+pfFmt(remoteAt)+') جایگزین دادهٔ محلی می‌شود\nو تغییرات محلیِ جدیدتر از بین می‌رود.\n\nادامه می‌دهید؟'))return;
+      pfApplyRemote(remote);
+      pfToast('⬇ داده‌های ابر دریافت شد — '+DATA.length+' دارایی','ok',5000);
+    }
+  }catch(e){
+    pfSetCfg({lastError:String(e.message||e)});
+    if(!auto)pfToast('✗ دریافت از ابر ناموفق: '+(e.message||e),'err',7000);
+  }finally{
+    PFS.busy=false;pfRefreshStatus();
+    if(seed){clearTimeout(PFS.pushTimer);PFS.pushTimer=setTimeout(()=>pfDoPush('auto'),600)}
+  }
+}
+async function pfDoPush(kind){
+  if(PFS.busy)return;
+  if(!pfHasToken()){pfToast('🔑 برای ارسال به ابر، ابتدا توکن GitHub را در پنجرهٔ همگام‌سازی ذخیره کنید.','err',6000);pfOpenModal();return}
+  if(kind==='manual'&&!pfHasLocal()&&!confirm('هنوز چیزی روی این دستگاه ذخیره نشده — همین فهرست پیش‌فرض به ابر ارسال شود؟'))return;
+  PFS.busy=true;pfRefreshStatus();
+  const t=Date.now();
+  try{
+    await pfCloudWrite(pfPayload(t));
+    pfSetDirty(t);
+    pfSetCfg({lastSync:t,lastPush:t,lastError:null,lastConflictAt:null,lastConflictRemote:0});
+    pfToast('✓ به ابر ارسال شد — دیگران با باز کردن صفحه همین داده‌ها را می‌بینند','ok',4500);
+  }catch(e){
+    pfSetCfg({lastError:String(e.message||e)});
+    pfToast('✗ ارسال به ابر ناموفق: '+(e.message||e),'err',8000);
+  }finally{PFS.busy=false;pfRefreshStatus()}
+}
+function pfSchedulePush(){
+  if(pfGetCfg().autoPush===false)return;
+  if(!pfHasToken())return;
+  clearTimeout(PFS.pushTimer);
+  PFS.pushTimer=setTimeout(()=>{PFS.busy?pfSchedulePush():pfDoPush('auto')},PF_PUSH_MS);
+}
+/* از save() صدا زده می‌شود — هر تغییر محلی */
+function pfLocalChanged(){
+  if(PFS.applying)return;
+  pfSetDirty(Date.now());
+  pfSchedulePush();
+  pfRefreshStatus();
+}
+/* اولین اجرا: دادهٔ محلی موجود معتبر فرض می‌شود تا دادهٔ قدیمی ابر بی‌خود آن را جایگزین نکند */
+function pfEnsureBaseline(){
+  if(localStorage.getItem(PF_DIRTY)!==null)return;
+  if(pfHasLocal()){const t=Date.now();pfSetDirty(t);pfSetCfg({lastSync:t})}
+  else{pfSetDirty(0);pfSetCfg({lastSync:0})}
+}
+
+/* ---------- رابط کاربری ---------- */
+function pfInjectStyles(){
+  if(document.getElementById('pfcsStyles'))return;
+  const s=document.createElement('style');s.id='pfcsStyles';
+  s.textContent=[
+    '#pfcsOverlay{position:fixed;inset:0;background:rgba(30,27,75,.5);z-index:10060;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}',
+    '#pfcsOverlay.hidden{display:none}',
+    '#pfcsModal{background:#fff;border-radius:16px;max-width:600px;width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 60px -15px rgba(0,0,0,.4);font-size:13px}',
+    '.pfcs-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:#f6f7fb}',
+    '.pfcs-head h3{margin:0;font-size:15px;font-weight:800;color:var(--ink);flex:1}',
+    '.pfcs-x{width:30px;height:30px;padding:0;border-radius:8px;font-size:14px;border:1px solid #d5d8e2;background:#fff;color:#666;cursor:pointer;font-family:inherit}',
+    '.pfcs-x:hover{background:#fee2e2;color:#b91c1c}',
+    '.pfcs-body{padding:16px 18px;overflow-y:auto;flex:1}',
+    '.pfcs-banner{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-weight:700;line-height:1.8;margin-bottom:12px;font-size:12.5px}',
+    '.pfcs-banner.info{background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8}',
+    '.pfcs-banner.warn{background:#fffbeb;border:1px solid #fde68a;color:#b45309}',
+    '.pfcs-banner.err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}',
+    '.pfcs-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}',
+    '.pfcs-card{background:#f8f9fc;border:1px solid var(--line);border-radius:10px;padding:9px 12px}',
+    '.pfcs-card .t{font-size:11px;color:var(--mut);font-weight:800;margin-bottom:3px}',
+    '.pfcs-card .v{font-size:12.5px;color:var(--ink);font-weight:700}',
+    '.pfcs-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}',
+    '.pfcs-btn{padding:9px 15px;border-radius:9px;border:1px solid #d5d8e2;background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:.15s}',
+    '.pfcs-btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}',
+    '.pfcs-btn:disabled{opacity:.55;cursor:progress}',
+    '.pfcs-btn.primary{background:var(--pri);color:#fff;border-color:var(--pri)}',
+    '.pfcs-btn.primary:hover:not(:disabled){filter:brightness(1.08);color:#fff}',
+    '.pfcs-box{padding:12px 13px;background:#f8f9fc;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}',
+    '.pfcs-box .lbl{font-size:12px;font-weight:800;color:var(--ink);margin-bottom:8px}',
+    '.pfcs-checks{display:flex;flex-direction:column;gap:9px}',
+    '.pfcs-checks label{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;line-height:1.7}',
+    '.pfcs-checks input{width:15px;height:15px;accent-color:var(--pri);cursor:pointer}',
+    '#pfcsToken,#pfcsName{width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #d5d8e2;border-radius:9px;font-family:inherit;font-size:12.5px;background:#fff;color:var(--ink);outline:none;transition:.15s}',
+    '#pfcsToken:focus,#pfcsName:focus{border-color:var(--pri)}',
+    '#pfcsToken{direction:ltr;text-align:left}',
+    '.pfcs-token-row{display:flex;gap:8px;margin-top:9px;align-items:center;flex-wrap:wrap}',
+    '.pfcs-token-row .state{font-size:11.5px;font-weight:700;color:var(--mut);margin-inline-start:auto}',
+    '.pfcs-mini{padding:6px 12px;border-radius:8px;border:1px solid #d5d8e2;background:#fff;color:var(--ink);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}',
+    '.pfcs-mini:hover{border-color:var(--pri);color:var(--pri)}',
+    '.pfcs-help summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--pri);margin-top:10px;user-select:none}',
+    '.pfcs-help .steps{margin:8px 0 0;padding-inline-start:20px;font-size:12px;color:var(--ink);line-height:2.1}',
+    '.pfcs-help code{background:#fff;border:1px solid #d5d8e2;border-radius:5px;padding:1px 6px;font-size:11.5px;direction:ltr;display:inline-block}',
+    '.pfcs-info{font-size:11.5px;color:var(--mut);line-height:2;background:#f8f9fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px}',
+    '.pfcs-info b{color:var(--ink)}',
+    '#pfToasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:10070;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,600px)}',
+    '.pf-toast{background:#0f172a;color:#fff;padding:10px 18px;border-radius:11px;font-size:12.5px;font-weight:700;box-shadow:0 10px 30px -8px rgba(0,0,0,.55);max-width:100%;text-align:center;line-height:1.7}',
+    '.pf-toast.err{background:#b91c1c}.pf-toast.warn{background:#b45309}.pf-toast.ok{background:#166534}',
+    '#pfCloudDot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.15);margin-inline-start:auto;flex-shrink:0}',
+    '#pfCloudDot.ok{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.15)}',
+    '#pfCloudDot.bad{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.15)}',
+    '#pfCloudDot.busy{background:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.18);animation:pfPulse 1s infinite}',
+    '@keyframes pfPulse{50%{opacity:.35}}'
+  ].join('\n');
+  document.head.appendChild(s);
+}
+function pfBuildModal(){
+  if(document.getElementById('pfcsOverlay'))return;
+  const ov=document.createElement('div');ov.id='pfcsOverlay';ov.className='hidden';
+  ov.innerHTML='<div id="pfcsModal" role="dialog" aria-modal="true">'+
+    '<div class="pfcs-head"><span style="font-size:16px">☁️</span><h3>همگام‌سازی ابری پورتفوی</h3><button class="pfcs-x" id="pfcsClose" type="button" title="بستن">✕</button></div>'+
+    '<div class="pfcs-body">'+
+      '<div id="pfcsBanner"></div>'+
+      '<div class="pfcs-cards">'+
+        '<div class="pfcs-card"><div class="t">آخرین دریافت از ابر</div><div class="v" id="pfcsLastPull">—</div></div>'+
+        '<div class="pfcs-card"><div class="t">آخرین ارسال به ابر</div><div class="v" id="pfcsLastPush">—</div></div>'+
+      '</div>'+
+      '<div class="pfcs-actions">'+
+        '<button class="pfcs-btn primary" id="pfcsPushBtn" type="button">⬆ ارسال به ابر</button>'+
+        '<button class="pfcs-btn" id="pfcsPullBtn" type="button">⬇ دریافت از ابر</button>'+
+      '</div>'+
+      '<div class="pfcs-box"><div class="lbl">⚙️ خودکار</div>'+
+        '<div class="pfcs-checks">'+
+          '<label><input type="checkbox" id="pfcsAutoPull" checked> دریافت خودکار هنگام باز کردن صفحه و هر ۵ دقیقه</label>'+
+          '<label><input type="checkbox" id="pfcsAutoPush" checked> ارسال خودکار چند ثانیه بعد از هر تغییر <span style="color:var(--mut);font-weight:400">(نیاز به توکن)</span></label>'+
+        '</div>'+
+      '</div>'+
+      '<div class="pfcs-box"><div class="lbl">🔑 توکن GitHub — فقط برای ارسال (ذخیرهٔ داده در ابر)</div>'+
+        '<input type="password" id="pfcsToken" placeholder="github_pat_…" autocomplete="off" spellcheck="false">'+
+        '<input type="text" id="pfcsName" placeholder="نام شما (اختیاری — برای شناسایی ارسال‌ها، مثلاً: رضا)" autocomplete="off" style="margin-top:8px">'+
+        '<div class="pfcs-token-row">'+
+          '<button class="pfcs-mini" id="pfcsSaveToken" type="button">ذخیره توکن</button>'+
+          '<button class="pfcs-mini" id="pfcsClearToken" type="button">حذف توکن</button>'+
+          '<span class="state" id="pfcsTokenState">—</span>'+
+        '</div>'+
+        '<details class="pfcs-help">'+
+          '<summary>راهنمای ساخت توکن (۳ قدم)</summary>'+
+          '<ol class="steps">'+
+            '<li>به صفحهٔ <code>github.com/settings/personal-access-tokens/new</code> بروید (منوی Generate new token).</li>'+
+            '<li><b>Repository access:</b> «Only select repositories» → ریپوی <code>'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'</code> را انتخاب کنید.</li>'+
+            '<li><b>Permissions → Repository permissions → Contents:</b> روی <code>Read and write</code> بگذارید و توکن را بسازید.</li>'+
+          '</ol>'+
+          '<div style="font-size:11.5px;color:var(--mut);margin-top:6px;line-height:1.9">اگر قبلاً در برنامهٔ آپشن توکن ذخیره کرده‌اید، همین توکن اینجا هم فعال است و نیازی به وارد کردن دوباره نیست. توکن فقط در مرورگر خودتان (localStorage) ذخیره می‌شود؛ برای اینکه دیگران هم بتوانند ویرایش و ارسال کنند، همین توکن را برایشان بفرستید تا در مرورگر خودشان وارد کنند.</div>'+
+        '</details>'+
+      '</div>'+
+      '<div class="pfcs-info">📌 <b>دیتابیس مشترک:</b> ریپوی <code style="direction:ltr">'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'</code> — فایل <code>portfolio.json</code><br>• هر کسی صفحه را باز کند، آخرین داده‌های ابری را می‌بیند (بدون نیاز به توکن).<br>• خط‌مشی نسخه‌ها: آخرین ارسالِ موفق، معتبر است.</div>'+
+    '</div>'+
+  '</div>';
+  document.body.appendChild(ov);
+  document.getElementById('pfcsClose').onclick=pfCloseModal;
+  ov.addEventListener('click',e=>{if(e.target===ov)pfCloseModal()});
+  document.getElementById('pfcsPushBtn').onclick=()=>pfDoPush('manual');
+  document.getElementById('pfcsPullBtn').onclick=()=>pfDoPull(false,true);
+  document.getElementById('pfcsAutoPull').onchange=e=>pfSetCfg({autoPull:e.target.checked});
+  document.getElementById('pfcsAutoPush').onchange=e=>pfSetCfg({autoPush:e.target.checked});
+  document.getElementById('pfcsSaveToken').onclick=()=>{
+    const v=String(document.getElementById('pfcsToken').value||'').trim();
+    if(v&&v.length<10){pfToast('این مقدار توکن به نظر کوتاه است — دوباره بررسی کنید.','err',5000);return}
+    const name=String(document.getElementById('pfcsName').value||'').trim();
+    pfSetShared({token:v,userName:name||pfShared().userName||''});
+    document.getElementById('pfcsToken').value='';
+    pfToast(v?'توکن ذخیره شد ✓ — از این پس تغییرات خودکار به ابر ارسال می‌شود':'توکن حذف شد؛ فقط دادهٔ ابری را می‌بینید','ok',5000);
+    pfRefreshStatus();
+    if(v&&pfDirtyAt()>(pfGetCfg().lastSync||0))pfSchedulePush();
+  };
+  document.getElementById('pfcsClearToken').onclick=()=>{
+    pfSetShared({token:''});
+    document.getElementById('pfcsToken').value='';
+    pfToast('توکن حذف شد — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.','warn',5000);
+    pfRefreshStatus();
+  };
+  document.getElementById('pfcsName').onchange=e=>pfSetShared({userName:String(e.target.value||'').trim()});
+}
+function pfOpenModal(){
+  const ov=document.getElementById('pfcsOverlay');if(!ov)return;
+  const c=pfGetCfg();
+  const t=document.getElementById('pfcsToken');if(t)t.value='';
+  const n=document.getElementById('pfcsName');if(n)n.value=pfShared().userName||'';
+  const ap=document.getElementById('pfcsAutoPull');if(ap)ap.checked=(c.autoPull!==false);
+  const au=document.getElementById('pfcsAutoPush');if(au)au.checked=(c.autoPush!==false);
+  ov.classList.remove('hidden');
+  pfRefreshStatus();
+}
+function pfCloseModal(){
+  const ov=document.getElementById('pfcsOverlay');if(ov)ov.classList.add('hidden');
+}
+function pfStatusInfo(){
+  const c=pfGetCfg();
+  if(PFS.busy)return{cls:'info',icon:'⏳',text:'در حال همگام‌سازی با ابر…'};
+  if(c.lastConflictAt&&pfHasLocal()&&pfDirtyAt()>(c.lastSync||0))return{cls:'err',icon:'⚠️',text:'تضاد نسخه‌ها: هم دادهٔ محلی و هم ابر تغییر کرده‌اند. «دریافت از ابر» یا «ارسال به ابر» را انتخاب کنید. (آخرین دادهٔ ابری: '+pfFmt(c.lastConflictRemote)+')'};
+  if(!pfHasToken())return pfHasLocal()
+    ?{cls:'warn',icon:'🔑',text:'بدون توکن — داده‌ها فقط روی همین مرورگر ذخیره می‌شوند و برای دیگران ارسال نمی‌شوند. برای اشتراک‌گذاری، توکن GitHub را وارد کنید.'}
+    :{cls:'warn',icon:'🔑',text:'بدون توکن — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.'};
+  if(pfDirtyAt()>(c.lastSync||0))return{cls:'warn',icon:'⏫',text:'تغییرات همگام‌سازی‌نشده دارید — چند ثانیه بعد از آخرین ویرایش، خودکار به ابر ارسال می‌شود (یا «ارسال به ابر» را بزنید).'};
+  if(c.lastError)return{cls:'err',icon:'✗',text:'آخرین خطا: '+c.lastError};
+  return{cls:'info',icon:'✓',text:'همگام است — داده‌های ابری و این دستگاه یکسان‌اند.'};
+}
+function pfRefreshStatus(){
+  const dot=document.getElementById('pfCloudDot');
+  const info=pfStatusInfo();
+  if(dot)dot.className=PFS.busy?'busy':(info.cls==='info'?'ok':(info.cls==='err'?'bad':''));
+  const ov=document.getElementById('pfcsOverlay');
+  if(ov&&!ov.classList.contains('hidden')){
+    const b=document.getElementById('pfcsBanner');
+    if(b){
+      b.innerHTML='<div class="pfcs-banner '+info.cls+'"><span>'+info.icon+'</span><span></span></div>';
+      b.lastChild.lastChild.textContent=info.text;
+    }
+    const c=pfGetCfg();
+    const lp=document.getElementById('pfcsLastPull');if(lp)lp.textContent=pfFmt(c.lastPull);
+    const lps=document.getElementById('pfcsLastPush');if(lps)lps.textContent=pfHasToken()?pfFmt(c.lastPush):'بدون توکن';
+    const ts=document.getElementById('pfcsTokenState');if(ts)ts.textContent=pfHasToken()?'ذخیره شده ✓':'وارد نشده';
+    const pb=document.getElementById('pfcsPushBtn');if(pb)pb.disabled=PFS.busy;
+    const pl=document.getElementById('pfcsPullBtn');if(pl)pl.disabled=PFS.busy;
+  }
+}
+function pfInit(){
+  try{
+    pfEnsureBaseline();
+    pfInjectStyles();
+    pfBuildModal();
+    const link=document.getElementById('pfCloudLink');
+    if(link)link.onclick=pfOpenModal;
+    pfRefreshStatus();
+    /* دریافت خودکار هنگام ورود */
+    if(pfGetCfg().autoPull!==false)setTimeout(()=>pfDoPull(true,false),1500);
+    /* دریافت دوره‌ای هر ۵ دقیقه */
+    PFS.pollTimer=setInterval(()=>{
+      if(pfGetCfg().autoPull===false)return;
+      if(document.visibilityState==='visible'&&!PFS.busy)pfDoPull(true,false);
+    },PF_POLL_MS);
+    /* برگشت آنلاین شدن شبکه */
+    window.addEventListener('online',()=>{setTimeout(()=>{pfDoPull(true,false);if(pfHasToken()&&pfDirtyAt()>(pfGetCfg().lastSync||0))pfSchedulePush()},1500)});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')pfCloseModal()});
+  }catch(e){console.warn('[pf-cloud]',e)}
+}
+pfInit();
 </script>
 </body>
 </html>
