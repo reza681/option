@@ -27,6 +27,7 @@ var CLOUD = {
 var RAW_URL  = 'https://raw.githubusercontent.com/' + CLOUD.owner + '/' + CLOUD.repo + '/' + CLOUD.branch + '/' + CLOUD.path;
 var API_URL  = 'https://api.github.com/repos/' + CLOUD.owner + '/' + CLOUD.repo + '/contents/' + CLOUD.path;
 var JSDELIVR_URL = 'https://cdn.jsdelivr.net/gh/' + CLOUD.owner + '/' + CLOUD.repo + '@' + CLOUD.branch + '/' + CLOUD.path;
+var PURGE_URL   = 'https://purge.jsdelivr.net/gh/' + CLOUD.owner + '/' + CLOUD.repo + '@' + CLOUD.branch + '/' + CLOUD.path;
 var REPO_WEB = 'https://github.com/' + CLOUD.owner + '/' + CLOUD.repo;
 
 var CFG_KEY   = 'cloudSyncCfg';         /* {token, userName, autoPull, autoPush, lastSync, lastPull, lastPush, lastError, lastConflictAt, lastConflictRemote} */
@@ -105,6 +106,22 @@ function fetchTimeout(url, opts, ms){
   return fetch(url, o);
 }
 
+/* پاک‌سازی کش CDN — jsDelivr نسخهٔ شاخهٔ main را گاه تا چند ساعت کهنه نگه می‌دارد؛
+   پس از هر ارسال موفق، کش همین فایل پاک می‌شود تا شبکه‌هایی که فقط به CDN
+   دسترسی دارند (raw و api.github در آن‌ها فیلتر است) هم دادهٔ تازه ببینند.
+       https://purge.jsdelivr.net نیازمند توکن نیست و از مرورگر هم قابل فراخوانی است. */
+function purgeCdn(){
+  try {
+    fetch(PURGE_URL, { method: 'GET', cache: 'no-store', mode: 'no-cors' })
+      .catch(function(){});
+  } catch(e){}
+}
+/* برچسب زمانِ دادهٔ ابری برای پیام‌ها — کاربر ببیند داده چقدر تازه است */
+function remoteStamp(remote, at){
+  return 'به‌روزرسانی ابر: ' + fmtFa(at) +
+    ((remote && remote.updatedBy) ? ' — ' + String(remote.updatedBy) : '');
+}
+
 /* ---------- ۳) ارتباط با GitHub ---------- */
 /* خواندن از ابر — زنجیرهٔ منابع: raw → api.github → jsdelivr
    اگر یکی در شبکهٔ کاربر مسدود/فیلتر باشد، منبع بعدی به‌طور خودکار امتحان می‌شود */
@@ -134,13 +151,15 @@ async function cloudRead(){
       notFound = true;
     } else lastErr = 'HTTP ' + h.status;
   } catch(e){ lastErr = String((e && e.message) || e); }
-  /* ۳) cdn.jsdelivr.net — CDN جایگزین؛ وقتی raw فیلتر است معمولاً در دسترس می‌ماند (ممکن است کمی قدیمی‌تر باشد) */
+  /* ۳) cdn.jsdelivr.net — CDN جایگزین؛ وقتی raw فیلتر است معمولاً در دسترس می‌ماند.
+     کش این CDN ممکن است کهنه باشد — هم‌زمان درخواست تازه‌سازی (purge) می‌فرستیم
+     تا دفعهٔ بعدی که این مسیر استفاده شد، نسخهٔ جدید سرو شود. */
   try {
     var r3 = await fetchTimeout(JSDELIVR_URL + '?v=' + Date.now(), { cache: 'no-store' });
     if (r3.status === 404) notFound = true;
     else if (r3.ok){
       var t3 = await r3.text();
-      if (t3 && t3.trim().charAt(0) === '{') return JSON.parse(t3);
+      if (t3 && t3.trim().charAt(0) === '{'){ purgeCdn(); return JSON.parse(t3); }
       notFound = true;
     } else lastErr = 'HTTP ' + r3.status;
   } catch(e){ lastErr = String((e && e.message) || e); }
@@ -271,7 +290,7 @@ async function doPull(opts){
       if (remoteAt <= dirty || remoteAt <= lastSync){ setCfg({ lastPull: Date.now(), lastError: null }); return; }
       if (localUnsynced){ notifyConflict(remoteAt); return; }
       applyRemote(remote);
-      toast('⬇ داده‌های جدید ابری دریافت شد — ' + summaryText(), 'ok', 5000);
+      toast('⬇ داده‌های جدید ابری دریافت شد — ' + summaryText() + '\n(' + remoteStamp(remote, remoteAt) + ')', 'ok', 6500);
     } else {
       /* دریافت دستی: دادهٔ ابری جایگزین محلی می‌شود */
       var destructive = localHasData() && (localUnsynced || dirty > remoteAt);
@@ -279,7 +298,7 @@ async function doPull(opts){
         'دادهٔ ابری (به‌روزرسانی ' + fmtFa(remoteAt) + ') جایگزین دادهٔ محلی می‌شود\nو تغییرات محلیِ جدیدتر از بین می‌رود.\n\nادامه می‌دهید؟'
       )) return;
       applyRemote(remote);
-      toast('⬇ داده‌های ابر دریافت شد — ' + summaryText(), 'ok', 5000);
+      toast('⬇ داده‌های ابر دریافت شد — ' + summaryText() + '\n(' + remoteStamp(remote, remoteAt) + ')', 'ok', 6500);
     }
   } catch(e){
     setCfg({ lastError: netMsg((e && e.message) || e) });
@@ -307,7 +326,8 @@ async function doPush(kind){
     await cloudWrite(buildPayload(t));
     setDirtyAt(t);
     setCfg({ lastSync: t, lastPush: t, lastError: null, lastConflictAt: null, lastConflictRemote: 0 });
-    toast('✓ به ابر ارسال شد — دیگران با باز کردن برنامه همین داده‌ها را می‌بینند', 'ok', 4500);
+    purgeCdn();  /* کش CDN را تازه کن تا شبکه‌هایی که فقط jsDelivr را می‌بینند نسخهٔ جدید بگیرند */
+    toast('✓ به ابر ارسال شد — دیگران با «دریافت از ابر» همین داده‌ها را می‌بینند', 'ok', 4500);
   } catch(e){
     setCfg({ lastError: netMsg((e && e.message) || e) });
     toast('✗ ارسال به ابر ناموفق: ' + netMsg((e && e.message) || e), 'err', 8000);
@@ -439,7 +459,7 @@ function injectStyles(){
     '',
     '/* اعلان‌های کوچک */',
     '#csToasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:10070;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,600px)}',
-    '.cs-toast{background:#0f172a;color:#fff;padding:10px 18px;border-radius:11px;font-size:12.5px;font-weight:700;box-shadow:0 10px 30px -8px rgba(0,0,0,.55);max-width:100%;text-align:center;line-height:1.7;animation:csUp .25s ease}',
+    '.cs-toast{background:#0f172a;color:#fff;padding:10px 18px;border-radius:11px;font-size:12.5px;font-weight:700;box-shadow:0 10px 30px -8px rgba(0,0,0,.55);max-width:100%;text-align:center;line-height:1.7;animation:csUp .25s ease;white-space:pre-line}',
     '.cs-toast.err{background:#b91c1c}',
     '.cs-toast.warn{background:#b45309}',
     '.cs-toast.ok{background:#166534}',
@@ -448,225 +468,3 @@ function injectStyles(){
   ].join('\n');
   document.head.appendChild(st);
 }
-
-function buildChip(){
-  if (document.getElementById('cloudChip')) return;
-  var nav = document.querySelector('.sidebar-nav');
-  var chip = document.createElement('button');
-  chip.id = 'cloudChip';
-  chip.type = 'button';
-  chip.title = 'همگام‌سازی ابری داده‌ها با GitHub';
-  chip.innerHTML = '<span class="ico">☁️</span><span class="lbl">همگام‌سازی ابری</span><span class="cs-dot" id="cloudDot"></span>';
-  chip.addEventListener('click', openModal);
-  if (nav && nav.parentNode) nav.parentNode.insertBefore(chip, nav.nextSibling);
-  else document.body.appendChild(chip);
-}
-
-function buildModal(){
-  if (document.getElementById('csOverlay')) return;
-  var ov = document.createElement('div');
-  ov.id = 'csOverlay';
-  ov.className = 'hidden';
-  ov.innerHTML =
-    '<div id="csModal" role="dialog" aria-modal="true" aria-labelledby="csTitle">' +
-      '<div class="cs-head">' +
-        '<span style="font-size:17px">☁️</span>' +
-        '<h3 id="csTitle">همگام‌سازی ابری</h3>' +
-        '<button class="cs-x" id="csClose" type="button" title="بستن">✕</button>' +
-      '</div>' +
-      '<div class="cs-body">' +
-        '<div id="csBanner"></div>' +
-        '<div class="cs-cards">' +
-          '<div class="cs-card"><div class="t">آخرین دریافت از ابر</div><div class="v" id="csLastPull">—</div></div>' +
-          '<div class="cs-card"><div class="t">آخرین ارسال به ابر</div><div class="v" id="csLastPush">—</div></div>' +
-        '</div>' +
-        '<div class="cs-actions">' +
-          '<button class="cs-btn primary" id="csPushBtn" type="button">⬆ ارسال به ابر</button>' +
-          '<button class="cs-btn" id="csPullBtn" type="button">⬇ دریافت از ابر</button>' +
-        '</div>' +
-        '<div class="cs-box"><div class="lbl">⚙️ خودکار</div>' +
-          '<div class="cs-checks">' +
-            '<label><input type="checkbox" id="csAutoPull" checked> دریافت خودکار هنگام باز کردن برنامه و هر ۵ دقیقه</label>' +
-            '<label><input type="checkbox" id="csAutoPush" checked> ارسال خودکار چند ثانیه بعد از هر تغییر <span class="hint">(نیاز به توکن)</span></label>' +
-          '</div>' +
-        '</div>' +
-        '<div class="cs-box"><div class="lbl">🔑 توکن GitHub — فقط برای ارسال (ذخیرهٔ داده در ابر)</div>' +
-          '<input type="password" id="csToken" placeholder="github_pat_…" autocomplete="off" spellcheck="false">' +
-          '<input type="text" id="csName" placeholder="نام شما (اختیاری — برای شناسایی ارسال‌ها، مثلاً: رضا)" autocomplete="off">' +
-          '<div class="cs-token-row">' +
-            '<button class="cs-mini" id="csSaveToken" type="button">ذخیره توکن</button>' +
-            '<button class="cs-mini" id="csClearToken" type="button">حذف توکن</button>' +
-            '<span class="state" id="csTokenState">—</span>' +
-          '</div>' +
-          '<details class="cs-help">' +
-            '<summary>راهنمای ساخت توکن (۳ قدم)</summary>' +
-            '<ol class="steps">' +
-              '<li>به صفحهٔ <code>github.com/settings/personal-access-tokens/new</code> بروید (منوی Generate new token).</li>' +
-              '<li><b>Repository access:</b> «Only select repositories» → ریپوی <code>' + escHtml(CLOUD.owner + '/' + CLOUD.repo) + '</code> را انتخاب کنید.</li>' +
-              '<li><b>Permissions → Repository permissions → Contents:</b> روی <code>Read and write</code> بگذارید و توکن را بسازید.</li>' +
-            '</ol>' +
-            '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">توکن فقط در مرورگر خودتان (localStorage) ذخیره می‌شود. اگر می‌خواهید دیگران هم بتوانند ویرایش و ارسال کنند، همین توکن را برایشان بفرستید تا در مرورگر خودشان وارد کنند.</div>' +
-          '</details>' +
-        '</div>' +
-        '<div class="cs-info">' +
-          '📌 <b>دیتابیس مشترک:</b> <a href="' + REPO_WEB + '" target="_blank" rel="noopener">' + escHtml(CLOUD.owner + '/' + CLOUD.repo) + '</a> — فایل <code>data.json</code><br>' +
-          '• هر کسی برنامه را باز کند، آخرین داده‌های ابری را می‌بیند (بدون نیاز به توکن).<br>' +
-          '• دادهٔ ابری روی CDN حداکثر تا ۵ دقیقه با تأخیر تازه می‌شود.<br>' +
-          '• خط‌مشی نسخه‌ها: آخرین ارسالِ موفق، معتبر است.' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  document.body.appendChild(ov);
-
-  document.getElementById('csClose').addEventListener('click', closeModal);
-  ov.addEventListener('click', function(e){ if (e.target === ov) closeModal(); });
-  document.getElementById('csPushBtn').addEventListener('click', function(){ doPush('manual'); });
-  document.getElementById('csPullBtn').addEventListener('click', function(){ doPull({ auto: false, force: true }); });
-  document.getElementById('csAutoPull').addEventListener('change', function(e){ setCfg({ autoPull: e.target.checked }); });
-  document.getElementById('csAutoPush').addEventListener('change', function(e){ setCfg({ autoPush: e.target.checked }); });
-
-  document.getElementById('csSaveToken').addEventListener('click', function(){
-    var v = String(document.getElementById('csToken').value || '').trim();
-    if (v && v.length < 10){ toast('این مقدار توکن به نظر کوتاه است — دوباره بررسی کنید.', 'err', 5000); return; }
-    var name = String(document.getElementById('csName').value || '').trim();
-    setCfg({ token: v, userName: name || getCfg().userName || '' });
-    document.getElementById('csToken').value = '';
-    toast(v ? 'توکن ذخیره شد ✓ — از این پس تغییرات خودکار به ابر ارسال می‌شود' : 'توکن حذف شد؛ فقط دادهٔ ابری را می‌بینید', 'ok', 5000);
-    refreshStatus(true);
-    if (v && getDirtyAt() > (getCfg().lastSync || 0)) schedulePush();
-  });
-  document.getElementById('csClearToken').addEventListener('click', function(){
-    setCfg({ token: '' });
-    document.getElementById('csToken').value = '';
-    toast('توکن حذف شد — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.', 'warn', 5000);
-    refreshStatus(true);
-  });
-  document.getElementById('csName').addEventListener('change', function(e){
-    setCfg({ userName: String(e.target.value || '').trim() });
-  });
-}
-
-function openModal(){
-  var ov = document.getElementById('csOverlay');
-  if (!ov) return;
-  var c = getCfg();
-  var tEl = document.getElementById('csToken');
-  if (tEl) tEl.value = '';
-  var nEl = document.getElementById('csName');
-  if (nEl) nEl.value = c.userName || '';
-  var ap = document.getElementById('csAutoPull');
-  if (ap) ap.checked = (c.autoPull !== false);
-  var au = document.getElementById('csAutoPush');
-  if (au) au.checked = (c.autoPush !== false);
-  ov.classList.remove('hidden');
-  refreshStatus();
-}
-function closeModal(){
-  var ov = document.getElementById('csOverlay');
-  if (ov) ov.classList.add('hidden');
-}
-
-/* ---------- ۸) وضعیت و اعلان ---------- */
-function statusInfo(){
-  var c = getCfg();
-  if (CS.busy) return { cls: 'info', icon: '⏳', text: 'در حال همگام‌سازی با ابر…' };
-  if (c.lastConflictAt && localHasData() && getDirtyAt() > (c.lastSync || 0)){
-    return { cls: 'err', icon: '⚠️', text: 'تضاد نسخه‌ها: هم دادهٔ محلی و هم ابر تغییر کرده‌اند. «دریافت از ابر» یا «ارسال به ابر» را انتخاب کنید. (آخرین دادهٔ ابری: ' + fmtFa(c.lastConflictRemote) + ')' };
-  }
-  if (!hasToken()){
-    return localHasData()
-      ? { cls: 'warn', icon: '🔑', text: 'بدون توکن — داده‌ها فقط روی همین مرورگر ذخیره می‌شوند و برای دیگران ارسال نمی‌شوند. برای اشتراک، توکن GitHub را وارد کنید.' }
-      : { cls: 'warn', icon: '🔑', text: 'بدون توکن — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.' };
-  }
-  if (getDirtyAt() > (c.lastSync || 0)){
-    return { cls: 'warn', icon: '⏫', text: 'تغییرات همگام‌سازی‌نشده دارید — چند ثانیه بعد از آخرین ویرایش، خودکار به ابر ارسال می‌شود (یا «ارسال به ابر» را بزنید).' };
-  }
-  if (c.lastError) return { cls: 'err', icon: '✗', text: 'آخرین خطا: ' + c.lastError };
-  return { cls: 'info', icon: '✓', text: 'همگام است — داده‌های ابری و این دستگاه یکسان‌اند.' };
-}
-function refreshStatus(withModal){
-  /* نقطهٔ وضعیت روی دکمهٔ منوی کنار */
-  var dot = document.getElementById('cloudDot');
-  var info = statusInfo();
-  if (dot){
-    dot.className = 'cs-dot ' + (CS.busy ? 'busy' : (info.cls === 'info' ? 'ok' : (info.cls === 'err' ? 'bad' : '')));
-  }
-  if (withModal || (document.getElementById('csOverlay') && !document.getElementById('csOverlay').classList.contains('hidden'))){
-    var banner = document.getElementById('csBanner');
-    if (banner) banner.innerHTML = '<div class="cs-banner ' + info.cls + '"><span>' + info.icon + '</span><span>' + escHtml(info.text) + '</span></div>';
-    var c = getCfg();
-    var lp = document.getElementById('csLastPull');
-    if (lp) lp.textContent = fmtFa(c.lastPull);
-    var lps = document.getElementById('csLastPush');
-    if (lps) lps.textContent = hasToken() ? fmtFa(c.lastPush) : 'بدون توکن';
-    var ts = document.getElementById('csTokenState');
-    if (ts) ts.textContent = hasToken() ? 'ذخیره شده ✓' : 'وارد نشده';
-    var pb = document.getElementById('csPushBtn');
-    if (pb) pb.disabled = CS.busy;
-    var pl = document.getElementById('csPullBtn');
-    if (pl) pl.disabled = CS.busy;
-  }
-}
-function toast(msg, type, ms){
-  var wrap = document.getElementById('csToasts');
-  if (!wrap){
-    wrap = document.createElement('div');
-    wrap.id = 'csToasts';
-    document.body.appendChild(wrap);
-  }
-  var el = document.createElement('div');
-  el.className = 'cs-toast ' + (type || '');
-  el.textContent = msg;
-  wrap.appendChild(el);
-  while (wrap.children.length > 3) wrap.firstChild.remove();
-  setTimeout(function(){
-    el.style.transition = 'opacity .3s';
-    el.style.opacity = '0';
-    setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 350);
-  }, ms || 4000);
-}
-
-/* ---------- ۹) راه‌اندازی ---------- */
-function init(){
-  try {
-    ensureBaseline();
-    injectStyles();
-    buildChip();
-    buildModal();
-    wrapPersist();
-    refreshStatus();
-
-    /* دریافت خودکار هنگام ورود */
-    var c = getCfg();
-    if (c.autoPull !== false) setTimeout(function(){ doPull({ auto: true }); }, 1500);
-
-    /* دریافت دوره‌ای (وقتی برنامه در حال نمایش است) */
-    CS.pollTimer = setInterval(function(){
-      var cfgNow = getCfg();
-      if (cfgNow.autoPull === false) return;
-      if (document.visibilityState === 'visible' && !CS.busy) doPull({ auto: true });
-    }, POLL_MS);
-
-    /* برگشت آنلاین شدن شبکه */
-    window.addEventListener('online', function(){
-      setTimeout(function(){
-        doPull({ auto: true });
-        if (hasToken() && getDirtyAt() > (getCfg().lastSync || 0)) schedulePush();
-      }, 1500);
-    });
-
-    /* کلید Esc برای بستن پنجره */
-    document.addEventListener('keydown', function(e){
-      if (e.key === 'Escape'){
-        var ov = document.getElementById('csOverlay');
-        if (ov && !ov.classList.contains('hidden')) closeModal();
-      }
-    });
-  } catch(e){
-    console.warn('[cloud-sync] init:', e);
-  }
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
-
-})();
