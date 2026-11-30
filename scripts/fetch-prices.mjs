@@ -1,6 +1,4 @@
 // fetch-prices.mjs
-// دریافت قیمت سه گواهی سپرده کالایی از ره‌آورد ۳۶۵ و ذخیره در prices.json و prices.js
-
 import { writeFile, readFile } from 'node:fs/promises';
 
 const ASSETS = [
@@ -16,12 +14,11 @@ const HEADERS = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * دریافت قیمت یک دارایی از ره‌آورد ۳۶۵.
- * ساختار پاسخ:
- *   { data: { last_trade: { real_close_price, real_close_price_change,
- *                           real_close_price_change_percent, end_date_time } } }
- */
+const safeFmt = (n) => {
+  try { return Number(n).toLocaleString('fa-IR'); }
+  catch { return String(n); }
+};
+
 async function fetchOne(asset) {
   const url = `https://rahavard365.com/api/v2/asset/${asset.id}/header`;
   try {
@@ -52,8 +49,7 @@ async function fetchOne(asset) {
 
 async function loadPrevious() {
   try {
-    const txt = await readFile('prices.json', 'utf8');
-    return JSON.parse(txt);
+    return JSON.parse(await readFile('prices.json', 'utf8'));
   } catch {
     return {};
   }
@@ -61,23 +57,15 @@ async function loadPrevious() {
 
 async function main() {
   const prev = await loadPrevious();
-  const result = {
-    updatedAt: new Date().toISOString(),
-    assets: {},
-  };
+  const result = { updatedAt: new Date().toISOString(), assets: {} };
 
   for (const asset of ASSETS) {
     const fresh = await fetchOne(asset);
 
     if (fresh.ok) {
-      result.assets[asset.key] = {
-        id: asset.id,
-        name: asset.name,
-        ...fresh,
-      };
-      console.log(`[${asset.key}] ${fresh.price.toLocaleString('fa-IR')}`);
+      result.assets[asset.key] = { id: asset.id, name: asset.name, ...fresh };
+      console.log(`[${asset.key}] ${safeFmt(fresh.price)}`);
     } else if (prev?.assets?.[asset.key]) {
-      // اگر دریافت شکست خورد، مقدار قبلی را حفظ کن و stale علامت بزن
       result.assets[asset.key] = {
         ...prev.assets[asset.key],
         stale: true,
@@ -86,23 +74,17 @@ async function main() {
       console.warn(`[${asset.key}] استفاده از مقدار قبلی (stale)`);
     } else {
       result.assets[asset.key] = {
-        id: asset.id,
-        name: asset.name,
-        ok: false,
-        error: fresh.error,
+        id: asset.id, name: asset.name, ok: false, error: fresh.error,
       };
     }
-
-    // احترام به سرور؛ بین درخواست‌ها کمی صبر می‌کنیم
     await sleep(500);
   }
 
   const pretty = JSON.stringify(result, null, 2);
 
-  // خروجی ۱: prices.json (برای fetch از فرانت‌اند)
   await writeFile('prices.json', pretty + '\n', 'utf8');
+  console.log('✅ prices.json نوشته شد');
 
-  // خروجی ۲: prices.js (اگر فرانت‌اند مستقیم از اسکریپت می‌خواند)
   await writeFile(
     'prices.js',
     `// Auto-generated — do not edit manually\n` +
@@ -110,11 +92,12 @@ async function main() {
       `export default window.__PRICES__;\n`,
     'utf8'
   );
+  console.log('✅ prices.js نوشته شد');
 
-  console.log(`✅ prices.json و prices.js به‌روزرسانی شدند: ${result.updatedAt}`);
+  console.log(`🎉 همه چیز به‌روزرسانی شد: ${result.updatedAt}`);
 }
 
 main().catch((err) => {
-  console.error('Fatal:', err);
+  console.error('❌ Fatal:', err);
   process.exit(1);
 });
