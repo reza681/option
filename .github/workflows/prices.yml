@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/fetch-prices.py'
+      - 'scripts/fetch-prices.mjs'
       - '.github/workflows/prices.yml'
 
 permissions:
@@ -22,6 +22,7 @@ concurrency:
 jobs:
   update-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,18 +33,13 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: true
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
       - name: Show prices.json (before)
         run: |
           echo "=== BEFORE ==="
           [ -f prices.json ] && head -c 400 prices.json || echo "not exists"
 
-      - name: Fetch prices (Python)
-        run: python scripts/fetch-prices.py
+      - name: Fetch prices (Node.js)
+        run: node scripts/fetch-prices.mjs
 
       - name: Show prices.json (after)
         run: |
