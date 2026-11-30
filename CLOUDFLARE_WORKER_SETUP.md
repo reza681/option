@@ -1,32 +1,38 @@
-# راه‌اندازی امن دریافت دستی قیمت‌ها
+# راه‌اندازی دریافت دستی قیمت‌ها برای همه کاربران
 
-این Worker توکن GitHub را سمت سرور نگه می‌دارد و با کلیک روی «بروزرسانی قیمت‌ها»، اجرای workflow دریافت قیمت ره‌آورد را شروع می‌کند. توکن GitHub هرگز وارد مرورگر نمی‌شود.
+این راهکار توکن GitHub را فقط در Cloudflare نگه می‌دارد. کاربران صفحه پورتفوی هیچ توکن یا رمز مشترکی وارد نمی‌کنند؛ هنگام درخواست، تأیید امنیتی Cloudflare Turnstile نمایش داده می‌شود.
 
-## ۱) ساخت Worker در Cloudflare
+## ۱) ساخت Worker
+1. در Cloudflare Dashboard وارد **Workers & Pages → Create → Worker** شوید.
+2. نامی مثل `option-price-refresh` انتخاب کنید و Deploy اولیه را انجام دهید.
+3. در بخش **Edit code**، تمام کد فایل `worker.js` مخزن را جایگزین کد پیش‌فرض کنید و Deploy کنید.
+4. در **Settings → Variables and Secrets** این موارد را اضافه کنید:
+   - Secret با نام `GITHUB_TOKEN`: یک Fine-grained PAT جدید از GitHub.
+   - Secret با نام `TURNSTILE_SECRET_KEY`: کلید محرمانه Turnstile که در مرحله بعد می‌گیرید.
+   - Variable با نام `ALLOWED_ORIGIN`: مقدار دقیق `https://reza681.github.io` (بدون مسیر `/option` و بدون اسلش انتهایی).
+5. آدرس Worker را کپی کنید؛ شبیه `https://option-price-refresh.<account>.workers.dev` خواهد بود.
 
-1. وارد داشبورد Cloudflare شوید: Workers & Pages → Create → Worker.
-2. نام Worker را مثلاً `option-price-refresh` بگذارید و فایل `worker.js` همین مخزن را در ویرایشگر Worker کپی کنید.
-3. در Settings → Variables and Secrets این دو مقدار را به‌صورت **Secret** اضافه کنید:
-   - `GITHUB_TOKEN`: یک Fine-grained personal access token از GitHub.
-   - `REQUEST_SECRET`: یک رشته تصادفی بلند (حداقل 32 کاراکتر). همین مقدار را بعداً در صفحه پورتفوی وارد می‌کنید.
-4. در Variables مقدار متنی `ALLOWED_ORIGIN` را برابر origin سایت Pages بگذارید. برای سایت پروژه‌ای این مخزن معمولاً `https://reza681.github.io` است (بدون مسیر `/option` و بدون اسلش انتهایی).
-5. Deploy کنید و آدرس Worker را کپی کنید.
+## ۲) ساخت کلیدهای Turnstile
+1. در Cloudflare Dashboard بخش **Turnstile** را باز کنید و Add widget بزنید.
+2. نامی مثل `option-portfolio` بدهید و hostname مجاز را `reza681.github.io` قرار دهید.
+3. حالت Managed را انتخاب و widget را بسازید.
+4. **Site Key** عمومی است و بعداً در فایل صفحه قرار می‌گیرد.
+5. **Secret Key** محرمانه است؛ آن را فقط در Worker به‌عنوان Secret با نام `TURNSTILE_SECRET_KEY` ذخیره کنید. در چت یا فایل HTML قرار ندهید.
 
-## ۲) ساخت توکن GitHub
-
-GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens:
+## ۳) ساخت توکن GitHub
+یک Fine-grained personal access token جدید بسازید:
 - Resource owner: `reza681`
 - Repository access: Only select repositories → `option`
-- Repository permissions: **Actions: Read and write**
-- تاریخ انقضا تعیین کنید و توکن را فقط در Secret با نام `GITHUB_TOKEN` در Cloudflare قرار دهید.
+- Repository permissions → Actions: **Read and write**
+- تاریخ انقضا تعیین کنید.
+توکن را فقط در Worker Secret با نام `GITHUB_TOKEN` قرار دهید. توکنی که قبلاً در چت فرستاده شد را لغو کنید و از آن استفاده نکنید.
 
-## ۳) اتصال صفحه پورتفوی
+## ۴) اتصال صفحه
+پس از آماده شدن Worker و Turnstile، دو مقدار عمومی را در ابتدای تابع تنظیمات فایل `portfolio-pie.html` قرار می‌دهیم:
+- `PRICE_REFRESH_WORKER_URL`: آدرس Worker
+- `PRICE_REFRESH_TURNSTILE_SITE_KEY`: Site Key
 
-در سایت پورتفوی روی «بروزرسانی قیمت‌ها» بزنید. بار اول آدرس Worker و همان `REQUEST_SECRET` را درخواست می‌کند و در مرورگر همان دستگاه ذخیره می‌کند. این secret مجوز GitHub نیست؛ توکن GitHub فقط در Cloudflare می‌ماند.
+این دو مقدار محرمانه نیستند. کاربران فقط روی «بروزرسانی قیمت‌ها» می‌زنند و تأیید امنیتی را انجام می‌دهند. صفحه پس از dispatch تا ۲ دقیقه منتظر می‌ماند تا زمان `updatedAt` در `prices.json` واقعاً جلو برود.
 
-پس از کلیک، Worker workflow را dispatch می‌کند و صفحه تا ۲ دقیقه منتظر انتشار `prices.json` تازه می‌ماند. زمان قیمت فقط وقتی تازه محسوب می‌شود که فایل جدید واقعاً منتشر شده باشد.
-
-## نکات امنیتی
-- توکن GitHub را در صفحه، localStorage یا چت وارد نکنید.
-- `REQUEST_SECRET` را محرمانه نگه دارید؛ برای عوض کردنش Worker Secret و تنظیم ذخیره‌شده در مرورگر را هم‌زمان به‌روزرسانی کنید.
-- CORS فقط origin تعریف‌شده در `ALLOWED_ORIGIN` را مجاز می‌کند؛ این جایگزین secret نیست.
+## نکته
+CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلیل Worker توکن GitHub را فقط پس از اعتبارسنجی Turnstile به کار می‌گیرد. برای کنترل مصرف بیشتر، می‌توانید در Cloudflare برای مسیر Worker یک Rate Limiting Rule هم تعریف کنید.
