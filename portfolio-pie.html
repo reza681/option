@@ -291,29 +291,65 @@ async function updateOne(d,{forceLive=false}={}){
     d.price=p; d.status='زنده'; d.date=j.closingPriceInfo.dEven;
   }catch(e){ d.status=forceLive?'دریافت قیمت تازه ناموفق · قیمت قبلی حفظ شد':'خطا (قیمت فایل)'; }
 }
+// این دو مقدار پس از ساخت Worker و Turnstile تنظیم می‌شوند. Site Key عمومی است؛ Secret Key هرگز در این فایل قرار نمی‌گیرد.
+const PRICE_REFRESH_WORKER_URL='PASTE_CLOUDFLARE_WORKER_URL_HERE';
+const PRICE_REFRESH_TURNSTILE_SITE_KEY='PASTE_TURNSTILE_SITE_KEY_HERE';
+
+function loadTurnstile(){
+  if(window.turnstile)return Promise.resolve();
+  if(window.__turnstileLoading)return window.__turnstileLoading;
+  window.__turnstileLoading=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async=true;s.defer=true;
+    s.onload=()=>resolve();
+    s.onerror=()=>reject(new Error('بارگذاری تأیید امنیتی Cloudflare ناموفق بود.'));
+    document.head.appendChild(s);
+  });
+  return window.__turnstileLoading;
+}
+async function getTurnstileToken(){
+  if(!PRICE_REFRESH_TURNSTILE_SITE_KEY||PRICE_REFRESH_TURNSTILE_SITE_KEY.startsWith('PASTE_'))
+    throw new Error('تنظیمات Turnstile هنوز کامل نشده است.');
+  await loadTurnstile();
+  return new Promise((resolve,reject)=>{
+    const host=document.createElement('div');
+    host.id='priceRefreshTurnstile';
+    host.style.cssText='position:fixed;z-index:99999;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:16px;border:1px solid #ddd;border-radius:12px;box-shadow:0 8px 40px #0003';
+    const title=document.createElement('div');
+    title.textContent='برای جلوگیری از درخواست‌های خودکار، تأیید امنیتی را انجام دهید.';
+    title.style.cssText='font-size:13px;margin-bottom:10px;text-align:center';
+    host.appendChild(title);
+    const mount=document.createElement('div');host.appendChild(mount);
+    document.body.appendChild(host);
+    let widget;
+    const cleanup=()=>{try{if(widget!==undefined)turnstile.remove(widget)}catch(e){}host.remove()};
+    try{
+      widget=turnstile.render(mount,{
+        sitekey:PRICE_REFRESH_TURNSTILE_SITE_KEY,
+        callback:token=>{cleanup();resolve(token)},
+        'error-callback':()=>{cleanup();reject(new Error('تأیید امنیتی ناموفق بود؛ دوباره تلاش کنید.'))},
+        'expired-callback':()=>{cleanup();reject(new Error('مهلت تأیید امنیتی تمام شد؛ دوباره تلاش کنید.'))}
+      });
+    }catch(e){cleanup();reject(e)}
+  });
+}
 async function rvRequestServerUpdate(){
-  let cfg={};
-  try{cfg=JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}')}catch(e){}
-  let token=String(cfg.token||'').trim();
-  if(token.length<10){
-    token=String(prompt('توکن GitHub با مجوز Actions: Read and write را وارد کنید. این توکن فقط در مرورگر شما ذخیره می‌شود:')||'').trim();
-    if(token.length<10)throw new Error('توکن GitHub وارد نشد؛ دریافت قیمت شروع نشد.');
-    cfg.token=token;
-    localStorage.setItem('cloudSyncCfg',JSON.stringify(cfg));
-  }
-  const headers={'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
-  // زمان فایل قبلی را پیش از dispatch می‌گیریم تا اجرای سریع workflow از دست نرود.
+  if(!PRICE_REFRESH_WORKER_URL||PRICE_REFRESH_WORKER_URL.startsWith('PASTE_'))
+    throw new Error('آدرس Cloudflare Worker هنوز در تنظیمات صفحه ثبت نشده است.');
   const old=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
   const oldAt=old&&old.updatedAt?Date.parse(old.updatedAt):0;
-  const dispatch=await fetch('https://api.github.com/repos/reza681/option/actions/workflows/prices.yml/dispatches',{
-    method:'POST',headers,body:JSON.stringify({ref:'main'})
+  $('status').textContent='در انتظار تأیید امنیتی Cloudflare...';
+  const turnstileToken=await getTurnstileToken();
+  const response=await fetch(PRICE_REFRESH_WORKER_URL,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'refresh-prices',turnstileToken})
   });
-  if(dispatch.status!==204){
-    let detail='HTTP '+dispatch.status;
-    try{const j=await dispatch.json();if(j.message)detail=j.message}catch(e){}
-    throw new Error('GitHub نتوانست اجرای دریافت قیمت را شروع کند: '+detail+'. توکن باید مجوز Actions: Read and write داشته باشد.');
-  }
-  $('status').textContent='درخواست به GitHub ارسال شد؛ در حال دریافت تازه‌ترین قیمت‌های ره‌آورد...';
+  let result={};try{result=await response.json()}catch(e){}
+  if(!response.ok||!result.accepted)
+    throw new Error(result.error||('Worker درخواست را نپذیرفت (HTTP '+response.status+').'));
+  $('status').textContent='درخواست به سرور ارسال شد؛ در حال دریافت تازه‌ترین قیمت‌های ره‌آورد...';
   const start=Date.now();
   while(Date.now()-start<120000){
     await new Promise(r=>setTimeout(r,4000));
