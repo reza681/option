@@ -1,6 +1,24 @@
 // fetch-prices.mjs
-import { writeFile, readFile } from 'node:fs/promises';
+// دریافت قیمت سه گواهی سپرده کالایی از ره‌آورد ۳۶۵
 
+import { writeFile, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+// ─── تشخیص ریشه مخزن (مستقل از CWD) ───
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT =
+  process.env.GITHUB_WORKSPACE ||
+  (existsSync(join(scriptDir, '..', '.git')) ? join(scriptDir, '..') : scriptDir);
+
+const PRICES_JSON = join(REPO_ROOT, 'prices.json');
+const PRICES_JS   = join(REPO_ROOT, 'prices.js');
+
+console.log(`📂 ریشه مخزن: ${REPO_ROOT}`);
+console.log(`📄 خروجی: ${PRICES_JSON}`);
+
+// ─── دارایی‌ها ───
 const ASSETS = [
   { key: 'silver',  id: '35945', name: 'گواهی سپرده پیوسته شمش نقره 999.9' },
   { key: 'gold',    id: '27501', name: 'گواهی سپرده پیوسته شمش طلای +995' },
@@ -13,7 +31,6 @@ const HEADERS = {
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 const safeFmt = (n) => {
   try { return Number(n).toLocaleString('fa-IR'); }
   catch { return String(n); }
@@ -49,7 +66,7 @@ async function fetchOne(asset) {
 
 async function loadPrevious() {
   try {
-    return JSON.parse(await readFile('prices.json', 'utf8'));
+    return JSON.parse(await readFile(PRICES_JSON, 'utf8'));
   } catch {
     return {};
   }
@@ -64,14 +81,14 @@ async function main() {
 
     if (fresh.ok) {
       result.assets[asset.key] = { id: asset.id, name: asset.name, ...fresh };
-      console.log(`[${asset.key}] ${safeFmt(fresh.price)}`);
+      console.log(`✅ [${asset.key}] ${safeFmt(fresh.price)}`);
     } else if (prev?.assets?.[asset.key]) {
       result.assets[asset.key] = {
         ...prev.assets[asset.key],
         stale: true,
         lastError: fresh.error,
       };
-      console.warn(`[${asset.key}] استفاده از مقدار قبلی (stale)`);
+      console.warn(`⚠️  [${asset.key}] استفاده از مقدار قبلی (stale): ${fresh.error}`);
     } else {
       result.assets[asset.key] = {
         id: asset.id, name: asset.name, ok: false, error: fresh.error,
@@ -82,19 +99,18 @@ async function main() {
 
   const pretty = JSON.stringify(result, null, 2);
 
-  await writeFile('prices.json', pretty + '\n', 'utf8');
-  console.log('✅ prices.json نوشته شد');
+  await writeFile(PRICES_JSON, pretty + '\n', 'utf8');
+  console.log(`✅ نوشته شد: ${PRICES_JSON}`);
 
   await writeFile(
-    'prices.js',
+    PRICES_JS,
     `// Auto-generated — do not edit manually\n` +
       `window.__PRICES__ = ${pretty};\n` +
       `export default window.__PRICES__;\n`,
     'utf8'
   );
-  console.log('✅ prices.js نوشته شد');
-
-  console.log(`🎉 همه چیز به‌روزرسانی شد: ${result.updatedAt}`);
+  console.log(`✅ نوشته شد: ${PRICES_JS}`);
+  console.log(`🎉 به‌روزرسانی کامل شد: ${result.updatedAt}`);
 }
 
 main().catch((err) => {
