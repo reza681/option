@@ -288,10 +288,10 @@ async function refresh(){
   const bad=auto.filter(d=>d.status&&d.status.startsWith('خطا')).length;
   const dt=auto.find(d=>d.date)?.date;
   $('status').textContent=`زنده: ${live} از ${auto.length}`
-   +(stale?` | قدیمی: ${stale}`:'')+(bad?` | خطا: ${bad}`:'')
-   +(dt?` | تاریخ داده TSETMC: ${dt}`:'')
-   +(rvUpdated?` | آخرین فایل گواهی‌ها: ${new Date(rvUpdated).toLocaleString('fa-IR')}`:'')
-   +' | '+new Date().toLocaleTimeString('fa-IR');
+    +(stale?` | قدیمی: ${stale}`:'')+(bad?` | خطا: ${bad}`:'')
+    +(dt?` | تاریخ داده TSETMC: ${dt}`:'')
+    +(rvUpdated?` | آخرین فایل گواهی‌ها: ${new Date(rvUpdated).toLocaleString('fa-IR')}`:'')
+    +' | '+new Date().toLocaleTimeString('fa-IR');
   $('btnRefresh').disabled=false; render();
 }
 
@@ -398,6 +398,7 @@ const PF_CLOUD={owner:'reza681',repo:'option1',branch:'main',path:'portfolio.jso
 const PF_RAW='https://raw.githubusercontent.com/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'/'+PF_CLOUD.branch+'/'+PF_CLOUD.path;
 const PF_API='https://api.github.com/repos/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'/contents/'+PF_CLOUD.path;
 const PF_JSD='https://cdn.jsdelivr.net/gh/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'@'+PF_CLOUD.branch+'/'+PF_CLOUD.path;
+const PF_PURGE='https://purge.jsdelivr.net/gh/'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'@'+PF_CLOUD.branch+'/'+PF_CLOUD.path;
 const PF_CFG='pfCloudCfg',PF_DIRTY='pfCloudDirtyAt';
 const PF_POLL_MS=5*60*1000,PF_PUSH_MS=4000;
 const PFS={busy:false,applying:false,pushTimer:null,pollTimer:null};
@@ -441,6 +442,14 @@ function pfFetchT(url,opts,ms){
   try{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)o.signal=AbortSignal.timeout(ms||10000)}catch(e){}
   return fetch(url,o);
 }
+/* پاک‌سازی کش CDN — jsDelivr نسخهٔ شاخهٔ main را گاه تا چند ساعت کهنه نگه می‌دارد؛
+   پس از هر ارسال موفق، کش همین فایل پاک می‌شود تا شبکه‌هایی که فقط به CDN
+   دسترسی دارند هم دادهٔ تازه ببینند. purge.jsdelivr.net توکن نمی‌خواهد. */
+function pfPurge(){
+  try{fetch(PF_PURGE,{method:'GET',cache:'no-store',mode:'no-cors'}).catch(()=>{})}catch(e){}
+}
+/* برچسب زمانِ دادهٔ ابری برای پیام‌ها — کاربر ببیند داده چقدر تازه است */
+const pfStamp=(r,at)=>'به‌روزرسانی ابر: '+pfFmt(at)+((r&&r.updatedBy)?' — '+String(r.updatedBy):'');
 const pfValidDb=j=>(j&&j.data&&Array.isArray(j.data.assets))?j:null;
 
 /* خواندن از ابر — زنجیرهٔ منابع: raw → api.github → jsdelivr
@@ -472,14 +481,16 @@ async function pfCloudRead(){
       notFound=true;
     }else lastErr='HTTP '+h.status;
   }catch(e){lastErr=String(e&&e.message||e)}
-  /* ۳) cdn.jsdelivr.net — CDN جایگزین؛ وقتی raw فیلتر است معمولاً در دسترس می‌ماند (ممکن است کمی قدیمی‌تر باشد) */
+  /* ۳) cdn.jsdelivr.net — CDN جایگزین؛ وقتی raw فیلتر است معمولاً در دسترس می‌ماند.
+     کش این CDN ممکن است کهنه باشد — هم‌زمان درخواست تازه‌سازی (purge) می‌فرستیم
+     تا دفعهٔ بعدی که این مسیر استفاده شد، نسخهٔ جدید سرو شود. */
   try{
     const r=await pfFetchT(PF_JSD+'?v='+Date.now(),{cache:'no-store'});
     if(r.status===404)notFound=true;
     else if(r.ok){
       const t=await r.text();
       const j=(t&&t.trim().charAt(0)==='{')?pfValidDb(JSON.parse(t)):null;
-      if(j)return j;
+      if(j){pfPurge();return j}
       notFound=true;
     }else lastErr='HTTP '+r.status;
   }catch(e){lastErr=String(e&&e.message||e)}
@@ -554,13 +565,13 @@ async function pfDoPull(auto,force){
       if(remoteAt<=dirty||remoteAt<=lastSync){pfSetCfg({lastPull:Date.now(),lastError:null});return}
       if(unsynced){pfSetCfg({lastConflictAt:Date.now(),lastConflictRemote:remoteAt});pfToast('⚠️ هم دادهٔ محلی و هم ابر تغییر کرده‌اند — از «همگام‌سازی ابری» یکی را انتخاب کنید.','err',9000);return}
       pfApplyRemote(remote);
-      pfToast('⬇ داده‌های جدید ابری دریافت شد — '+DATA.length+' دارایی','ok',5000);
+      pfToast('⬇ داده‌های جدید ابری دریافت شد — '+DATA.length+' دارایی — '+pfStamp(remote,remoteAt),'ok',6500);
     }else{
       /* دستی: دادهٔ ابری جایگزین محلی می‌شود */
       const destructive=pfHasLocal()&&(unsynced||dirty>remoteAt);
       if(destructive&&!confirm('دادهٔ ابری (به‌روزرسانی '+pfFmt(remoteAt)+') جایگزین دادهٔ محلی می‌شود\nو تغییرات محلیِ جدیدتر از بین می‌رود.\n\nادامه می‌دهید؟'))return;
       pfApplyRemote(remote);
-      pfToast('⬇ داده‌های ابر دریافت شد — '+DATA.length+' دارایی','ok',5000);
+      pfToast('⬇ داده‌های ابر دریافت شد — '+DATA.length+' دارایی — '+pfStamp(remote,remoteAt),'ok',6500);
     }
   }catch(e){
     pfSetCfg({lastError:pfNetMsg(e.message||e)});
@@ -580,7 +591,8 @@ async function pfDoPush(kind){
     await pfCloudWrite(pfPayload(t));
     pfSetDirty(t);
     pfSetCfg({lastSync:t,lastPush:t,lastError:null,lastConflictAt:null,lastConflictRemote:0});
-    pfToast('✓ به ابر ارسال شد — دیگران با باز کردن صفحه همین داده‌ها را می‌بینند','ok',4500);
+    pfPurge();  /* کش CDN را تازه کن تا شبکه‌هایی که فقط jsDelivr را می‌بینند نسخهٔ جدید بگیرند */
+    pfToast('✓ به ابر ارسال شد — دیگران با «دریافت از ابر» همین داده‌ها را می‌بینند','ok',4500);
   }catch(e){
     pfSetCfg({lastError:pfNetMsg(e.message||e)});
     pfToast('✗ ارسال به ابر ناموفق: '+pfNetMsg(e.message||e),'err',8000);
