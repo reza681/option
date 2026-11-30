@@ -295,6 +295,9 @@ async function rvRequestServerUpdate(){
   const token=String((JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}')).token||'').trim();
   if(token.length<10)throw new Error('برای درخواست مستقیم به سرور، توکن GitHub در تنظیمات همگام‌سازی لازم است.');
   const headers={'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};
+  // زمان فایل قبلی را قبل از dispatch می‌خوانیم تا اجرای سریع workflow را از دست ندهیم.
+  const old=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
+  const oldAt=old&&old.updatedAt?Date.parse(old.updatedAt):0;
   const dispatch=await fetch('https://api.github.com/repos/reza681/option/actions/workflows/prices.yml/dispatches',{
     method:'POST',headers,body:JSON.stringify({ref:'main'})
   });
@@ -305,8 +308,6 @@ async function rvRequestServerUpdate(){
   }
   $('status').textContent='درخواست به سرور ارسال شد؛ در حال دریافت قیمت از ره‌آورد...';
   const start=Date.now();
-  const old=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
-  const oldAt=old&&old.updatedAt?Date.parse(old.updatedAt):0;
   while(Date.now()-start<120000){
     await new Promise(r=>setTimeout(r,4000));
     const j=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
@@ -329,6 +330,7 @@ let refreshBusy=false;
 async function refresh({forceLive=false}={}){
   if(refreshBusy)return;
   refreshBusy=true;
+  const auto=DATA.filter(d=>d.auto!==false);
   const btn=$('btnRefresh');
   btn.disabled=true;
   $('status').textContent='در حال دریافت قیمت‌ها...';
@@ -336,7 +338,6 @@ async function refresh({forceLive=false}={}){
     if(forceLive){
       await rvRequestServerUpdate();
     }else{
-      const auto=DATA.filter(d=>d.auto!==false);
       // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
       for(let i=0;i<auto.length;i+=5){
         await Promise.all(auto.slice(i,i+5).map(d=>updateOne(d,{forceLive})));
@@ -354,7 +355,7 @@ async function refresh({forceLive=false}={}){
       +' | '+new Date().toLocaleTimeString('fa-IR');
   }catch(e){
     console.error('[portfolio] refresh failed:',e);
-    $('status').textContent='خطا در به‌روزرسانی قیمت‌ها؛ برای جزئیات کنسول مرورگر را بررسی کنید.';
+    $('status').textContent='خطا در به‌روزرسانی: '+(e&&e.message?e.message:'خطای نامشخص');
   }finally{
     refreshBusy=false;
     btn.disabled=false;
