@@ -1,10 +1,14 @@
 name: update-prices
 on:
   schedule:
-    - cron: '*/15 4-11 * * 0-4,6'   # ساعات بازار به وقت UTC (۷:۳۰ تا ۱۴:۴۵ تهران)؛ شنبه تا چهارشنبه + پنجشنبه
+    # دقیقه‌های ۷/۲۲/۳۷/۵۲ (نه ۰/۱۵/۳۰/۴۵): اجرای زمان‌بندی‌شدهٔ گیت‌هاب در رأس هر ساعت شلوغ است و ممکن است به‌کل حذف شود.
+    # ساعات بازار به وقت UTC (۷:۳۰ تا ۱۵:۰۰ تهران)؛ شنبه تا پنجشنبه
+    - cron: '7-59/15 4-11 * * 0-4,6'
   workflow_dispatch: {}
 permissions:
   contents: write
+  pages: write
+  id-token: write
 concurrency:
   group: update-prices
   cancel-in-progress: true
@@ -12,14 +16,46 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node scripts/fetch-prices.mjs
       - name: commit
+        id: commit
         run: |
           git config user.name "price-bot"
           git config user.email "bot@users.noreply.github.com"
           git add prices.json prices.js
-          git diff --cached --quiet || (git commit -m "update prices" && git push)
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "update prices"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+  # نکته: کامیتی که با GITHUB_TOKEN پوش می‌شود، workflow دیگر (static.yml) را اجرا نمی‌کند؛
+  # پس بعد از ثبت قیمت جدید، دپلوی Pages را خودِ همین workflow انجام می‌دهد.
+  deploy:
+    needs: fetch
+    if: needs.fetch.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main   # آخرین کامیتی که price-bot پوش کرده را بردار
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - id: deployment
+        uses: actions/deploy-pages@v5
