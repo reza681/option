@@ -26,6 +26,7 @@ var CLOUD = {
 };
 var RAW_URL  = 'https://raw.githubusercontent.com/' + CLOUD.owner + '/' + CLOUD.repo + '/' + CLOUD.branch + '/' + CLOUD.path;
 var API_URL  = 'https://api.github.com/repos/' + CLOUD.owner + '/' + CLOUD.repo + '/contents/' + CLOUD.path;
+var JSDELIVR_URL = 'https://cdn.jsdelivr.net/gh/' + CLOUD.owner + '/' + CLOUD.repo + '@' + CLOUD.branch + '/' + CLOUD.path;
 var REPO_WEB = 'https://github.com/' + CLOUD.owner + '/' + CLOUD.repo;
 
 var CFG_KEY   = 'cloudSyncCfg';         /* {token, userName, autoPull, autoPush, lastSync, lastPull, lastPush, lastError, lastConflictAt, lastConflictRemote} */
@@ -83,16 +84,68 @@ function utf8ToB64(str){
   for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return btoa(bin);
 }
+/* دیکد base64 با پشتیبانی UTF-8 (متن فارسی) — معکوسِ utf8ToB64 */
+function b64ToUtf8(b64){
+  var bin = atob(String(b64).replace(/\s+/g, ''));
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+/* پیام خطای شبکه به فارسی — بعضی شبکه‌ها/فیلترینگ‌ها دسترسی به سرورهای GitHub را می‌بندند */
+function netMsg(m){
+  m = String(m || '');
+  if (/failed to fetch|networkerror|load failed|network request failed|timed? ?out|abort/i.test(m))
+    return 'اتصال به سرورهای گیت‌هاب برقرار نشد — اینترنت را بررسی کنید (بعضی شبکه‌ها raw.githubusercontent.com را مسدود می‌کنند)';
+  return m;
+}
+/* fetch با مهلت انتظار — اتصال معلق (مسدودِ ناقص) را هم متوقف می‌کند */
+function fetchTimeout(url, opts, ms){
+  var o = Object.assign({}, opts || {});
+  try { if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) o.signal = AbortSignal.timeout(ms || 10000); } catch(e){}
+  return fetch(url, o);
+}
 
 /* ---------- ۳) ارتباط با GitHub ---------- */
-/* خواندن از CDN عمومی — بدون توکن و بدون محدودیت جدی (حداکثر ۵ دقیقه تأخیر تازگی) */
+/* خواندن از ابر — زنجیرهٔ منابع: raw → api.github → jsdelivr
+   اگر یکی در شبکهٔ کاربر مسدود/فیلتر باشد، منبع بعدی به‌طور خودکار امتحان می‌شود */
 async function cloudRead(){
-  var res = await fetch(RAW_URL + '?v=' + Date.now(), { cache: 'no-store' });
-  if (res.status === 404) return null;              /* دیتابیس ابری هنوز خالی است */
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  var text = await res.text();
-  if (!text || text.trim().charAt(0) !== '{') return null;
-  return JSON.parse(text);
+  var notFound = false, lastErr = '';
+  /* ۱) raw.githubusercontent.com — سریع‌ترین و تازه‌ترین (حداکثر ۵ دقیقه کش) */
+  try {
+    var res = await fetchTimeout(RAW_URL + '?v=' + Date.now(), { cache: 'no-store' });
+    if (res.status === 404) notFound = true;              /* دیتابیس ابری هنوز خالی است */
+    else if (res.ok){
+      var text = await res.text();
+      if (text && text.trim().charAt(0) === '{') return JSON.parse(text);
+      notFound = true;
+    } else lastErr = 'HTTP ' + res.status;
+  } catch(e){ lastErr = String((e && e.message) || e); }
+  /* ۲) api.github.com — بدون توکن هم جواب می‌دهد (با توکن سهمیهٔ بیشتری دارد) */
+  try {
+    var H = { 'Accept': 'application/vnd.github+json' };
+    var tk = getToken();
+    if (tk) H['Authorization'] = 'Bearer ' + tk;
+    var h = await fetchTimeout(API_URL + '?ref=' + CLOUD.branch + '&_ts=' + Date.now(), { headers: H, cache: 'no-store' });
+    if (h.status === 404) notFound = true;
+    else if (h.ok){
+      var meta = await h.json();
+      var t2 = (meta && meta.content) ? b64ToUtf8(meta.content) : '';
+      if (t2 && t2.trim().charAt(0) === '{') return JSON.parse(t2);
+      notFound = true;
+    } else lastErr = 'HTTP ' + h.status;
+  } catch(e){ lastErr = String((e && e.message) || e); }
+  /* ۳) cdn.jsdelivr.net — CDN جایگزین؛ وقتی raw فیلتر است معمولاً در دسترس می‌ماند (ممکن است کمی قدیمی‌تر باشد) */
+  try {
+    var r3 = await fetchTimeout(JSDELIVR_URL + '?v=' + Date.now(), { cache: 'no-store' });
+    if (r3.status === 404) notFound = true;
+    else if (r3.ok){
+      var t3 = await r3.text();
+      if (t3 && t3.trim().charAt(0) === '{') return JSON.parse(t3);
+      notFound = true;
+    } else lastErr = 'HTTP ' + r3.status;
+  } catch(e){ lastErr = String((e && e.message) || e); }
+  if (notFound) return null;  /* دیتابیس ابری خالی است */
+  throw new Error(netMsg(lastErr || 'خطای شبکه'));
 }
 /* نوشتن در فایل دیتابیس از طریق GitHub API — نیاز به توکن */
 async function cloudWrite(payload){
@@ -229,8 +282,8 @@ async function doPull(opts){
       toast('⬇ داده‌های ابر دریافت شد — ' + summaryText(), 'ok', 5000);
     }
   } catch(e){
-    setCfg({ lastError: String((e && e.message) || e) });
-    if (!o.auto) toast('✗ دریافت از ابر ناموفق: ' + ((e && e.message) || e), 'err', 7000);
+    setCfg({ lastError: netMsg((e && e.message) || e) });
+    if (!o.auto) toast('✗ دریافت از ابر ناموفق: ' + netMsg((e && e.message) || e), 'err', 8000);
     console.warn('[cloud-sync] pull:', e);
   } finally {
     CS.busy = false;
@@ -256,8 +309,8 @@ async function doPush(kind){
     setCfg({ lastSync: t, lastPush: t, lastError: null, lastConflictAt: null, lastConflictRemote: 0 });
     toast('✓ به ابر ارسال شد — دیگران با باز کردن برنامه همین داده‌ها را می‌بینند', 'ok', 4500);
   } catch(e){
-    setCfg({ lastError: String((e && e.message) || e) });
-    toast('✗ ارسال به ابر ناموفق: ' + ((e && e.message) || e), 'err', 8000);
+    setCfg({ lastError: netMsg((e && e.message) || e) });
+    toast('✗ ارسال به ابر ناموفق: ' + netMsg((e && e.message) || e), 'err', 8000);
     console.warn('[cloud-sync] push:', e);
   } finally {
     CS.busy = false; refreshStatus();
