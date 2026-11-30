@@ -1,63 +1,120 @@
-// قیمت گواهی‌های ره‌آورد۳۶۵ را می‌گیرد و در prices.json / prices.js می‌نویسد (روی GitHub Actions اجرا می‌شود)
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+// fetch-prices.mjs
+// دریافت قیمت سه گواهی سپرده کالایی از ره‌آورد ۳۶۵ و ذخیره در prices.json و prices.js
 
-const IDS = [35945, 27501, 44056];
+import { writeFile, readFile } from 'node:fs/promises';
+
+const ASSETS = [
+  { key: 'silver',  id: '35945', name: 'گواهی سپرده پیوسته شمش نقره 999.9' },
+  { key: 'gold',    id: '27501', name: 'گواهی سپرده پیوسته شمش طلای +995' },
+  { key: 'bitumen', id: '44056', name: 'گواهی سپرده پیوسته قیر' },
+];
+
 const HEADERS = {
-  'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-  'Accept': 'application/json, text/plain, */*',
-  'Accept-Language': 'fa,en;q=0.9',
-  'Referer': 'https://rahavard365.com/',
+  'User-Agent': 'Mozilla/5.0 (compatible; PriceBot/1.0)',
+  'Accept': 'application/json',
 };
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// استخراج قیمت با چند مسیر جایگزین (اگر روزی ساختار پاسخ API عوض شد، باز هم کار کند)
-const priceOf = j => {
-  const d = (j && j.data) || {};
-  const lt = d.last_trade || {};
-  return (
-    lt.real_close_price ?? lt.close_price ?? lt.price ??
-    d.close_price ?? d.last_close_price ?? null
-  );
-};
-
-// داده قبلی را نگه دار تا اگر دریافت این بار شکست خورد، قیمت‌های قبلی از بین نروند
-let out = { updated: null, prices: {}, fetched: {} };
-if (existsSync('prices.json')) {
+/**
+ * دریافت قیمت یک دارایی از ره‌آورد ۳۶۵.
+ * ساختار پاسخ:
+ *   { data: { last_trade: { real_close_price, real_close_price_change,
+ *                           real_close_price_change_percent, end_date_time } } }
+ */
+async function fetchOne(asset) {
+  const url = `https://rahavard365.com/api/v2/asset/${asset.id}/header`;
   try {
-    const old = JSON.parse(readFileSync('prices.json', 'utf8'));
-    out = { updated: null, prices: {}, fetched: {}, ...old };
-  } catch {}
-}
+    const res = await fetch(url, { headers: HEADERS });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-let ok = 0;
-const failed = [];
-for (const id of IDS) {
-  let p = null, err = '';
-  for (let a = 1; a <= 3 && !p; a++) {              // تا ۳ بار تلاش با فاصله
-    try {
-      const r = await fetch(`https://rahavard365.com/api/v2/asset/${id}/header`, { headers: HEADERS });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      p = priceOf(await r.json());
-      if (!p) throw new Error('قیمتی در پاسخ API نبود');
-    } catch (e) {
-      err = e.message;
-      if (a < 3) await sleep(1500 * a);
+    const json = await res.json();
+    const lt = json?.data?.last_trade;
+    const price = lt?.real_close_price;
+
+    if (typeof price !== 'number') {
+      throw new Error('real_close_price در پاسخ یافت نشد');
     }
+
+    return {
+      ok: true,
+      price,
+      change: lt.real_close_price_change ?? 0,
+      changePercent: lt.real_close_price_change_percent ?? 0,
+      endDateTime: lt.end_date_time ?? null,
+      fetchedAt: new Date().toISOString(),
+    };
+  } catch (err) {
+    console.error(`[${asset.key}] خطا در دریافت: ${err.message}`);
+    return { ok: false, error: err.message };
   }
-  if (p) { out.prices[id] = p; out.fetched[id] = new Date().toISOString(); ok++; }
-  else failed.push(id + ' (' + err + ')');
 }
 
-console.log(`دریافت موفق: ${ok} از ${IDS.length}`);
-if (failed.length) console.error('خطا برای: ' + failed.join(' , '));
-if (!ok) {
-  console.error('هیچ قیمتی دریافت نشد؛ فایل قبلی دست‌نخورده ماند تا قدیمی‌بودن داده‌ها پنهان نشود');
-  process.exit(1);   // اجرای workflow قرمز می‌شود و زود متوجه مشکل می‌شوید
+async function loadPrevious() {
+  try {
+    const txt = await readFile('prices.json', 'utf8');
+    return JSON.parse(txt);
+  } catch {
+    return {};
+  }
 }
 
-out.updated = new Date().toISOString();
-writeFileSync('prices.json', JSON.stringify(out, null, 1) + '\n');
-writeFileSync('prices.js', 'window.RV_PRICES = ' + JSON.stringify(out) + ';\n');
-console.log(JSON.stringify(out));
+async function main() {
+  const prev = await loadPrevious();
+  const result = {
+    updatedAt: new Date().toISOString(),
+    assets: {},
+  };
+
+  for (const asset of ASSETS) {
+    const fresh = await fetchOne(asset);
+
+    if (fresh.ok) {
+      result.assets[asset.key] = {
+        id: asset.id,
+        name: asset.name,
+        ...fresh,
+      };
+      console.log(`[${asset.key}] ${fresh.price.toLocaleString('fa-IR')}`);
+    } else if (prev?.assets?.[asset.key]) {
+      // اگر دریافت شکست خورد، مقدار قبلی را حفظ کن و stale علامت بزن
+      result.assets[asset.key] = {
+        ...prev.assets[asset.key],
+        stale: true,
+        lastError: fresh.error,
+      };
+      console.warn(`[${asset.key}] استفاده از مقدار قبلی (stale)`);
+    } else {
+      result.assets[asset.key] = {
+        id: asset.id,
+        name: asset.name,
+        ok: false,
+        error: fresh.error,
+      };
+    }
+
+    // احترام به سرور؛ بین درخواست‌ها کمی صبر می‌کنیم
+    await sleep(500);
+  }
+
+  const pretty = JSON.stringify(result, null, 2);
+
+  // خروجی ۱: prices.json (برای fetch از فرانت‌اند)
+  await writeFile('prices.json', pretty + '\n', 'utf8');
+
+  // خروجی ۲: prices.js (اگر فرانت‌اند مستقیم از اسکریپت می‌خواند)
+  await writeFile(
+    'prices.js',
+    `// Auto-generated — do not edit manually\n` +
+      `window.__PRICES__ = ${pretty};\n` +
+      `export default window.__PRICES__;\n`,
+    'utf8'
+  );
+
+  console.log(`✅ prices.json و prices.js به‌روزرسانی شدند: ${result.updatedAt}`);
+}
+
+main().catch((err) => {
+  console.error('Fatal:', err);
+  process.exit(1);
+});
