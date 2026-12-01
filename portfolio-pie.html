@@ -349,7 +349,7 @@ async function getTurnstileToken(){
     }catch(e){cleanup();reject(e)}
   });
 }
-async function rvRequestServerUpdate(){
+async function rvRequestServerUpdate(tseSymbols=[]){
   if(!PRICE_REFRESH_WORKER_URL||PRICE_REFRESH_WORKER_URL.startsWith('PASTE_'))
     throw new Error('آدرس Cloudflare Worker هنوز در تنظیمات صفحه ثبت نشده است.');
   const old=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
@@ -359,12 +359,25 @@ async function rvRequestServerUpdate(){
   const response=await fetch(PRICE_REFRESH_WORKER_URL,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action:'refresh-prices',turnstileToken})
+    body:JSON.stringify({action:'refresh-prices',turnstileToken,symbols:tseSymbols.map(d=>d.name),priceType:$('priceType').value})
   });
   let result={};try{result=await response.json()}catch(e){}
   if(!response.ok||!result.accepted)
     throw new Error(result.error||('Worker درخواست را نپذیرفت (HTTP '+response.status+').'));
-  $('status').textContent='درخواست به سرور ارسال شد؛ در حال دریافت تازه‌ترین قیمت‌های ره‌آورد...';
+  let quoteOk=0,quoteBad=0;
+  (result.quotes||[]).forEach(q=>{
+    const d=DATA.find(x=>!x.rv&&x.name===q.name);
+    if(!d)return;
+    if(q.ok&&Number(q.price)>0){
+      d.price=Number(q.price);d.status='زنده · از سرور';d.date=q.date||d.date;d.lastError='';
+      quoteOk++;
+    }else{
+      d.lastError=String(q.error||'دریافت قیمت ناموفق');
+      d.status='خطا از سرور: '+d.lastError;
+      quoteBad++;
+    }
+  });
+  $('status').textContent='قیمت نمادها از مسیر سرور دریافت شد: '+quoteOk+' موفق، '+quoteBad+' ناموفق؛ در حال بررسی قیمت گواهی‌ها...';
   const start=Date.now();
   while(Date.now()-start<120000){
     await new Promise(r=>setTimeout(r,2000));
@@ -396,12 +409,8 @@ async function refresh({forceLive=false}={}){
     if(forceLive){
       // دکمهٔ دستی ابتدا گواهی‌های ره‌آورد را از طریق Worker تازه می‌کند؛
       // سپس همهٔ نمادهای بورسی/اختیار را هم از TSETMC می‌خواند.
-      await rvRequestServerUpdate();
       const tse=auto.filter(d=>!d.rv);
-      for(let i=0;i<tse.length;i+=12){
-        await Promise.all(tse.slice(i,i+12).map(d=>updateOne(d)));
-        $('status').textContent='قیمت گواهی‌ها دریافت شد؛ بروزرسانی نمادهای بورسی '+Math.min(i+12,tse.length)+' از '+tse.length+'...';
-      }
+      await rvRequestServerUpdate(tse);
     }else{
       // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
       for(let i=0;i<auto.length;i+=12){
