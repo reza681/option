@@ -67,11 +67,11 @@ async function fetchTsetmcBatch(names, priceType) {
   if (!Array.isArray(names) || names.length > 100)
     return { ok: false, error: "Invalid symbol list." };
   const api = "https://cdn.tsetmc.com/api/";
-  const results = await Promise.all(names.map(async (name) => {
+  const results = new Array(names.length);
+  async function fetchOne(name) {
     const symbol = String(name || "").slice(0, 100);
     try {
-      const searchUrl = api + "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol);
-      const searchRes = await fetch(searchUrl, {
+      const searchRes = await fetch(api + "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol), {
         headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
         cf: { cacheTtl: 0 },
         signal: AbortSignal.timeout(25000),
@@ -79,7 +79,8 @@ async function fetchTsetmcBatch(names, priceType) {
       if (!searchRes.ok) throw new Error("TSETMC search HTTP " + searchRes.status);
       const search = await searchRes.json();
       const wanted = normTsetmc(symbol);
-      const match = (search.instrumentSearch || []).find(x => normTsetmc(x.lVal18AFC) === wanted);
+      const candidates = Array.isArray(search.instrumentSearch) ? search.instrumentSearch : [];
+      const match = candidates.find(x => normTsetmc(x.lVal18AFC) === wanted);
       if (!match || !match.insCode) throw new Error("نماد در TSETMC پیدا نشد");
       const quoteRes = await fetch(api + "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(match.insCode), {
         headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
@@ -95,7 +96,12 @@ async function fetchTsetmcBatch(names, priceType) {
     } catch (e) {
       return { name: symbol, ok: false, error: String(e && e.message || e).slice(0, 180) };
     }
-  }));
+  }
+  // حداکثر چهار نماد هم‌زمان؛ ارسال ۵۲ درخواست یک‌باره باعث محدودسازی یا قطع ارتباط می‌شود.
+  for (let i = 0; i < names.length; i += 4) {
+    const batch = await Promise.all(names.slice(i, i + 4).map(fetchOne));
+    batch.forEach((quote, j) => { results[i + j] = quote; });
+  }
   return { ok: true, quotes: results };
 }
 
