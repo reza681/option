@@ -545,7 +545,7 @@ function pfSetCfg(p){try{const c=pfGetCfg();for(const k in p)c[k]=p[k];localStor
 function pfShared(){try{return JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}')}catch(e){return{}}}
 function pfSetShared(p){try{const c=pfShared();for(const k in p)c[k]=p[k];localStorage.setItem('cloudSyncCfg',JSON.stringify(c))}catch(e){}}
 const pfToken=()=>String(pfShared().token||'').trim();
-const pfHasToken=()=>pfToken().length>10;
+const pfHasToken=()=>true; // توکن فقط در Secret سمت سرور Cloudflare است
 function pfDirtyAt(){const v=Number(localStorage.getItem(PF_DIRTY));return isFinite(v)?v:0}
 function pfSetDirty(t){try{localStorage.setItem(PF_DIRTY,String(t))}catch(e){}}
 const pfFmt=ms=>ms?new Date(ms).toLocaleString('fa-IR',{hour12:false}):'—';
@@ -671,91 +671,78 @@ async function pfCloudRead(){
   if(notFound)return null;
   throw new Error(pfNetMsg(lastErr||'دریافت اطلاعات از ابر ناموفق بود'));
 }
-/* نوشتن در فایل دیتابیس از طریق GitHub API — نیاز به توکن */
+/* ارسال دیتابیس پورتفوی از طریق Cloudflare Worker؛ توکن فقط در Secret سمت سرور است */
+const PF_SYNC_WORKER_URL='https://portfolio-price-refresh.rezaabdolahi10.workers.dev';
+const PF_TURNSTILE_SITE_KEY='0x4AAAAAAGZ0_wpfO4TQasqb';
+async function pfTurnstileToken(){
+  if(!window.turnstile){
+    if(!window.__pfTurnstileLoading){
+      window.__pfTurnstileLoading=new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async=true;script.defer=true;
+        script.onload=resolve;
+        script.onerror=()=>reject(new Error('بارگذاری تأیید امنیتی Cloudflare ناموفق بود.'));
+        document.head.appendChild(script);
+      });
+    }
+    await window.__pfTurnstileLoading;
+  }
+  return new Promise((resolve,reject)=>{
+    const host=document.createElement('div');
+    host.style.cssText='position:fixed;z-index:100000;inset:0;display:flex;align-items:center;justify-content:center;background:#0006;padding:16px';
+    const panel=document.createElement('div');
+    panel.style.cssText='background:#fff;color:#111;padding:18px;border-radius:12px;box-shadow:0 10px 40px #0005;text-align:center;max-width:360px;width:100%';
+    const title=document.createElement('div');
+    title.textContent='برای ارسال امن اطلاعات، تأیید Cloudflare را انجام دهید.';
+    title.style.cssText='font:13px sans-serif;margin-bottom:12px;line-height:1.8';
+    const mount=document.createElement('div');
+    panel.appendChild(title);panel.appendChild(mount);host.appendChild(panel);document.body.appendChild(host);
+    let widget;
+    const cleanup=()=>{try{if(widget!==undefined)window.turnstile.remove(widget)}catch(e){}host.remove()};
+    try{
+      widget=window.turnstile.render(mount,{
+        sitekey:PF_TURNSTILE_SITE_KEY,
+        callback:token=>{cleanup();resolve(token)},
+        'error-callback':()=>{cleanup();reject(new Error('تأیید امنیتی ناموفق بود؛ دوباره تلاش کنید.'))},
+        'expired-callback':()=>{cleanup();reject(new Error('مهلت تأیید امنیتی تمام شد؛ دوباره تلاش کنید.'))}
+      });
+    }catch(e){cleanup();reject(e)}
+  });
+}
 async function pfCloudWrite(payload){
-  const token=pfToken();
-  if(!token)throw new Error('توکن ذخیره نشده است');
-
-  const H={
-    'Accept':'application/vnd.github+json',
-    'Authorization':'Bearer '+token,
-    'X-GitHub-Api-Version':'2022-11-28',
-    'Cache-Control':'no-cache'
-  };
-  const expectedTime=payload.updatedAt;
-  let committed=false;
-
-  // ثبت فایل در GitHub Contents API
-  for(let a=0;a<2;a++){
-    let sha=null;
-    try{
-      const h=await pfFetchT(
-        PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),
-        {headers:H,cache:'no-store'},
-        15000
-      );
-      if(h.ok){
-        sha=(await h.json()).sha;
-      }else if(h.status!==404&&h.status!==409){
-        let m='HTTP '+h.status;
-        try{m=(await h.json()).message||m}catch(e){}
-        throw new Error('خواندن وضعیت دیتابیس: '+m);
-      }
-    }catch(e){
-      if(String(e.message||'').indexOf('HTTP')===0)throw e;
-    }
-
-    const body={
-      message:'به‌روزرسانی پورتفوی — '+new Date().toLocaleString('fa-IR',{hour12:false}),
-      branch:PF_CLOUD.branch,
-      content:pfB64(JSON.stringify(payload,null,2))
-    };
-    if(sha)body.sha=sha;
-
-    const r=await pfFetchT(PF_API,{
-      method:'PUT',
-      headers:Object.assign({'Content-Type':'application/json'},H),
-      body:JSON.stringify(body)
-    },20000);
-
-    if(r.ok){
-      committed=true;
-      break;
-    }
-    if(r.status===409&&a===0)continue;
-
-    let m='HTTP '+r.status;
-    try{m=(await r.json()).message||m}catch(e){}
-    if(r.status===401)m='توکن GitHub نامعتبر است';
-    else if(r.status===403)m='توکن اجازهٔ نوشتن ندارد یا سهمیهٔ API تمام شده — '+m;
-    else if(r.status===404)m='فایل یا ریپوی '+PF_CLOUD.owner+'/'+PF_CLOUD.repo+' پیدا نشد';
-    throw new Error(m);
+  if(!PF_SYNC_WORKER_URL||!PF_TURNSTILE_SITE_KEY)
+    throw new Error('تنظیمات Cloudflare برای ارسال پورتفوی کامل نیست.');
+  const turnstileToken=await pfTurnstileToken();
+  let response;
+  try{
+    response=await pfFetchT(PF_SYNC_WORKER_URL,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'sync-portfolio',turnstileToken,payload})
+    },30000);
+  }catch(e){
+    throw new Error('ارتباط با Cloudflare Worker برقرار نشد: '+pfNetMsg(e.message||e));
   }
-
-  if(!committed)throw new Error('ثبت فایل در GitHub تأیید نشد');
-
-  // تأیید نسخهٔ ثبت‌شده با خواندن مجدد از GitHub
-  for(let check=0;check<8;check++){
-    try{
-      const verify=await pfFetchT(
-        PF_API+'?ref='+PF_CLOUD.branch+'&_verify='+Date.now(),
-        {headers:H,cache:'no-store'},
-        15000
-      );
-      if(verify.ok){
-        const meta=await verify.json();
-        const raw=meta&&meta.content?pfUnB64(meta.content):'';
-        const saved=raw?JSON.parse(raw):null;
-        if(saved&&saved.updatedAt===expectedTime){
-          pfPurge();
-          return true;
-        }
-      }
-    }catch(e){}
-    await new Promise(resolve=>setTimeout(resolve,700));
+  let result={};
+  try{result=await response.json()}catch(e){}
+  if(!response.ok||!result.accepted){
+    let message=result.error||('HTTP '+response.status);
+    if(response.status===401)message='توکن سمت سرور GitHub نامعتبر یا منقضی شده است.';
+    else if(response.status===403&&/Origin is not allowed/i.test(message))
+      message='دامنه مجاز در Cloudflare Worker با آدرس برنامه مطابقت ندارد.';
+    else if(response.status===403&&/verification/i.test(message))
+      message='تأیید Cloudflare رد شد؛ دوباره تلاش کنید.';
+    else if(response.status===403)
+      message='GitHub اجازه نوشتن نداد. توکن Cloudflare باید روی مخزن option1 دسترسی Contents: Read and write داشته باشد.';
+    else if(response.status===404)message='مخزن option1 یا فایل portfolio.json پیدا نشد.';
+    else if(response.status===409)message='فایل ابری هم‌زمان تغییر کرده است؛ دوباره ارسال کنید.';
+    else if(response.status===413)message='حجم فایل پورتفوی بیش از حد مجاز است.';
+    else if(response.status===422)message='GitHub محتوای فایل پورتفوی را نپذیرفت.';
+    if(result.detail)message+=' · '+String(result.detail).slice(0,180);
+    throw new Error(message);
   }
-
-  throw new Error('فایل ارسال شد، اما نسخهٔ جدید از GitHub تأیید نشد. چند لحظه بعد دوباره دریافت را امتحان کنید.');
+  pfPurge();
+  return true;
 }
 function pfPayload(t){
   return {app:'portfolio-pie',cloud:1,updatedAt:new Date(t).toISOString(),
@@ -815,7 +802,6 @@ async function pfDoPull(auto,force){
 }
 async function pfDoPush(kind){
   if(PFS.busy)return;
-  if(!pfHasToken()){pfToast('🔑 برای ارسال به ابر، ابتدا توکن GitHub را در پنجرهٔ همگام‌سازی ذخیره کنید.','err',6000);pfOpenModal();return}
   if(kind==='manual'&&!pfHasLocal()&&!confirm('هنوز چیزی روی این دستگاه ذخیره نشده — همین فهرست پیش‌فرض به ابر ارسال شود؟'))return;
   PFS.busy=true;pfRefreshStatus();
   const t=Date.now();
@@ -882,9 +868,6 @@ function pfInjectStyles(){
     '.pfcs-checks{display:flex;flex-direction:column;gap:9px}',
     '.pfcs-checks label{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer;line-height:1.7}',
     '.pfcs-checks input{width:15px;height:15px;accent-color:var(--pri);cursor:pointer}',
-    '#pfcsToken,#pfcsName{width:100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid #d5d8e2;border-radius:9px;font-family:inherit;font-size:12.5px;background:#fff;color:var(--ink);outline:none;transition:.15s}',
-    '#pfcsToken:focus,#pfcsName:focus{border-color:var(--pri)}',
-    '#pfcsToken{direction:ltr;text-align:left}',
     '.pfcs-token-row{display:flex;gap:8px;margin-top:9px;align-items:center;flex-wrap:wrap}',
     '.pfcs-token-row .state{font-size:11.5px;font-weight:700;color:var(--mut);margin-inline-start:auto}',
     '.pfcs-mini{padding:6px 12px;border-radius:8px;border:1px solid #d5d8e2;background:#fff;color:var(--ink);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}',
@@ -923,26 +906,11 @@ function pfBuildModal(){
       '<div class="pfcs-box"><div class="lbl">⚙️ خودکار</div>'+
         '<div class="pfcs-checks">'+
           '<label><input type="checkbox" id="pfcsAutoPull" checked> دریافت خودکار هنگام باز کردن صفحه و هر ۵ دقیقه</label>'+
-          '<label><input type="checkbox" id="pfcsAutoPush" checked> ارسال خودکار چند ثانیه بعد از هر تغییر <span style="color:var(--mut);font-weight:400">(نیاز به توکن)</span></label>'+
+          '<label><input type="checkbox" id="pfcsAutoPush" checked> ارسال خودکار چند ثانیه بعد از هر تغییر <span style="color:var(--mut);font-weight:400">(ارسال امن از طریق Cloudflare)</span></label>'+
         '</div>'+
       '</div>'+
-      '<div class="pfcs-box"><div class="lbl">🔑 توکن GitHub — فقط برای ارسال (ذخیرهٔ داده در ابر)</div>'+
-        '<input type="password" id="pfcsToken" placeholder="github_pat_…" autocomplete="off" spellcheck="false">'+
-        '<input type="text" id="pfcsName" placeholder="نام شما (اختیاری — برای شناسایی ارسال‌ها، مثلاً: رضا)" autocomplete="off" style="margin-top:8px">'+
-        '<div class="pfcs-token-row">'+
-          '<button class="pfcs-mini" id="pfcsSaveToken" type="button">ذخیره توکن</button>'+
-          '<button class="pfcs-mini" id="pfcsClearToken" type="button">حذف توکن</button>'+
-          '<span class="state" id="pfcsTokenState">—</span>'+
-        '</div>'+
-        '<details class="pfcs-help">'+
-          '<summary>راهنمای ساخت توکن (۳ قدم)</summary>'+
-          '<ol class="steps">'+
-            '<li>به صفحهٔ <code>github.com/settings/personal-access-tokens/new</code> بروید (منوی Generate new token).</li>'+
-            '<li><b>Repository access:</b> «Only select repositories» → ریپوی <code>'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'</code> را انتخاب کنید.</li>'+
-            '<li><b>Permissions → Repository permissions → Contents:</b> روی <code>Read and write</code> بگذارید و توکن را بسازید.</li>'+
-          '</ol>'+
-          '<div style="font-size:11.5px;color:var(--mut);margin-top:6px;line-height:1.9">اگر قبلاً در برنامهٔ آپشن توکن ذخیره کرده‌اید، همین توکن اینجا هم فعال است و نیازی به وارد کردن دوباره نیست. توکن فقط در مرورگر خودتان (localStorage) ذخیره می‌شود؛ برای اینکه دیگران هم بتوانند ویرایش و ارسال کنند، همین توکن را برایشان بفرستید تا در مرورگر خودشان وارد کنند.</div>'+
-        '</details>'+
+      '<div class="pfcs-box"><div class="lbl">🔐 ارسال امن</div>'+
+        '<div style="font-size:12px;color:var(--mut);line-height:1.9">ارسال اطلاعات از طریق Cloudflare انجام می‌شود و نیازی به وارد کردن یا ذخیره‌سازی توکن GitHub در مرورگر نیست.</div>'+
       '</div>'+
       '<div class="pfcs-info">📌 <b>دیتابیس مشترک:</b> ریپوی <code style="direction:ltr">'+PF_CLOUD.owner+'/'+PF_CLOUD.repo+'</code> — فایل <code>portfolio.json</code><br>• هر کسی صفحه را باز کند، آخرین داده‌های ابری را می‌بیند (بدون نیاز به توکن).<br>• خط‌مشی نسخه‌ها: آخرین ارسالِ موفق، معتبر است.</div>'+
     '</div>'+
@@ -954,28 +922,11 @@ function pfBuildModal(){
   document.getElementById('pfcsPullBtn').onclick=()=>pfDoPull(false,true);
   document.getElementById('pfcsAutoPull').onchange=e=>pfSetCfg({autoPull:e.target.checked});
   document.getElementById('pfcsAutoPush').onchange=e=>pfSetCfg({autoPush:e.target.checked});
-  document.getElementById('pfcsSaveToken').onclick=()=>{
-    const v=String(document.getElementById('pfcsToken').value||'').trim();
-    if(v&&v.length<10){pfToast('این مقدار توکن به نظر کوتاه است — دوباره بررسی کنید.','err',5000);return}
-    const name=String(document.getElementById('pfcsName').value||'').trim();
-    pfSetShared({token:v,userName:name||pfShared().userName||''});
-    document.getElementById('pfcsToken').value='';
-    pfToast(v?'توکن ذخیره شد ✓ — از این پس تغییرات خودکار به ابر ارسال می‌شود':'توکن حذف شد؛ فقط دادهٔ ابری را می‌بینید','ok',5000);
-    pfRefreshStatus();
-    if(v&&pfDirtyAt()>(pfGetCfg().lastSync||0))pfSchedulePush();
-  };
-  document.getElementById('pfcsClearToken').onclick=()=>{
-    pfSetShared({token:''});
-    document.getElementById('pfcsToken').value='';
-    pfToast('توکن حذف شد — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.','warn',5000);
-    pfRefreshStatus();
-  };
-  document.getElementById('pfcsName').onchange=e=>pfSetShared({userName:String(e.target.value||'').trim()});
+  /* ذخیره یا درخواست توکن GitHub در مرورگر دیگر لازم نیست. */
 }
 function pfOpenModal(){
   const ov=document.getElementById('pfcsOverlay');if(!ov)return;
   const c=pfGetCfg();
-  const t=document.getElementById('pfcsToken');if(t)t.value='';
   const n=document.getElementById('pfcsName');if(n)n.value=pfShared().userName||'';
   const ap=document.getElementById('pfcsAutoPull');if(ap)ap.checked=(c.autoPull!==false);
   const au=document.getElementById('pfcsAutoPush');if(au)au.checked=(c.autoPush!==false);
@@ -989,9 +940,6 @@ function pfStatusInfo(){
   const c=pfGetCfg();
   if(PFS.busy)return{cls:'info',icon:'⏳',text:'در حال همگام‌سازی با ابر…'};
   if(c.lastConflictAt&&pfHasLocal()&&pfDirtyAt()>(c.lastSync||0))return{cls:'err',icon:'⚠️',text:'تضاد نسخه‌ها: هم دادهٔ محلی و هم ابر تغییر کرده‌اند. «دریافت از ابر» یا «ارسال به ابر» را انتخاب کنید. (آخرین دادهٔ ابری: '+pfFmt(c.lastConflictRemote)+')'};
-  if(!pfHasToken())return pfHasLocal()
-    ?{cls:'warn',icon:'🔑',text:'بدون توکن — داده‌ها فقط روی همین مرورگر ذخیره می‌شوند و برای دیگران ارسال نمی‌شوند. برای اشتراک‌گذاری، توکن GitHub را وارد کنید.'}
-    :{cls:'warn',icon:'🔑',text:'بدون توکن — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.'};
   if(pfDirtyAt()>(c.lastSync||0))return{cls:'warn',icon:'⏫',text:'تغییرات همگام‌سازی‌نشده دارید — چند ثانیه بعد از آخرین ویرایش، خودکار به ابر ارسال می‌شود (یا «ارسال به ابر» را بزنید).'};
   if(c.lastError)return{cls:'err',icon:'✗',text:'آخرین خطا: '+c.lastError};
   return{cls:'info',icon:'✓',text:'همگام است — داده‌های ابری و این دستگاه یکسان‌اند.'};
@@ -1009,8 +957,7 @@ function pfRefreshStatus(){
     }
     const c=pfGetCfg();
     const lp=document.getElementById('pfcsLastPull');if(lp)lp.textContent=pfFmt(c.lastPull);
-    const lps=document.getElementById('pfcsLastPush');if(lps)lps.textContent=pfHasToken()?pfFmt(c.lastPush):'بدون توکن';
-    const ts=document.getElementById('pfcsTokenState');if(ts)ts.textContent=pfHasToken()?'ذخیره شده ✓':'وارد نشده';
+    const lps=document.getElementById('pfcsLastPush');if(lps)lps.textContent=pfFmt(c.lastPush);
     const pb=document.getElementById('pfcsPushBtn');if(pb)pb.disabled=PFS.busy;
     const pl=document.getElementById('pfcsPullBtn');if(pl)pl.disabled=PFS.busy;
   }
