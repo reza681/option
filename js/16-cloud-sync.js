@@ -5,10 +5,9 @@
    (فایل data.json) ذخیره می‌شوند تا همهٔ کاربران برنامه
    یک نسخهٔ مشترک و به‌روز ببینند:
 
-   • خواندن: بدون توکن — هر کسی برنامه را باز کند داده را می‌بیند
-   • نوشتن: با Personal Access Token دارای دسترسی
-     «Contents: Read and write» روی ریپوی option1
-     (راهنمای ساخت توکن داخل پنجرهٔ همگام‌سازی است)
+   • خواندن: عمومی و بدون توکن
+   • نوشتن: از طریق Cloudflare Worker و Secret سمت سرور GITHUB_TOKEN
+     (کاربر نهایی هیچ توکنی وارد نمی‌کند)
 
    خط‌مشی نسخه‌ها: «آخرین ارسال، معتبر است»؛ اگر هم دادهٔ محلی
    و هم ابر هم‌زمان تغییر کرده باشند، هشدار تضاد نمایش داده
@@ -178,7 +177,7 @@ async function cloudRead(){
       notFound = true;
     } else lastErr = 'HTTP ' + res.status;
   } catch(e){ lastErr = String((e && e.message) || e); }
-  /* ۲) api.github.com — بدون توکن هم جواب می‌دهد (با توکن سهمیهٔ بیشتری دارد) */
+  /* ۲) api.github.com — خواندن عمومی فایل ابری، بدون توکن */
   try {
     var H = { 'Accept': 'application/vnd.github+json' };
     var h = await fetchTimeout(API_URL + '?ref=' + CLOUD.branch + '&_ts=' + Date.now(), { headers: H, cache: 'no-store' });
@@ -205,7 +204,7 @@ async function cloudRead(){
   if (notFound) return null;  /* دیتابیس ابری خالی است */
   throw new Error(netMsg(lastErr || 'خطای شبکه'));
 }
-/* نوشتن در فایل دیتابیس از طریق GitHub API — نیاز به توکن */
+/* نوشتن در فایل دیتابیس از طریق Cloudflare Worker — توکن فقط در Secret سمت سرور است */
 async function cloudWrite(payload){
   if (!SYNC_WORKER_URL || !SYNC_TURNSTILE_SITE_KEY)
     throw new Error('تنظیمات Cloudflare برای ارسال به ابر کامل نیست.');
