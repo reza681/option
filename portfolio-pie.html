@@ -360,21 +360,7 @@ async function getTurnstileToken(){
     }catch(error){finishReject(error);}
   });
 }
-async function rvRequestServerUpdate(tseSymbols=[]){
-  if(!PRICE_REFRESH_WORKER_URL||PRICE_REFRESH_WORKER_URL.startsWith('PASTE_'))
-    throw new Error('آدرس Cloudflare Worker هنوز در تنظیمات صفحه ثبت نشده است.');
-  $('status').textContent='در انتظار تأیید امنیتی Cloudflare...';
-  const turnstileToken=await getTurnstileToken();
-  $('status').textContent='تأیید امنیتی انجام شد؛ در حال دریافت قیمت‌ها از سرور...';
-  const response=await fetch(PRICE_REFRESH_WORKER_URL,{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action:'refresh-portfolio-prices',turnstileToken,symbols:tseSymbols.map(d=>d.name),priceType:$('priceType').value}),
-    signal:AbortSignal.timeout(120000)
-  });
-  let result={};try{result=await response.json()}catch(e){}
-  if(!response.ok||!result.accepted)
-    throw new Error(result.error||('Worker درخواست را نپذیرفت (HTTP '+response.status+').'));
+async function rvApplyWorkerResult(result){
   let chartixOk=0,chartixBad=0,tseOk=0,tseBad=0;
   (result.chartixQuotes||[]).forEach(q=>{
     const d=DATA.find(x=>x.rv&&RV_ASSET_KEYS[String(x.rv)]===q.key);
@@ -400,9 +386,96 @@ async function rvRequestServerUpdate(tseSymbols=[]){
       tseBad++;
     }
   });
-  const chartixCount=(result.chartixQuotes||[]).length;
-  $('status').textContent='چارتیکس: '+chartixOk+'/'+chartixCount+' موفق · TSETMC: '+tseOk+'/'+(result.quotes||[]).length+' موفق';
-  if(chartixBad||tseBad) $('status').textContent+=' · قیمت‌های ناموفق قبلی حفظ شدند';
+  return {chartixOk,chartixBad,chartixCount:(result.chartixQuotes||[]).length,tseOk,tseBad};
+}
+/* درخواست به Worker — هر تکه مهلت خودش را دارد؛ دیگر تایم‌اوت ۱۲۰ ثانیه‌ایِ یک‌جا وجود ندارد */
+async function rvWorkerPost(body,ms){
+  const response=await fetch(PRICE_REFRESH_WORKER_URL,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body),
+    signal:AbortSignal.timeout(ms||75000)
+  });
+  let result={};try{result=await response.json()}catch(e){}
+  if(!response.ok||!result.accepted){
+    const err=new Error(result.error||('Worker درخواست را نپذیرفت (HTTP '+response.status+').'));
+    err.status=response.status;
+    throw err;
+  }
+  return result;
+}
+/* نشست Worker (sessionStorage) — تا ۱۵ دقیقه پس از یک تأیید Turnstile،
+   به‌روزرسانی‌های بعدی بدون نمایش دوبارهٔ کادر تأیید امنیتی انجام می‌شوند. */
+const PF_WORKER_SESSION='pfWorkerSession';
+function pfSessLoad(){
+  try{
+    const j=JSON.parse(sessionStorage.getItem(PF_WORKER_SESSION)||'null');
+    if(j&&typeof j.token==='string'&&Number(j.exp)>Date.now()+30000)return j.token;
+  }catch(e){}
+  return null;
+}
+function pfSessSave(token){
+  try{
+    const exp=Number(String(token).split('.')[0]);
+    if(Number.isFinite(exp)&&exp>Date.now())sessionStorage.setItem(PF_WORKER_SESSION,JSON.stringify({token,exp}));
+  }catch(e){}
+}
+function pfSessClear(){try{sessionStorage.removeItem(PF_WORKER_SESSION)}catch(e){}}
+const WORKER_CHUNK=4; // نماد در هر تکه — پاسخ هر تکه خیلی زیر مهلت مرورگر می‌ماند
+/* به‌روزرسانی دستی قیمت‌ها: نمادها تکه‌تکه (۴تایی) از Worker گرفته می‌شوند و
+   قیمت‌ها همین‌که هر تکه می‌رسد روی جدول/نمودار اعمال می‌شوند.
+   دلیل: هر درخواست TSETMC از سرور خارجی ۱۵ تا ۲۵ ثانیه طول می‌کشد؛ ارسال یکجای
+   همهٔ نمادها از مرورگر قطع می‌شد (TIME OUT) و هیچ قیمتی اعمال نمی‌شد.
+   تکهٔ اول با Turnstile تأیید می‌شود و Worker یک «توکن نشست» امضاشده برمی‌گرداند
+   که تکه‌های بعدی بدون تأیید دوباره ارسال شوند. اگر Worker هنوز نسخهٔ جدید
+   نصب نشده باشد، خودکار برای هر تکه یک تأیید Turnstile تازه گرفته می‌شود. */
+async function rvRequestServerUpdate(tseSymbols=[]){
+  const total=tseSymbols.length;
+  const chunks=[];
+  for(let i=0;i<total;i+=WORKER_CHUNK)chunks.push(tseSymbols.slice(i,i+WORKER_CHUNK).map(d=>d.name)); // فقط نام نمادها ارسال می‌شود
+  if(!chunks.length)chunks.push([]); // فقط گواهی‌های ره‌آورد (چارتیکس)
+  let sessionToken=pfSessLoad();
+  const stats={chartixOk:0,chartixBad:0,chartixCount:0,tseOk:0,tseBad:0};
+  const failed=[];
+  for(let c=0;c<chunks.length;c++){
+    const names=chunks[c];
+    const from=c*WORKER_CHUNK+1,to=Math.min(c*WORKER_CHUNK+names.length,total);
+    const body={action:'refresh-portfolio-prices',symbols:names,priceType:$('priceType').value,withChartix:c===0};
+    if(sessionToken)body.sessionToken=sessionToken;
+    let result=null;
+    for(let attempt=1;attempt<=3&&!result;attempt++){
+      try{
+        if(!body.sessionToken&&!body.turnstileToken){
+          $('status').textContent='در انتظار تأیید امنیتی Cloudflare...';
+          body.turnstileToken=await getTurnstileToken();
+          $('status').textContent='تأیید امنیتی انجام شد؛ در حال دریافت قیمت‌ها از سرور...';
+        }
+        $('status').textContent=total
+          ?('دریافت نمادهای '+faNum(from)+' تا '+faNum(to)+' از '+faNum(total)+'...')
+          :'دریافت قیمت گواهی‌ها از سرور...';
+        result=await rvWorkerPost(body);
+      }catch(e){
+        const status=e.status||0;
+        if(body.sessionToken&&(status===400||status===401||status===403)){
+          // نشست منقضی یا رد شده — با یک Turnstile تازه ادامه بده
+          pfSessClear();sessionToken=null;delete body.sessionToken;delete body.turnstileToken;
+          continue;
+        }
+        if(attempt<3){await new Promise(r=>setTimeout(r,1500*attempt));continue;} // مکث و تلاش مجدد
+        throw e;
+      }
+    }
+    if(!result)throw new Error('ارتباط با سرور قیمت‌ها برقرار نشد');
+    if(result.sessionToken){sessionToken=result.sessionToken;pfSessSave(sessionToken);}
+    delete body.turnstileToken; // توکن‌های Turnstile یک‌بارمصرف‌اند
+    const st=rvApplyWorkerResult(result);
+    stats.chartixOk+=st.chartixOk;stats.chartixBad+=st.chartixBad;stats.chartixCount+=st.chartixCount;
+    stats.tseOk+=st.tseOk;stats.tseBad+=st.tseBad;
+    if(st.tseBad)failed.push(...names);
+    try{render();}catch(e){} // نمایش تدریجی: قیمت‌ها همین‌که می‌رسند روی جدول/نمودار می‌آیند
+  }
+  $('status').textContent='چارتیکس: '+faNum(stats.chartixOk)+'/'+faNum(stats.chartixCount)+' موفق · TSETMC: '+faNum(stats.tseOk)+'/'+faNum(total)+' موفق';
+  if(stats.chartixBad||stats.tseBad)$('status').textContent+=' · قیمت‌های ناموفق قبلی حفظ شدند';
 }
 let refreshBusy=false;
 async function refresh({forceLive=false}={}){
@@ -425,7 +498,7 @@ async function refresh({forceLive=false}={}){
         $('status').textContent='دریافت '+Math.min(i+12,auto.length)+' از '+auto.length+'...';
       }
     }
-    const live=auto.filter(d=>d.status==='زنده'||d.status==='زنده · الان').length;
+    const live=auto.filter(d=>d.status&&d.status.indexOf('زنده')===0).length;
     const stale=auto.filter(d=>d.status&&d.status.startsWith('قدیمی')).length;
     const bad=auto.filter(d=>d.status&&(d.status.startsWith('خطا')||d.status.startsWith('دریافت قیمت تازه ناموفق'))).length;
     const dt=auto.find(d=>d.date)?.date;
@@ -449,7 +522,7 @@ const value=d=>(d.qty*d.price*(d.sign||1));
 function renderTable(){
   $('rows').innerHTML=DATA.map((d,i)=>{
     const v=value(d);
-    const cls=(d.status==='زنده'||d.status==='زنده · الان')?'ok':(d.status.startsWith('خطا')||d.status.startsWith('دریافت قیمت تازه'))?'err':d.status.startsWith('قدیمی')?'wrn':'man';
+    const cls=(d.status&&d.status.indexOf('زنده')===0)?'ok':(d.status.startsWith('خطا')||d.status.startsWith('دریافت قیمت تازه'))?'err':d.status.startsWith('قدیمی')?'wrn':'man';
     const price=d.auto===false
       ? `<input class="pr" data-i="${i}" value="${d.price}" type="number">`
       : fmt(d.price);
@@ -872,7 +945,7 @@ async function pfDoPull(auto,force){
       const destructive=pfHasLocal()&&(unsynced||dirty>remoteAt);
       if(destructive&&!confirm('دادهٔ ابری (به‌روزرسانی '+pfFmt(remoteAt)+') جایگزین دادهٔ محلی می‌شود\nو تغییرات محلیِ جدیدتر از بین می‌رود.\n\nادامه می‌دهید؟'))return;
       pfApplyRemote(remote);
-      pfToast('⬇ داده‌های ابر دریافت شد — '+DATA.length+' دارایی — '+pfStamp(remote,remoteAt),'ok',6500);
+      pfToast('⬇ دادهٔ ابر دریافت شد — '+DATA.length+' دارایی — '+pfStamp(remote,remoteAt),'ok',6500);
     }
   }catch(e){
     pfSetCfg({lastError:pfNetMsg(e.message||e)});
