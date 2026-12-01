@@ -29,7 +29,17 @@ button.primary{background:var(--pri);color:#fff;border-color:var(--pri)}
 .kpi{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap}
 .kpi .card{flex:1;min-width:200px;margin:0}
 .kpi small{color:var(--mut)}.kpi b{display:block;font-size:22px;margin-top:6px}
-.chartbox{display:flex;flex-direction:column;align-items:center;gap:18px}\n#pie{cursor:pointer;touch-action:manipulation}\n.legend button{display:flex;align-items:center;gap:8px;width:100%;text-align:right;background:#fff;border:1px solid transparent;padding:8px 10px;border-radius:9px;font-size:13px}\n.legend button:hover,.legend button.selected{background:#f1f0ff;border-color:#c7c3ff}\n.legend button i{width:13px;height:13px;border-radius:4px;display:inline-block;flex:0 0 13px}\n#pieDetails{width:100%;border-top:1px solid var(--line);padding-top:16px}\n#pieDetails[hidden]{display:none}\n.pd-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}\n.pd-head h2{margin:0;font-size:16px}\n.pd-total{font-weight:700;color:var(--pri)}\n.pd-table{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.chartbox{display:flex;flex-direction:column;align-items:center;gap:18px}
+#pie{cursor:pointer;touch-action:manipulation}
+.legend button{display:flex;align-items:center;gap:8px;width:100%;text-align:right;background:#fff;border:1px solid transparent;padding:8px 10px;border-radius:9px;font-size:13px}
+.legend button:hover,.legend button.selected{background:#f1f0ff;border-color:#c7c3ff}
+.legend button i{width:13px;height:13px;border-radius:4px;display:inline-block;flex:0 0 13px}
+#pieDetails{width:100%;border-top:1px solid var(--line);padding-top:16px}
+#pieDetails[hidden]{display:none}
+.pd-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pd-head h2{margin:0;font-size:16px}
+.pd-total{font-weight:700;color:var(--pri)}
+.pd-table{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 canvas{max-width:100%;height:auto}
 .legend{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 24px}
 .legend div{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
@@ -88,6 +98,7 @@ tr.editing td{background:#fff8dc}
   <div class="card chartbox">
     <canvas id="pie" width="460" height="460"></canvas>
     <div class="legend" id="legend"></div>
+    <div id="pieDetails" hidden></div>
   </div>
   <div class="card">
     <h2>جزئیات دارایی‌ها</h2>
