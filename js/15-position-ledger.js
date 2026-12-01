@@ -26,6 +26,17 @@ const positionLedger = (() => {
     const n = utc(y,m,d); return n < utc(y+1,1,1) ? n : null;
   };
   const money = n => n === null ? '—' : `<bdi>${fmt(n, Number.isInteger(n) ? 0 : 2)}</bdi>`;
+  // فاصلهٔ امروز تا سررسید شمسی هر قرارداد اختیار
+  const daysToExpiry = p => {
+    if (p.type === 'underlying') return '—';
+    const opt = (state.options || []).find(o => o.sym === p.sym);
+    const expiry = opt?.expiryStr || p.expiryStr;
+    const end = expiry ? day(expiry) : null;
+    const now = day(todayJalaliStr());
+    if (end === null || now === null) return '—';
+    const diff = end - now;
+    return diff < 0 ? `${fmt(Math.abs(diff),0)} روز گذشته` : `${fmt(diff,0)} روز`;
+  };
   const mark = p => {
     const rows = p.type === 'underlying' ? state.market : state.options;
     const price = rows.find(r => r.sym === p.sym)?.price;
@@ -63,7 +74,7 @@ const positionLedger = (() => {
     el.innerHTML = `<p>جمع سود و زیان باز: <b>${money(net)} ریال</b> (پیش از کارمزد، ${shared ? 'بر اساس قیمت‌های داخل فایل' : 'بر اساس آخرین دادهٔ دریافتی'})</p>` +
       (net === null ? '<p>جمع برای گروهی که قیمت یا اطلاعات ناقص دارد نمایش داده نمی‌شود.</p>' : '') +
       [...groups].map(([name, rows]) => `<details><summary>${escapeHtml(name)} · ${money(total(rows.map(r => r.pnl)))} ریال</summary>` +
-        table([...headers,'قیمت بازار','سود و زیان باز'],rows.map(r => [...cells(r.p),money(r.price),money(r.pnl)])) + '</details>').join('');
+        table([...headers,'قیمت بازار','سود و زیان باز','فاصله تا سررسید'],rows.map(r => [...cells(r.p),money(r.price),money(r.pnl),daysToExpiry(r.p)])) + '</details>').join('');
   }
   const shareLeg = p => ({sym:p.sym, strategyName:nameOf(p), direction:p.direction, qty:p.qty, avgPremium:p.avgPremium});
   $('#ledgerShare').addEventListener('click', () => {
