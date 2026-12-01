@@ -70,11 +70,12 @@ function githubHeaders(token) {
     "User-Agent": "option-portfolio-cloud-sync",
   };
 }
-async function syncPositions(body) {
-  const token = typeof body.githubToken === "string" ? body.githubToken.trim() : "";
+async function syncPositions(body, env) {
+  // Reuse the server-side secret already used by the price workflow; never accept a GitHub token from the browser.
+  const token = String(env.GITHUB_TOKEN || "").trim();
   const payload = body.payload;
   if (token.length < 20 || token.length > 500)
-    return { ok: false, status: 400, error: "GitHub token is missing or malformed." };
+    return { ok: false, status: 500, error: "Worker secret GITHUB_TOKEN is missing or malformed." };
   if (!payload || payload.app !== "option-strategy-panel" || !payload.data ||
       !Array.isArray(payload.data.positions) || !Array.isArray(payload.data.closedStrategies))
     return { ok: false, status: 400, error: "The positions payload has an invalid structure." };
@@ -168,7 +169,7 @@ export default {
     }
 
     if (body?.action === "sync-positions") {
-      const result = await syncPositions(body);
+      const result = await syncPositions(body, env);
       if (!result.ok) return json({ error: result.error, status: result.status, detail: result.detail || "" }, result.status >= 400 && result.status < 600 ? result.status : 502, cors);
       return json({ accepted: true, commit: result.commit }, 200, cors);
     }
