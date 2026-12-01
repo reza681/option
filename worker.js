@@ -3,6 +3,10 @@
  * 1) refresh-prices: dispatch the price workflow using env.GITHUB_TOKEN (Actions: write on option repo).
  * 2) sync-positions: update option1/data.json with the server-side GITHUB_TOKEN.
  * 3) sync-portfolio: update option1/portfolio.json with the same server-side token.
+ * 4) refresh-portfolio-prices: chunked live quotes (Chartix + TSETMC); the first
+ *    chunk is verified with Turnstile and returns a signed session token used by
+ *    the remaining chunks (no repeated challenge). Symbol codes are cached in the
+ *    isolate so repeat refreshes skip the slow TSETMC search step.
  *
  * Secrets:
  *   GITHUB_TOKEN         Fine-grained PAT with Actions: write on option and Contents: Read and write on option1.
@@ -63,6 +67,32 @@ async function fetchChartixBatch() {
 function normTsetmc(s) {
   return String(s || "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\s]/g, "").trim();
 }
+// Cache of normalized symbol name -> insCode, kept in worker isolate memory.
+// TSETMC search takes 15-25s from datacenter IPs; caching halves refresh time.
+const CODE_CACHE = new Map();
+const CODE_CACHE_MAX = 500;
+function rememberCode(name, insCode) {
+  const key = normTsetmc(name);
+  if (!key || !insCode) return;
+  if (CODE_CACHE.size >= CODE_CACHE_MAX) CODE_CACHE.delete(CODE_CACHE.keys().next().value);
+  CODE_CACHE.set(key, insCode);
+}
+
+async function findInsCode(api, symbol) {
+  const searchRes = await fetch(api + "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol), {
+    headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
+    cf: { cacheTtl: 0 },
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!searchRes.ok) throw new Error("TSETMC search HTTP " + searchRes.status);
+  const search = await searchRes.json();
+  const wanted = normTsetmc(symbol);
+  const candidates = Array.isArray(search.instrumentSearch) ? search.instrumentSearch : [];
+  const match = candidates.find(x => normTsetmc(x.lVal18AFC) === wanted);
+  if (!match || !match.insCode) throw new Error("نماد در TSETMC پیدا نشد");
+  return match.insCode;
+}
+
 async function fetchTsetmcBatch(names, priceType) {
   if (!Array.isArray(names) || names.length > 100)
     return { ok: false, error: "Invalid symbol list." };
@@ -71,18 +101,14 @@ async function fetchTsetmcBatch(names, priceType) {
   async function fetchOne(name) {
     const symbol = String(name || "").slice(0, 100);
     try {
-      const searchRes = await fetch(api + "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol), {
-        headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
-        cf: { cacheTtl: 0 },
-        signal: AbortSignal.timeout(25000),
-      });
-      if (!searchRes.ok) throw new Error("TSETMC search HTTP " + searchRes.status);
-      const search = await searchRes.json();
-      const wanted = normTsetmc(symbol);
-      const candidates = Array.isArray(search.instrumentSearch) ? search.instrumentSearch : [];
-      const match = candidates.find(x => normTsetmc(x.lVal18AFC) === wanted);
-      if (!match || !match.insCode) throw new Error("نماد در TSETMC پیدا نشد");
-      const quoteRes = await fetch(api + "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(match.insCode), {
+      // کش کد نماد: جستجوی TSETMC از IP خارجی ۱۵-۲۵ ثانیه طول می‌کشد؛
+      // فقط بار اول جستجو می‌شود و دفعات بعد مستقیم قیمت گرفته می‌شود.
+      let insCode = CODE_CACHE.get(normTsetmc(symbol)) || null;
+      if (!insCode) {
+        insCode = await findInsCode(api, symbol);
+        rememberCode(symbol, insCode);
+      }
+      const quoteRes = await fetch(api + "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(insCode), {
         headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
         cf: { cacheTtl: 0 },
         signal: AbortSignal.timeout(25000),
@@ -92,7 +118,7 @@ async function fetchTsetmcBatch(names, priceType) {
       const info = quote.closingPriceInfo || {};
       const price = info[priceType] || info.pClosing;
       if (!(Number(price) > 0)) throw new Error("قیمت معتبر در پاسخ TSETMC نیست");
-      return { name: symbol, ok: true, price: Number(price), date: info.dEven || null, insCode: match.insCode };
+      return { name: symbol, ok: true, price: Number(price), date: info.dEven || null, insCode };
     } catch (e) {
       return { name: symbol, ok: false, error: String(e && e.message || e).slice(0, 180) };
     }
@@ -103,6 +129,41 @@ async function fetchTsetmcBatch(names, priceType) {
     batch.forEach((quote, j) => { results[i + j] = quote; });
   }
   return { ok: true, quotes: results };
+}
+
+/*
+ * Session tokens for chunked price refresh: one Turnstile verification at the
+ * start of a refresh, then the worker issues an HMAC-signed short-lived
+ * session token so the following chunks need no new challenge.
+ */
+const SESSION_TTL_MS = 15 * 60 * 1000;
+const SESSION_MAX_USES = 40;
+const SESSION_USES = new Map();
+async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function issueSessionToken(env) {
+  const exp = Date.now() + SESSION_TTL_MS;
+  const sig = await hmacHex(String(env.TURNSTILE_SECRET_KEY || ""), "price-session:" + exp);
+  return exp + "." + sig;
+}
+async function verifySessionToken(env, token) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 2) return { ok: false };
+  const exp = Number(parts[0]);
+  if (!Number.isSafeInteger(exp) || exp < Date.now()) return { ok: false };
+  const expected = await hmacHex(String(env.TURNSTILE_SECRET_KEY || ""), "price-session:" + exp);
+  const given = parts[1];
+  if (given.length !== expected.length || given !== expected) return { ok: false };
+  if (SESSION_USES.size > 500) SESSION_USES.clear();
+  const uses = (SESSION_USES.get(String(token)) || 0) + 1;
+  SESSION_USES.set(String(token), uses);
+  if (uses > SESSION_MAX_USES)
+    return { ok: false, error: "Session usage limit reached. Start a new refresh.", status: 429 };
+  return { ok: true };
 }
 
 function corsHeaders(origin, allowedOrigin) {
@@ -279,18 +340,44 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
-    const security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
-    if (!security.ok) return json({ error: security.error }, security.status, cors);
 
     if (body?.action === "refresh-portfolio-prices") {
-      const symbols = Array.isArray(body?.symbols) ? body.symbols.slice(0, 100) : [];
+      // Chunked live quotes: the first chunk carries a Turnstile token; the worker
+      // returns a signed short-lived session token so the remaining chunks need no
+      // new challenge. TSETMC takes 15-25s per call from datacenter IPs, so small
+      // chunks keep every browser request far below its own timeout.
+      let security = null, bySession = false;
+      if (body?.sessionToken) {
+        security = await verifySessionToken(env, body.sessionToken);
+        bySession = !!security.ok;
+      }
+      if ((!security || !security.ok) && body?.sessionToken && !body?.turnstileToken) {
+        const st = (security && security.status) || 401;
+        return json({ error: (security && security.error) || "Session expired. Please verify again.", status: st }, st, cors);
+      }
+      if (!security || !security.ok) {
+        security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
+        if (!security.ok) return json({ error: security.error }, security.status, cors);
+      }
+      const symbols = Array.isArray(body?.symbols) ? body.symbols.slice(0, 12) : [];
       const priceType = body?.priceType === "pDrCotVal" ? "pDrCotVal" : "pClosing";
+      const withChartix = body?.withChartix !== false;
       const [chartixQuotes, tseResult] = await Promise.all([
-        fetchChartixBatch(),
+        withChartix ? fetchChartixBatch() : Promise.resolve([]),
         symbols.length ? fetchTsetmcBatch(symbols, priceType) : Promise.resolve({ ok: true, quotes: [] }),
       ]);
-      return json({ accepted: true, source: "chartix+tsetmc", chartixQuotes, quotes: tseResult.quotes || [] }, 200, cors);
+      // Renew the session only on a fresh Turnstile verification; session-authenticated
+      // chunks return the same token so the 15-minute window is anchored to the single
+      // initial human verification and the per-token usage cap stays meaningful.
+      const sessionToken = bySession ? String(body.sessionToken) : await issueSessionToken(env);
+      return json({
+        accepted: true, source: "chartix+tsetmc", chartixQuotes,
+        quotes: tseResult.quotes || [], sessionToken,
+      }, 200, cors);
     }
+
+    const security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
+    if (!security.ok) return json({ error: security.error }, security.status, cors);
 
     if (body?.action === "refresh-prices") {
       if (!env.GITHUB_TOKEN) return json({ error: "Worker secret GITHUB_TOKEN is not configured." }, 500, cors);
