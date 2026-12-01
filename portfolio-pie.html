@@ -365,10 +365,12 @@ async function rvRequestServerUpdate(tseSymbols=[]){
     throw new Error('آدرس Cloudflare Worker هنوز در تنظیمات صفحه ثبت نشده است.');
   $('status').textContent='در انتظار تأیید امنیتی Cloudflare...';
   const turnstileToken=await getTurnstileToken();
+  $('status').textContent='تأیید امنیتی انجام شد؛ در حال دریافت قیمت‌ها از سرور...';
   const response=await fetch(PRICE_REFRESH_WORKER_URL,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action:'refresh-portfolio-prices',turnstileToken,symbols:tseSymbols.map(d=>d.name),priceType:$('priceType').value})
+    body:JSON.stringify({action:'refresh-portfolio-prices',turnstileToken,symbols:tseSymbols.map(d=>d.name),priceType:$('priceType').value}),
+    signal:AbortSignal.timeout(65000)
   });
   let result={};try{result=await response.json()}catch(e){}
   if(!response.ok||!result.accepted)
