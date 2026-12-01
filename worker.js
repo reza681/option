@@ -20,6 +20,44 @@ const POSITIONS_REPO = "option1";
 const POSITIONS_PATH = "data.json";
 const POSITIONS_API = `https://api.github.com/repos/${POSITIONS_OWNER}/${POSITIONS_REPO}/contents/${POSITIONS_PATH}`;
 
+
+function normTsetmc(s) {
+  return String(s || "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\s]/g, "").trim();
+}
+async function fetchTsetmcBatch(names, priceType) {
+  if (!Array.isArray(names) || names.length > 100)
+    return { ok: false, error: "Invalid symbol list." };
+  const api = "https://cdn.tsetmc.com/api/";
+  const results = await Promise.all(names.map(async (name) => {
+    const symbol = String(name || "").slice(0, 100);
+    try {
+      const searchUrl = api + "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol);
+      const searchRes = await fetch(searchUrl, {
+        headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
+        cf: { cacheTtl: 0 },
+      });
+      if (!searchRes.ok) throw new Error("TSETMC search HTTP " + searchRes.status);
+      const search = await searchRes.json();
+      const wanted = normTsetmc(symbol);
+      const match = (search.instrumentSearch || []).find(x => normTsetmc(x.lVal18AFC) === wanted);
+      if (!match || !match.insCode) throw new Error("نماد در TSETMC پیدا نشد");
+      const quoteRes = await fetch(api + "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(match.insCode), {
+        headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
+        cf: { cacheTtl: 0 },
+      });
+      if (!quoteRes.ok) throw new Error("TSETMC quote HTTP " + quoteRes.status);
+      const quote = await quoteRes.json();
+      const info = quote.closingPriceInfo || {};
+      const price = info[priceType] || info.pClosing;
+      if (!(Number(price) > 0)) throw new Error("قیمت معتبر در پاسخ TSETMC نیست");
+      return { name: symbol, ok: true, price: Number(price), date: info.dEven || null, insCode: match.insCode };
+    } catch (e) {
+      return { name: symbol, ok: false, error: String(e && e.message || e).slice(0, 180) };
+    }
+  }));
+  return { ok: true, quotes: results };
+}
+
 function corsHeaders(origin, allowedOrigin) {
   return {
     "Access-Control-Allow-Origin": origin === allowedOrigin ? origin : "null",
@@ -214,7 +252,10 @@ export default {
         const detail = await upstream.text().catch(() => "");
         return json({ error: "GitHub rejected the workflow dispatch.", status: upstream.status, detail: detail.slice(0, 250) }, 502, cors);
       }
-      return json({ accepted: true, workflow: WORKFLOW }, 202, cors);
+      const symbols = Array.isArray(body?.symbols) ? body.symbols : [];
+      const priceType = body?.priceType === "pDrCotVal" ? "pDrCotVal" : "pClosing";
+      const quoteResult = symbols.length ? await fetchTsetmcBatch(symbols, priceType) : { ok: true, quotes: [] };
+      return json({ accepted: true, workflow: WORKFLOW, ...quoteResult }, 202, cors);
     }
 
     if (body?.action === "sync-positions") {
