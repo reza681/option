@@ -251,6 +251,75 @@ function computeOptionYtmInternal(isCall, direction, K, S, P_avg, fee, days, ass
   return isFinite(result) ? result : null;
 }
 
+/* YTM تجمیعی کاوردکال: محاسبه سهم و تمام کال‌های فروخته‌شده در کنار یکدیگر. */
+function rpJalaliOrdinal(value){
+  const p = parseJalaliDate(value);
+  if (!p) return null;
+  const [gy, gm, gd] = jalaliToGregorian(p[0], p[1], p[2]);
+  return Date.UTC(gy, gm - 1, gd) / 86400000;
+}
+function computeCoveredCallStrategyYtm(strategyRows){
+  const valid = strategyRows.filter(r => !r.missing);
+  const shares = valid.filter(r => r.isUnderlying && r.direction === 'buy');
+  const options = valid.filter(r => r.posType === 'option');
+  if (!shares.length || !options.length) return null;
+  if (options.some(r => r.direction !== 'sell' || r.type !== 'call')) return null;
+  if (valid.some(r => r.isUnderlying && r.direction !== 'buy')) return null;
+
+  const shareMap = new Map();
+  shares.forEach(r => {
+    const x = shareMap.get(r.sym) || { qty: 0, cost: 0, rows: [] };
+    x.qty += r.qty;
+    x.cost += r.qty * r.P_avg;
+    x.rows.push(r);
+    shareMap.set(r.sym, x);
+  });
+  const callsByUnderlying = new Map();
+  options.forEach(r => {
+    const x = callsByUnderlying.get(r.underlying) || [];
+    x.push(r);
+    callsByUnderlying.set(r.underlying, x);
+  });
+  if (shareMap.size !== callsByUnderlying.size) return null;
+
+  let weightedYtm = 0, totalCapital = 0;
+  for (const [underlying, stock] of shareMap){
+    const calls = callsByUnderlying.get(underlying);
+    if (!calls || !calls.length) return null;
+    const callQty = calls.reduce((sum, r) => sum + r.qty, 0);
+    if (Math.abs(callQty - stock.qty) > Math.max(1, stock.qty * 1e-8)) return null;
+    const stockCost = stock.qty > 0 ? stock.cost / stock.qty : 0;
+    if (!(stockCost > 0)) return null;
+
+    for (const r of calls){
+      const netPremium = Number(r.netPremium);
+      const strike = Number(r.K);
+      const spot = Number(r.S);
+      const qty = Number(r.qty);
+      if (![netPremium, strike, spot, qty].every(Number.isFinite) || qty <= 0 || strike <= 0 || spot <= 0) return null;
+
+      const entryDate = r.pos.investmentDate || stock.rows[0]?.pos.investmentDate;
+      const startDay = rpJalaliOrdinal(entryDate);
+      const expiryDay = rpJalaliOrdinal(r.expiryStr);
+      const termDays = (startDay !== null && expiryDay !== null) ? expiryDay - startDay : 0;
+      if (!(termDays > 0)) return null;
+
+      // اعمال: فروش سهم در قیمت اعمال؛ سوختن: فرض ثبات قیمت فعلی سهم تا سررسید.
+      const terminalSharePrice = r.assigned ? strike : spot;
+      const capitalPerShare = stockCost - netPremium;
+      if (!(capitalPerShare > 0)) return null;
+      const profitPerShare = terminalSharePrice - stockCost + netPremium;
+      const periodReturnPct = (profitPerShare / capitalPerShare) * 100;
+      const annualYtm = annualizePct(periodReturnPct, termDays, getAnnualMode());
+      const capital = capitalPerShare * qty;
+      if (annualYtm === null || !Number.isFinite(annualYtm) || !(capital > 0)) return null;
+      weightedYtm += annualYtm * capital;
+      totalCapital += capital;
+    }
+  }
+  return totalCapital > 0 ? { value: weightedYtm / totalCapital, weight: totalCapital, combined: true } : null;
+}
+
 function computeSavedPositionRow(pos){
   const posType = pos.type || 'option';
 
@@ -738,16 +807,32 @@ function renderReportPanel(){
 
   if (summaryEl && rows.length){
     let totalIncome = 0, totalExpense = 0, ytmSum = 0, ytmWeight = 0;
+    const strategyGroups = new Map();
     rows.forEach(r => {
       if (r.missing) return;
       const cash = r.P_avg * r.qty;
       if (r.direction === 'sell') totalIncome += cash;
       else totalExpense += cash;
-      if (r.posType === 'option' && r.ytm !== null && isFinite(r.ytm)) {
-        const w = Math.max(1, r.amount);
-        ytmSum += r.ytm * w;
-        ytmWeight += w;
+      const strategyName = String(r.pos && r.pos.strategyName || 'بدون نام');
+      if (!strategyGroups.has(strategyName)) strategyGroups.set(strategyName, []);
+      strategyGroups.get(strategyName).push(r);
+    });
+
+    strategyGroups.forEach(groupRows => {
+      const combined = computeCoveredCallStrategyYtm(groupRows);
+      if (combined){
+        ytmSum += combined.value * combined.weight;
+        ytmWeight += combined.weight;
+        return;
       }
+      // برای استراتژی‌هایی که کاوردکال کامل نیستند، محاسبهٔ قبلی حفظ می‌شود.
+      groupRows.forEach(r => {
+        if (r.posType === 'option' && r.ytm !== null && Number.isFinite(r.ytm)){
+          const w = Math.max(1, r.amount);
+          ytmSum += r.ytm * w;
+          ytmWeight += w;
+        }
+      });
     });
     const avgYtm = ytmWeight > 0 ? ytmSum / ytmWeight : null;
     const netCash = totalIncome - totalExpense;
@@ -762,7 +847,7 @@ function renderReportPanel(){
       <div class="stat ${netCash >= 0 ? 'pos' : 'neg'}"><div class="k">آفست کلی (خالص نقدی)</div><div class="v ${netCash >= 0 ? 'pos' : 'neg'}">${fmt0(netCash)}</div></div>
       <div class="stat"><div class="k">مجموع مبلغ بستن</div><div class="v">${fmt0(totalClose)}</div></div>
       <div class="stat ${totalOffset >= 0 ? 'pos' : 'neg'}"><div class="k">مجموع سود / زیان</div><div class="v ${totalOffset >= 0 ? 'pos' : 'neg'}">${fmt0(totalOffset)}</div></div>
-      <div class="stat ${avgYtm !== null && avgYtm >= 0 ? 'pos' : 'neg'}"><div class="k">میانگین وزنی YTM</div><div class="v ${avgYtm !== null && avgYtm >= 0 ? 'pos' : 'neg'}">${avgYtm !== null ? avgYtm.toFixed(2) + '%' : '—'}</div></div>
+      <div class="stat ${avgYtm !== null && avgYtm >= 0 ? 'pos' : 'neg'}"><div class="k">میانگین وزنی YTM استراتژی</div><div class="v ${avgYtm !== null && avgYtm >= 0 ? 'pos' : 'neg'}">${avgYtm !== null ? avgYtm.toFixed(2) + '%' : '—'}</div></div>
       <div class="stat ${totalDeep >= 0 ? 'pos' : 'neg'}"><div class="k">مجموع Deep کل</div><div class="v ${totalDeep >= 0 ? 'pos' : 'neg'}">${fmt0(totalDeep)}</div></div>
     `;
   } else if (summaryEl) summaryEl.innerHTML = '';
