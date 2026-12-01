@@ -544,8 +544,7 @@ function pfGetCfg(){try{return JSON.parse(localStorage.getItem(PF_CFG)||'{}')}ca
 function pfSetCfg(p){try{const c=pfGetCfg();for(const k in p)c[k]=p[k];localStorage.setItem(PF_CFG,JSON.stringify(c))}catch(e){}}
 function pfShared(){try{return JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}')}catch(e){return{}}}
 function pfSetShared(p){try{const c=pfShared();for(const k in p)c[k]=p[k];localStorage.setItem('cloudSyncCfg',JSON.stringify(c))}catch(e){}}
-const pfToken=()=>String(pfShared().token||'').trim();
-const pfHasToken=()=>true; // توکن فقط در Secret سمت سرور Cloudflare است
+const pfHasToken=()=>true; // ارسال از طریق Secret سمت سرور Cloudflare انجام می‌شود
 function pfDirtyAt(){const v=Number(localStorage.getItem(PF_DIRTY));return isFinite(v)?v:0}
 function pfSetDirty(t){try{localStorage.setItem(PF_DIRTY,String(t))}catch(e){}}
 const pfFmt=ms=>ms?new Date(ms).toLocaleString('fa-IR',{hour12:false}):'—';
@@ -601,9 +600,6 @@ async function pfCloudRead(){
       'Cache-Control':'no-cache',
       'Pragma':'no-cache'
     };
-    const tk=pfToken();
-    if(tk)H['Authorization']='Bearer '+tk;
-
     const r=await pfFetchT(
       PF_API+'?ref='+PF_CLOUD.branch+'&_ts='+Date.now(),
       {headers:H,cache:'no-store'},
@@ -965,6 +961,7 @@ function pfRefreshStatus(){
 function pfInit(){
   try{
     pfEnsureBaseline();
+    pfSetShared({token:''}); // پاک‌سازی توکن قدیمی مرورگر؛ دیگر به آن نیازی نیست
     pfInjectStyles();
     pfBuildModal();
     const link=document.getElementById('pfCloudLink');
