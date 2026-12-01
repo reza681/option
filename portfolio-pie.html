@@ -356,7 +356,7 @@ async function rvRequestServerUpdate(){
   $('status').textContent='درخواست به سرور ارسال شد؛ در حال دریافت تازه‌ترین قیمت‌های ره‌آورد...';
   const start=Date.now();
   while(Date.now()-start<120000){
-    await new Promise(r=>setTimeout(r,4000));
+    await new Promise(r=>setTimeout(r,2000));
     const j=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
     const at=j&&j.updatedAt?Date.parse(j.updatedAt):0;
     if(j&&at>oldAt&&j.assets){
@@ -387,15 +387,15 @@ async function refresh({forceLive=false}={}){
       // سپس همهٔ نمادهای بورسی/اختیار را هم از TSETMC می‌خواند.
       await rvRequestServerUpdate();
       const tse=auto.filter(d=>!d.rv);
-      for(let i=0;i<tse.length;i+=5){
-        await Promise.all(tse.slice(i,i+5).map(d=>updateOne(d)));
-        $('status').textContent='قیمت گواهی‌ها دریافت شد؛ بروزرسانی نمادهای بورسی '+Math.min(i+5,tse.length)+' از '+tse.length+'...';
+      for(let i=0;i<tse.length;i+=12){
+        await Promise.all(tse.slice(i,i+12).map(d=>updateOne(d)));
+        $('status').textContent='قیمت گواهی‌ها دریافت شد؛ بروزرسانی نمادهای بورسی '+Math.min(i+12,tse.length)+' از '+tse.length+'...';
       }
     }else{
       // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
-      for(let i=0;i<auto.length;i+=5){
-        await Promise.all(auto.slice(i,i+5).map(d=>updateOne(d,{forceLive})));
-        $('status').textContent='دریافت '+Math.min(i+5,auto.length)+' از '+auto.length+'...';
+      for(let i=0;i<auto.length;i+=12){
+        await Promise.all(auto.slice(i,i+12).map(d=>updateOne(d,{forceLive})));
+        $('status').textContent='دریافت '+Math.min(i+12,auto.length)+' از '+auto.length+'...';
       }
     }
     const live=auto.filter(d=>d.status==='زنده'||d.status==='زنده · الان').length;
