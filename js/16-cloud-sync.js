@@ -568,7 +568,7 @@ function buildModal(){
               '<li><b>Repository access:</b> «Only select repositories» → ریپوی <code>' + escHtml(CLOUD.owner + '/' + CLOUD.repo) + '</code> را انتخاب کنید.</li>' +
               '<li><b>Permissions → Repository permissions → Contents:</b> روی <code>Read and write</code> بگذارید و توکن را بسازید.</li>' +
             '</ol>' +
-            '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">توکن فقط در مرورگر خودتان (localStorage) ذخیره می‌شود. اگر می‌خواهید دیگران هم بتوانند ویرایش و ارسال کنند، همین توکن را برایشان بفرستید تا در مرورگر خودشان وارد کنند.</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">توکن فقط در مرورگر همین دستگاه ذخیره می‌شود؛ آن را برای دیگران نفرستید. هر کاربرِ دارای مجوز ارسال باید توکن جداگانهٔ خودش را با دسترسی محدود به مخزن option1 بسازد.</div>' +
           '</details>' +
         '</div>' +
         '<div class="cs-info">' +
