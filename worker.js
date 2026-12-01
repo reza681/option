@@ -123,9 +123,9 @@ async function fetchTsetmcBatch(names, priceType) {
       return { name: symbol, ok: false, error: String(e && e.message || e).slice(0, 180) };
     }
   }
-  // حداکثر چهار نماد هم‌زمان؛ ارسال ۵۲ درخواست یک‌باره باعث محدودسازی یا قطع ارتباط می‌شود.
-  for (let i = 0; i < names.length; i += 4) {
-    const batch = await Promise.all(names.slice(i, i + 4).map(fetchOne));
+  // حداکثر ۸ نماد هم‌زمان؛ درخواست‌ها در موج‌های محدود اجرا می‌شوند تا زمان انتظار کم شود، بدون ارسال همه نمادها به‌صورت یک‌باره.
+  for (let i = 0; i < names.length; i += 8) {
+    const batch = await Promise.all(names.slice(i, i + 8).map(fetchOne));
     batch.forEach((quote, j) => { results[i + j] = quote; });
   }
   return { ok: true, quotes: results };
