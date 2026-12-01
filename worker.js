@@ -21,6 +21,45 @@ const POSITIONS_PATH = "data.json";
 const POSITIONS_API = `https://api.github.com/repos/${POSITIONS_OWNER}/${POSITIONS_REPO}/contents/${POSITIONS_PATH}`;
 
 
+
+const CHARTIX_ASSETS = {
+  "gold": { id: "35945", slug: "GOLDBAR" },
+  "silver": { id: "27501", slug: "SILVERBAR" },
+  "bitumen": { id: "44056", slug: "BITUMEN" },
+};
+function chartixText(html) {
+  return String(html || "")
+    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\\s+/g, " ");
+}
+async function fetchChartixBatch() {
+  const entries = Object.entries(CHARTIX_ASSETS);
+  const quotes = await Promise.all(entries.map(async ([key, asset]) => {
+    try {
+      const response = await fetch("https://chartix.ir/market/bourse_kala/" + asset.slug, {
+        headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; PortfolioPriceBot/1.0)" },
+        cf: { cacheTtl: 0 },
+      });
+      if (!response.ok) throw new Error("Chartix HTTP " + response.status);
+      const html = await response.text();
+      if (html.length > 2000000) throw new Error("Chartix response is too large");
+      const text = chartixText(html);
+      const match = text.match(/\\bClose\\s*([0-9][0-9,]*)/i) || text.match(/([0-9][0-9,]*)\\s*IRR/i);
+      const price = match ? Number(match[1].replace(/,/g, "")) : 0;
+      if (!(price > 0)) throw new Error("قیمت پایانی در صفحه چارتیکس پیدا نشد");
+      const updated = text.match(/آخرین بروزرسانی\\s*[:：]?\\s*(.{0,80}?)(?:\\s{2,}|$)/);
+      return { key, id: asset.id, ok: true, price, updatedAt: updated ? updated[1].trim() : null };
+    } catch (e) {
+      return { key, id: asset.id, ok: false, error: String(e && e.message || e).slice(0, 180) };
+    }
+  }));
+  return quotes;
+}
+
 function normTsetmc(s) {
   return String(s || "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\s]/g, "").trim();
 }
@@ -234,6 +273,16 @@ export default {
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
     const security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
     if (!security.ok) return json({ error: security.error }, security.status, cors);
+
+    if (body?.action === "refresh-portfolio-prices") {
+      const symbols = Array.isArray(body?.symbols) ? body.symbols.slice(0, 100) : [];
+      const priceType = body?.priceType === "pDrCotVal" ? "pDrCotVal" : "pClosing";
+      const [chartixQuotes, tseResult] = await Promise.all([
+        fetchChartixBatch(),
+        symbols.length ? fetchTsetmcBatch(symbols, priceType) : Promise.resolve({ ok: true, quotes: [] }),
+      ]);
+      return json({ accepted: true, source: "chartix+tsetmc", chartixQuotes, quotes: tseResult.quotes || [] }, 200, cors);
+    }
 
     if (body?.action === "refresh-prices") {
       if (!env.GITHUB_TOKEN) return json({ error: "Worker secret GITHUB_TOKEN is not configured." }, 500, cors);
