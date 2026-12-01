@@ -59,8 +59,8 @@ function setCfg(patch){
     localStorage.setItem(CFG_KEY, JSON.stringify(c));
   } catch(e){}
 }
-function getToken(){ return String(getCfg().token || '').trim(); }
-function hasToken(){ return getToken().length > 10; }
+function getToken(){ return ''; } // دیگر هیچ توکنی در مرورگر لازم نیست.
+function hasToken(){ return !!(SYNC_WORKER_URL && SYNC_TURNSTILE_SITE_KEY); }
 function getDirtyAt(){
   var v = Number(localStorage.getItem(DIRTY_KEY));
   return isFinite(v) ? v : 0;
@@ -181,8 +181,6 @@ async function cloudRead(){
   /* ۲) api.github.com — بدون توکن هم جواب می‌دهد (با توکن سهمیهٔ بیشتری دارد) */
   try {
     var H = { 'Accept': 'application/vnd.github+json' };
-    var tk = getToken();
-    if (tk) H['Authorization'] = 'Bearer ' + tk;
     var h = await fetchTimeout(API_URL + '?ref=' + CLOUD.branch + '&_ts=' + Date.now(), { headers: H, cache: 'no-store' });
     if (h.status === 404) notFound = true;
     else if (h.ok){
@@ -209,9 +207,6 @@ async function cloudRead(){
 }
 /* نوشتن در فایل دیتابیس از طریق GitHub API — نیاز به توکن */
 async function cloudWrite(payload){
-  var token = getToken();
-  if (!token) throw new Error('توکن ذخیره نشده است');
-
   if (!SYNC_WORKER_URL || !SYNC_TURNSTILE_SITE_KEY)
     throw new Error('تنظیمات Cloudflare برای ارسال به ابر کامل نیست.');
 
@@ -224,7 +219,6 @@ async function cloudWrite(payload){
       body: JSON.stringify({
         action: 'sync-positions',
         turnstileToken: turnstileToken,
-        githubToken: token,
         payload: payload
       })
     });
@@ -357,8 +351,7 @@ async function doPull(opts){
 async function doPush(kind){
   if (CS.busy) return;
   if (!hasToken()){
-    toast('🔑 برای ارسال به ابر، ابتدا توکن GitHub را در پنجرهٔ همگام‌سازی ذخیره کنید.', 'err', 6000);
-    openModal();
+    toast('تنظیمات اتصال Cloudflare Worker در برنامه کامل نیست.', 'err', 6000);
     return;
   }
   if (kind === 'manual' && !localHasData() && !window.confirm('هیچ داده‌ای روی این دستگاه نیست — فهرست خالی به ابر ارسال شود؟')) return;
@@ -550,31 +543,17 @@ function buildModal(){
         '<div class="cs-box"><div class="lbl">⚙️ خودکار</div>' +
           '<div class="cs-checks">' +
             '<label><input type="checkbox" id="csAutoPull" checked> دریافت خودکار هنگام باز کردن برنامه و هر ۵ دقیقه</label>' +
-            '<label><input type="checkbox" id="csAutoPush" checked> ارسال خودکار چند ثانیه بعد از هر تغییر <span class="hint">(نیاز به توکن)</span></label>' +
+            '<label><input type="checkbox" id="csAutoPush" checked> ارسال خودکار چند ثانیه بعد از هر تغییر <span class="hint">(از طریق Cloudflare)</span></label>' +
           '</div>' +
         '</div>' +
-        '<div class="cs-box"><div class="lbl">🔑 توکن GitHub — فقط برای ارسال (ذخیرهٔ داده در ابر)</div>' +
-          '<input type="password" id="csToken" placeholder="github_pat_…" autocomplete="off" spellcheck="false">' +
+        '<div class="cs-box"><div class="lbl">☁️ ارسال امن از طریق Cloudflare</div>' +
           '<input type="text" id="csName" placeholder="نام شما (اختیاری — برای شناسایی ارسال‌ها، مثلاً: رضا)" autocomplete="off">' +
-          '<div class="cs-token-row">' +
-            '<button class="cs-mini" id="csSaveToken" type="button">ذخیره توکن</button>' +
-            '<button class="cs-mini" id="csClearToken" type="button">حذف توکن</button>' +
-            '<span class="state" id="csTokenState">—</span>' +
-          '</div>' +
-          '<details class="cs-help">' +
-            '<summary>راهنمای ساخت توکن (۳ قدم)</summary>' +
-            '<ol class="steps">' +
-              '<li>به صفحهٔ <code>github.com/settings/personal-access-tokens/new</code> بروید (منوی Generate new token).</li>' +
-              '<li><b>Repository access:</b> «Only select repositories» → ریپوی <code>' + escHtml(CLOUD.owner + '/' + CLOUD.repo) + '</code> را انتخاب کنید.</li>' +
-              '<li><b>Permissions → Repository permissions → Contents:</b> روی <code>Read and write</code> بگذارید و توکن را بسازید.</li>' +
-            '</ol>' +
-            '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">توکن فقط در مرورگر همین دستگاه ذخیره می‌شود؛ آن را برای دیگران نفرستید. هر کاربرِ دارای مجوز ارسال باید توکن جداگانهٔ خودش را با دسترسی محدود به مخزن option1 بسازد.</div>' +
-          '</details>' +
+          '<div class="cs-info" style="margin-top:10px">برای ارسال و دریافت نیازی به ساخت یا واردکردن توکن در مرورگر نیست. اعتبارنامهٔ GitHub فقط در Secret سمت سرور Cloudflare نگهداری می‌شود و پس از تأیید امنیتی برای به‌روزرسانی فایل مشترک استفاده می‌شود.</div>' +
         '</div>' +
         '<div class="cs-info">' +
           '📌 <b>دیتابیس مشترک:</b> <a href="' + REPO_WEB + '" target="_blank" rel="noopener">' + escHtml(CLOUD.owner + '/' + CLOUD.repo) + '</a> — فایل <code>data.json</code><br>' +
-          '• هر کسی برنامه را باز کند، آخرین داده‌های ابری را می‌بیند (بدون نیاز به توکن).<br>' +
-          '• دادهٔ ابری روی CDN حداکثر تا ۵ دقیقه با تأخیر تازه می‌شود.<br>' +
+          '• خواندن داده‌ها عمومی است و برای دریافت توکن لازم نیست.<br>' +
+          '• ارسال داده‌ها از طریق Worker و تأیید امنیتی Cloudflare انجام می‌شود.<br>' +
           '• خط‌مشی نسخه‌ها: آخرین ارسالِ موفق، معتبر است.' +
         '</div>' +
       '</div>' +
@@ -588,22 +567,7 @@ function buildModal(){
   document.getElementById('csAutoPull').addEventListener('change', function(e){ setCfg({ autoPull: e.target.checked }); });
   document.getElementById('csAutoPush').addEventListener('change', function(e){ setCfg({ autoPush: e.target.checked }); });
 
-  document.getElementById('csSaveToken').addEventListener('click', function(){
-    var v = String(document.getElementById('csToken').value || '').trim();
-    if (v && v.length < 10){ toast('این مقدار توکن به نظر کوتاه است — دوباره بررسی کنید.', 'err', 5000); return; }
-    var name = String(document.getElementById('csName').value || '').trim();
-    setCfg({ token: v, userName: name || getCfg().userName || '' });
-    document.getElementById('csToken').value = '';
-    toast(v ? 'توکن ذخیره شد ✓ — از این پس تغییرات خودکار به ابر ارسال می‌شود' : 'توکن حذف شد؛ فقط دادهٔ ابری را می‌بینید', 'ok', 5000);
-    refreshStatus(true);
-    if (v && getDirtyAt() > (getCfg().lastSync || 0)) schedulePush();
-  });
-  document.getElementById('csClearToken').addEventListener('click', function(){
-    setCfg({ token: '' });
-    document.getElementById('csToken').value = '';
-    toast('توکن حذف شد — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.', 'warn', 5000);
-    refreshStatus(true);
-  });
+  // توکن GitHub در مرورگر نگهداری نمی‌شود؛ ارسال از مسیر Cloudflare Worker است.
   document.getElementById('csName').addEventListener('change', function(e){
     setCfg({ userName: String(e.target.value || '').trim() });
   });
@@ -613,8 +577,6 @@ function openModal(){
   var ov = document.getElementById('csOverlay');
   if (!ov) return;
   var c = getCfg();
-  var tEl = document.getElementById('csToken');
-  if (tEl) tEl.value = '';
   var nEl = document.getElementById('csName');
   if (nEl) nEl.value = c.userName || '';
   var ap = document.getElementById('csAutoPull');
@@ -637,9 +599,7 @@ function statusInfo(){
     return { cls: 'err', icon: '⚠️', text: 'تضاد نسخه‌ها: هم دادهٔ محلی و هم ابر تغییر کرده‌اند. «دریافت از ابر» یا «ارسال به ابر» را انتخاب کنید. (آخرین دادهٔ ابری: ' + fmtFa(c.lastConflictRemote) + ')' };
   }
   if (!hasToken()){
-    return localHasData()
-      ? { cls: 'warn', icon: '🔑', text: 'بدون توکن — داده‌ها فقط روی همین مرورگر ذخیره می‌شوند و برای دیگران ارسال نمی‌شوند. برای اشتراک، توکن GitHub را وارد کنید.' }
-      : { cls: 'warn', icon: '🔑', text: 'بدون توکن — این دستگاه فقط می‌تواند دادهٔ ابری را ببیند.' };
+    return { cls: 'err', icon: '⚠️', text: 'تنظیمات Cloudflare Worker یا کلید عمومی Turnstile در برنامه ثبت نشده است.' };
   }
   if (getDirtyAt() > (c.lastSync || 0)){
     return { cls: 'warn', icon: '⏫', text: 'تغییرات همگام‌سازی‌نشده دارید — چند ثانیه بعد از آخرین ویرایش، خودکار به ابر ارسال می‌شود (یا «ارسال به ابر» را بزنید).' };
@@ -661,9 +621,9 @@ function refreshStatus(withModal){
     var lp = document.getElementById('csLastPull');
     if (lp) lp.textContent = fmtFa(c.lastPull);
     var lps = document.getElementById('csLastPush');
-    if (lps) lps.textContent = hasToken() ? fmtFa(c.lastPush) : 'بدون توکن';
+    if (lps) lps.textContent = fmtFa(c.lastPush);
     var ts = document.getElementById('csTokenState');
-    if (ts) ts.textContent = hasToken() ? 'ذخیره شده ✓' : 'وارد نشده';
+    if (ts) ts.textContent = hasToken() ? 'ارسال از طریق Cloudflare ✓' : 'Worker تنظیم نشده';
     var pb = document.getElementById('csPushBtn');
     if (pb) pb.disabled = CS.busy;
     var pl = document.getElementById('csPullBtn');
@@ -692,6 +652,8 @@ function toast(msg, type, ms){
 /* ---------- ۹) راه‌اندازی ---------- */
 function init(){
   try {
+    // پاک کردن توکن قدیمی مرورگر؛ احراز هویت نوشتن فقط در Secret سمت سرور است.
+    if (getCfg().token) setCfg({ token: '' });
     ensureBaseline();
     injectStyles();
     buildChip();
