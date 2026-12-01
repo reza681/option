@@ -27,12 +27,24 @@
 - تاریخ انقضا تعیین کنید.
 توکن را فقط در Worker Secret با نام `GITHUB_TOKEN` قرار دهید. توکنی که قبلاً در چت فرستاده شد را لغو کنید و از آن استفاده نکنید.
 
-## ۴) اتصال صفحه
+## ۴) توکن ارسال موقعیت‌ها در برنامه
+برای دکمهٔ «ارسال به ابر» در بخش همگام‌سازی موقعیت‌ها، هر کاربری که مجوز ارسال دارد باید یک Fine-grained PAT جداگانه بسازد:
+- Resource owner: `reza681`
+- Repository access: Only select repositories → `option1`
+- Repository permissions → Contents: **Read and write**
+- تاریخ انقضا تعیین کنید.
+
+این توکن در تنظیمات همان مرورگر ذخیره می‌شود و از طریق Worker به GitHub فرستاده می‌شود؛ آن را با دیگران به اشتراک نگذارید. توکن قبلی که در گفتگو افشا شده باید لغو شود.
+
+## ۵) اتصال صفحه
 پس از آماده شدن Worker و Turnstile، دو مقدار عمومی را در ابتدای تابع تنظیمات فایل `portfolio-pie.html` قرار می‌دهیم:
 - `PRICE_REFRESH_WORKER_URL`: آدرس Worker
 - `PRICE_REFRESH_TURNSTILE_SITE_KEY`: Site Key
 
 این دو مقدار محرمانه نیستند. کاربران فقط روی «بروزرسانی قیمت‌ها» می‌زنند و تأیید امنیتی را انجام می‌دهند. صفحه پس از dispatch تا ۲ دقیقه منتظر می‌ماند تا زمان `updatedAt` در `prices.json` واقعاً جلو برود.
 
+## ۶) انتشار نسخهٔ جدید Worker برای همگام‌سازی موقعیت‌ها
+پس از دریافت تغییرات جدید مخزن، در Cloudflare Dashboard وارد Worker شوید، کد فعلی را با محتوای تازهٔ فایل `worker.js` جایگزین کنید و **Deploy** بزنید. متغیرهای `ALLOWED_ORIGIN` و Secretهای `GITHUB_TOKEN` و `TURNSTILE_SECRET_KEY` باید حفظ شوند. Worker جدید دو action دارد: `refresh-prices` و `sync-positions`.
+
 ## نکته
-CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلیل Worker توکن GitHub را فقط پس از اعتبارسنجی Turnstile به کار می‌گیرد. برای کنترل مصرف بیشتر، می‌توانید در Cloudflare برای مسیر Worker یک Rate Limiting Rule هم تعریف کنید.
+CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلیل Worker درخواست‌های هر دو action را فقط پس از اعتبارسنجی Turnstile می‌پذیرد. برای کنترل مصرف بیشتر، می‌توانید در Cloudflare برای مسیر Worker یک Rate Limiting Rule هم تعریف کنید.
