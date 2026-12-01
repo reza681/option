@@ -1,11 +1,11 @@
 /**
  * Shared Cloudflare Worker:
  * 1) refresh-prices: dispatch the price workflow using env.GITHUB_TOKEN (Actions: write on option repo).
- * 2) sync-positions: relay the browser's GitHub Contents token through Cloudflare so browsers
- *    that cannot reach api.github.com can still update option1/data.json.
+ * 2) sync-positions: update option1/data.json with the server-side GITHUB_TOKEN.
+ * 3) sync-portfolio: update option1/portfolio.json with the same server-side token.
  *
  * Secrets:
- *   GITHUB_TOKEN         Fine-grained PAT with Actions: write on reza681/option.
+ *   GITHUB_TOKEN         Fine-grained PAT with Actions: write on option and Contents: Read and write on option1.
  *   TURNSTILE_SECRET_KEY Cloudflare Turnstile secret.
  * Variables:
  *   ALLOWED_ORIGIN       https://reza681.github.io
@@ -70,6 +70,55 @@ function githubHeaders(token) {
     "User-Agent": "option-portfolio-cloud-sync",
   };
 }
+async function syncPortfolio(body, env) {
+  const token = String(env.GITHUB_TOKEN || "").trim();
+  const payload = body.payload;
+  if (token.length < 20 || token.length > 500)
+    return { ok: false, status: 500, error: "Worker secret GITHUB_TOKEN is missing or malformed." };
+  if (!payload || payload.app !== "portfolio-pie" || payload.cloud !== 1 ||
+      !payload.data || !Array.isArray(payload.data.assets) ||
+      typeof payload.updatedAt !== "string")
+    return { ok: false, status: 400, error: "The portfolio payload has an invalid structure." };
+  const serialized = JSON.stringify(payload, null, 2);
+  if (serialized.length > 700000)
+    return { ok: false, status: 413, error: "The portfolio file is too large to upload." };
+  const api = "https://api.github.com/repos/reza681/option1/contents/portfolio.json";
+  const headers = githubHeaders(token);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let sha = null;
+    const head = await fetch(api + "?ref=main&_ts=" + Date.now(), { headers, cache: "no-store" });
+    if (head.ok) {
+      const current = await head.json().catch(() => ({}));
+      sha = current.sha || null;
+    } else if (head.status !== 404 && head.status !== 409) {
+      const detail = await head.text().catch(() => "");
+      return { ok: false, status: head.status,
+        error: head.status === 401 ? "GitHub token is invalid or expired." :
+          head.status === 403 ? "GitHub denied access. The token needs Contents: Read and write on reza681/option1." :
+          "Could not read the current portfolio file.", detail: detail.slice(0, 300) };
+    }
+    const putBody = {
+      message: "به‌روزرسانی پورتفوی — " + new Date().toLocaleString("fa-IR", { hour12: false }),
+      branch: "main", content: utf8ToBase64(serialized)
+    };
+    if (sha) putBody.sha = sha;
+    const put = await fetch(api, { method: "PUT", headers, body: JSON.stringify(putBody) });
+    if (put.ok) {
+      const result = await put.json().catch(() => ({}));
+      return { ok: true, status: put.status, commit: result.commit?.sha || null };
+    }
+    const detail = await put.text().catch(() => "");
+    if (put.status === 409 && attempt === 0) continue;
+    return { ok: false, status: put.status,
+      error: put.status === 401 ? "GitHub token is invalid or expired." :
+        put.status === 403 ? "GitHub denied writing. The token needs Contents: Read and write on reza681/option1." :
+        put.status === 404 ? "Repository or portfolio.json not found for this token." :
+        put.status === 422 ? "GitHub rejected the portfolio file update (422)." :
+        "GitHub rejected the portfolio update.", detail: detail.slice(0, 300) };
+  }
+  return { ok: false, status: 409, error: "The portfolio file changed during upload. Please try again." };
+}
+
 async function syncPositions(body, env) {
   // Reuse the server-side secret already used by the price workflow; never accept a GitHub token from the browser.
   const token = String(env.GITHUB_TOKEN || "").trim();
@@ -170,6 +219,12 @@ export default {
 
     if (body?.action === "sync-positions") {
       const result = await syncPositions(body, env);
+      if (!result.ok) return json({ error: result.error, status: result.status, detail: result.detail || "" }, result.status >= 400 && result.status < 600 ? result.status : 502, cors);
+      return json({ accepted: true, commit: result.commit }, 200, cors);
+    }
+
+    if (body?.action === "sync-portfolio") {
+      const result = await syncPortfolio(body, env);
       if (!result.ok) return json({ error: result.error, status: result.status, detail: result.detail || "" }, result.status >= 400 && result.status < 600 ? result.status : 502, cors);
       return json({ accepted: true, commit: result.commit }, 200, cors);
     }
