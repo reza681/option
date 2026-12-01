@@ -352,50 +352,44 @@ async function getTurnstileToken(){
 async function rvRequestServerUpdate(tseSymbols=[]){
   if(!PRICE_REFRESH_WORKER_URL||PRICE_REFRESH_WORKER_URL.startsWith('PASTE_'))
     throw new Error('آدرس Cloudflare Worker هنوز در تنظیمات صفحه ثبت نشده است.');
-  const old=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
-  const oldAt=old&&old.updatedAt?Date.parse(old.updatedAt):0;
   $('status').textContent='در انتظار تأیید امنیتی Cloudflare...';
   const turnstileToken=await getTurnstileToken();
   const response=await fetch(PRICE_REFRESH_WORKER_URL,{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({action:'refresh-prices',turnstileToken,symbols:tseSymbols.map(d=>d.name),priceType:$('priceType').value})
+    body:JSON.stringify({action:'refresh-portfolio-prices',turnstileToken,symbols:tseSymbols.map(d=>d.name),priceType:$('priceType').value})
   });
   let result={};try{result=await response.json()}catch(e){}
   if(!response.ok||!result.accepted)
     throw new Error(result.error||('Worker درخواست را نپذیرفت (HTTP '+response.status+').'));
-  let quoteOk=0,quoteBad=0;
+  let chartixOk=0,chartixBad=0,tseOk=0,tseBad=0;
+  (result.chartixQuotes||[]).forEach(q=>{
+    const d=DATA.find(x=>x.rv&&RV_ASSET_KEYS[String(x.rv)]===q.key);
+    if(!d)return;
+    if(q.ok&&Number(q.price)>0){
+      d.price=Number(q.price);d.status='زنده · چارتیکس';d.priceUpdatedAt=Date.now();d.lastError='';
+      chartixOk++;
+    }else{
+      d.lastError=String(q.error||'دریافت قیمت از چارتیکس ناموفق بود');
+      d.status='خطا در چارتیکس · قیمت قبلی حفظ شد';
+      chartixBad++;
+    }
+  });
   (result.quotes||[]).forEach(q=>{
     const d=DATA.find(x=>!x.rv&&x.name===q.name);
     if(!d)return;
     if(q.ok&&Number(q.price)>0){
-      d.price=Number(q.price);d.status='زنده · از سرور';d.date=q.date||d.date;d.lastError='';
-      quoteOk++;
+      d.price=Number(q.price);d.status='زنده · از سرور';d.date=q.date||d.date;d.priceUpdatedAt=Date.now();d.lastError='';
+      tseOk++;
     }else{
       d.lastError=String(q.error||'دریافت قیمت ناموفق');
       d.status='خطا از سرور: '+d.lastError;
-      quoteBad++;
+      tseBad++;
     }
   });
-  $('status').textContent='قیمت نمادها از مسیر سرور دریافت شد: '+quoteOk+' موفق، '+quoteBad+' ناموفق؛ در حال بررسی قیمت گواهی‌ها...';
-  const start=Date.now();
-  while(Date.now()-start<120000){
-    await new Promise(r=>setTimeout(r,2000));
-    const j=await getJSON('https://raw.githubusercontent.com/reza681/option/main/prices.json?ts='+Date.now(),10000).catch(()=>null);
-    const at=j&&j.updatedAt?Date.parse(j.updatedAt):0;
-    if(j&&at>oldAt&&j.assets){
-      rvUpdated=j.updatedAt;
-      for(const d of DATA){
-        if(!d.rv)continue;
-        const key=RV_ASSET_KEYS[String(d.rv)],a=key&&j.assets[key];
-        if(a&&a.ok===true&&Number(a.price)>0){
-          d.price=Number(a.price);d.status='زنده · الان';d.priceUpdatedAt=Date.now();
-        }else d.status='دریافت قیمت تازه ناموفق · '+String(a&&(a.error||a.lastError)||'قیمت معتبر از منبع دریافت نشد')+' · قیمت قبلی حفظ شد';
-      }
-      return;
-    }
-  }
-  throw new Error('درخواست اجرا شد، اما تا ۲ دقیقه فایل قیمت تازه منتشر نشد. وضعیت Actions را بررسی کنید.');
+  const chartixCount=(result.chartixQuotes||[]).length;
+  $('status').textContent='چارتیکس: '+chartixOk+'/'+chartixCount+' موفق · TSETMC: '+tseOk+'/'+(result.quotes||[]).length+' موفق';
+  if(chartixBad||tseBad) $('status').textContent+=' · قیمت‌های ناموفق قبلی حفظ شدند';
 }
 let refreshBusy=false;
 async function refresh({forceLive=false}={}){
