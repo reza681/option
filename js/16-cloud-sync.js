@@ -106,6 +106,47 @@ function fetchTimeout(url, opts, ms){
   return fetch(url, o);
 }
 
+/* ارسال ابری از مسیر Cloudflare Worker؛ از ارتباط مستقیم مرورگر با api.github.com استفاده نمی‌کند. */
+var SYNC_WORKER_URL = 'https://portfolio-price-refresh.rezaabdolahi10.workers.dev';
+var SYNC_TURNSTILE_SITE_KEY = '0x4AAAAAAGZ0_wpfO4TQasqb';
+function loadSyncTurnstile(){
+  if (window.turnstile) return Promise.resolve();
+  if (window.__syncTurnstileLoading) return window.__syncTurnstileLoading;
+  window.__syncTurnstileLoading = new Promise(function(resolve,reject){
+    var script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true; script.defer = true;
+    script.onload = resolve;
+    script.onerror = function(){ reject(new Error('بارگذاری تأیید امنیتی Cloudflare ناموفق بود.')); };
+    document.head.appendChild(script);
+  });
+  return window.__syncTurnstileLoading;
+}
+async function getSyncTurnstileToken(){
+  await loadSyncTurnstile();
+  return new Promise(function(resolve,reject){
+    var host = document.createElement('div');
+    host.style.cssText = 'position:fixed;z-index:100000;inset:0;display:flex;align-items:center;justify-content:center;background:#0006;padding:16px';
+    var panel = document.createElement('div');
+    panel.style.cssText = 'background:#fff;color:#111;padding:18px;border-radius:12px;box-shadow:0 10px 40px #0005;text-align:center;max-width:360px;width:100%';
+    var title = document.createElement('div');
+    title.textContent = 'برای ارسال امن اطلاعات، تأیید Cloudflare را انجام دهید.';
+    title.style.cssText = 'font:13px sans-serif;margin-bottom:12px;line-height:1.8';
+    var mount = document.createElement('div');
+    panel.appendChild(title); panel.appendChild(mount); host.appendChild(panel); document.body.appendChild(host);
+    var widget;
+    var cleanup = function(){ try { if (widget !== undefined) window.turnstile.remove(widget); } catch(e){} host.remove(); };
+    try {
+      widget = window.turnstile.render(mount,{
+        sitekey: SYNC_TURNSTILE_SITE_KEY,
+        callback: function(token){ cleanup(); resolve(token); },
+        'error-callback': function(){ cleanup(); reject(new Error('تأیید امنیتی ناموفق بود؛ دوباره تلاش کنید.')); },
+        'expired-callback': function(){ cleanup(); reject(new Error('مهلت تأیید امنیتی تمام شد؛ دوباره تلاش کنید.')); }
+      });
+    } catch(e){ cleanup(); reject(e); }
+  });
+}
+
 /* پاک‌سازی کش CDN — jsDelivr نسخهٔ شاخهٔ main را گاه تا چند ساعت کهنه نگه می‌دارد؛
    پس از هر ارسال موفق، کش همین فایل پاک می‌شود تا شبکه‌هایی که فقط به CDN
    دسترسی دارند (raw و api.github در آن‌ها فیلتر است) هم دادهٔ تازه ببینند.
@@ -171,48 +212,50 @@ async function cloudWrite(payload){
   var token = getToken();
   if (!token) throw new Error('توکن ذخیره نشده است');
 
-  var authHeaders = {
-    'Accept': 'application/vnd.github+json',
-    'Authorization': 'Bearer ' + token,
-    'X-GitHub-Api-Version': '2022-11-28'
-  };
+  if (!SYNC_WORKER_URL || !SYNC_TURNSTILE_SITE_KEY)
+    throw new Error('تنظیمات Cloudflare برای ارسال به ابر کامل نیست.');
 
-  /* SHA فایل فعلی (برای به‌روزرسانی) — با یک تلاش مجدد روی 409 */
-  var attempt, sha = null;
-  for (attempt = 0; attempt < 2; attempt++){
-    sha = null;
-    try {
-      var head = await fetch(API_URL + '?ref=' + CLOUD.branch + '&_ts=' + Date.now(), { headers: authHeaders, cache: 'no-store' });
-      if (head.ok) sha = (await head.json()).sha;
-      else if (head.status !== 404 && head.status !== 409){
-        var hm = 'HTTP ' + head.status;
-        try { hm = (await head.json()).message || hm; } catch(e){}
-        throw new Error('خواندن وضعیت دیتابیس: ' + hm);
-      }
-    } catch(e){ if (String(e.message).indexOf('HTTP') === 0) throw e; }
-
-    var body = {
-      message: 'به‌روزرسانی موقعیت‌ها — ' + new Date().toLocaleString('fa-IR', { hour12: false }),
-      branch: CLOUD.branch,
-      content: utf8ToB64(JSON.stringify(payload, null, 2))
-    };
-    if (sha) body.sha = sha;
-
-    var res = await fetch(API_URL, {
-      method: 'PUT',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders),
-      body: JSON.stringify(body)
+  var turnstileToken = await getSyncTurnstileToken();
+  var response;
+  try {
+    response = await fetch(SYNC_WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'sync-positions',
+        turnstileToken: turnstileToken,
+        githubToken: token,
+        payload: payload
+      })
     });
-    if (res.ok) return true;
-    if (res.status === 409 && attempt === 0) continue; /* SHA قدیمی شده — یک‌بار دیگر */
-    var msg = 'HTTP ' + res.status;
-    try { msg = (await res.json()).message || msg; } catch(e){}
-    if (res.status === 401) msg = 'توکن نامعتبر است — دوباره ذخیره کنید';
-    else if (res.status === 403) msg = 'توکن اجازهٔ نوشتن ندارد یا سهمیهٔ API تمام شده — ' + msg;
-    else if (res.status === 404) msg = 'دیتابیس پیدا نشد — توکن باید دسترسی به ریپوی ' + CLOUD.owner + '/' + CLOUD.repo + ' داشته باشد';
-    throw new Error(msg);
+  } catch(e) {
+    throw new Error('ارتباط با Cloudflare Worker برقرار نشد: ' + netMsg((e && e.message) || e));
   }
-  throw new Error('نوشتن پس از تلاش مجدد هم ناموفق بود');
+
+  var result = {};
+  try { result = await response.json(); } catch(e){}
+  if (!response.ok || !result.accepted) {
+    var detail = String(result.detail || '');
+    var message = result.error || ('HTTP ' + response.status);
+    if (response.status === 401) message = 'توکن GitHub نامعتبر یا منقضی شده است.';
+    else if (response.status === 403 && /Origin is not allowed/i.test(message))
+      message = 'دامنه مجاز در Cloudflare Worker با آدرس برنامه مطابقت ندارد.';
+    else if (response.status === 403 && /verification/i.test(message))
+      message = 'تأیید Cloudflare رد شد؛ دوباره تلاش کنید.';
+    else if (response.status === 403)
+      message = 'GitHub اجازه نوشتن نداد. توکن باید روی مخزن option1 دسترسی Contents: Read and write داشته باشد.';
+    else if (response.status === 404)
+      message = 'مخزن یا فایل data.json در GitHub پیدا نشد.';
+    else if (response.status === 409)
+      message = 'فایل ابری هم‌زمان تغییر کرده است؛ دوباره ارسال کنید.';
+    else if (response.status === 413)
+      message = 'حجم فایل موقعیت‌ها بیش از حد مجاز است.';
+    else if (response.status === 422)
+      message = 'GitHub محتوای فایل یا اطلاعات نسخه را نپذیرفت.';
+    if (detail) message += ' · ' + detail.slice(0,180);
+    throw new Error(message);
+  }
+  return true;
 }
 
 /* ---------- ۴) ساخت و اعمال داده ---------- */
