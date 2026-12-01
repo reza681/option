@@ -289,7 +289,11 @@ async function updateOne(d,{forceLive=false}={}){
     const p=j.closingPriceInfo[$('priceType').value] || j.closingPriceInfo.pClosing;
     if(!p) throw new Error('قیمت ندارد');
     d.price=p; d.status='زنده'; d.date=j.closingPriceInfo.dEven;
-  }catch(e){ d.status=forceLive?'دریافت قیمت تازه ناموفق · قیمت قبلی حفظ شد':'خطا (قیمت فایل)'; }
+  }catch(e){
+    const reason=String(e&&e.message?e.message:e||'خطای نامشخص').slice(0,180);
+    d.lastError=reason;
+    d.status=forceLive?'دریافت قیمت تازه ناموفق · '+reason+' · قیمت قبلی حفظ شد':'خطا: '+reason;
+  }
 }
 // این دو مقدار پس از ساخت Worker و Turnstile تنظیم می‌شوند. Site Key عمومی است؛ Secret Key هرگز در این فایل قرار نمی‌گیرد.
 const PRICE_REFRESH_WORKER_URL='https://portfolio-price-refresh.rezaabdolahi10.workers.dev';
@@ -362,7 +366,7 @@ async function rvRequestServerUpdate(){
         const key=RV_ASSET_KEYS[String(d.rv)],a=key&&j.assets[key];
         if(a&&a.ok===true&&Number(a.price)>0){
           d.price=Number(a.price);d.status='زنده · الان';d.priceUpdatedAt=Date.now();
-        }else d.status='دریافت قیمت تازه ناموفق · قیمت قبلی حفظ شد';
+        }else d.status='دریافت قیمت تازه ناموفق · '+String(a&&(a.error||a.lastError)||'قیمت معتبر از منبع دریافت نشد')+' · قیمت قبلی حفظ شد';
       }
       return;
     }
@@ -379,7 +383,14 @@ async function refresh({forceLive=false}={}){
   $('status').textContent='در حال دریافت قیمت‌ها...';
   try{
     if(forceLive){
+      // دکمهٔ دستی ابتدا گواهی‌های ره‌آورد را از طریق Worker تازه می‌کند؛
+      // سپس همهٔ نمادهای بورسی/اختیار را هم از TSETMC می‌خواند.
       await rvRequestServerUpdate();
+      const tse=auto.filter(d=>!d.rv);
+      for(let i=0;i<tse.length;i+=5){
+        await Promise.all(tse.slice(i,i+5).map(d=>updateOne(d)));
+        $('status').textContent='قیمت گواهی‌ها دریافت شد؛ بروزرسانی نمادهای بورسی '+Math.min(i+5,tse.length)+' از '+tse.length+'...';
+      }
     }else{
       // دسته‌های ۵تایی برای جلوگیری از فشار روی سرور
       for(let i=0;i<auto.length;i+=5){
@@ -389,7 +400,7 @@ async function refresh({forceLive=false}={}){
     }
     const live=auto.filter(d=>d.status==='زنده'||d.status==='زنده · الان').length;
     const stale=auto.filter(d=>d.status&&d.status.startsWith('قدیمی')).length;
-    const bad=auto.filter(d=>d.status&&d.status.startsWith('خطا')).length;
+    const bad=auto.filter(d=>d.status&&(d.status.startsWith('خطا')||d.status.startsWith('دریافت قیمت تازه ناموفق'))).length;
     const dt=auto.find(d=>d.date)?.date;
     $('status').textContent=(forceLive?'درخواست دریافت مستقیم انجام شد · ':'')+'زنده: '+live+' از '+auto.length
       +(stale?' | قدیمی: '+stale:'')+(bad?' | خطا: '+bad:'')
