@@ -26,13 +26,13 @@
 - Resource owner: `reza681`
 - Repository access: **Only select repositories** و هر دو مخزن `option` و `option1` را انتخاب کنید.
 - Repository permissions → **Actions: Read and write** برای اجرای workflow قیمت‌ها.
-- Repository permissions → **Contents: Read and write** برای نوشتن فایل `option1/data.json`.
+- Repository permissions → **Contents: Read and write** برای نوشتن فایل‌های `option1/data.json` و `option1/portfolio.json`.
 - تاریخ انقضا داشته باشد.
 
 پس از ذخیره تغییرات توکن، Secret موجود `GITHUB_TOKEN` را در تنظیمات Worker با مقدار توکن به‌روز جایگزین کنید. توکن را در HTML، چت یا مرورگر کاربران قرار ندهید. توکنی که قبلاً در چت افشا شده را لغو کنید و دیگر استفاده نکنید.
 
 ## ۴) ارسال موقعیت‌ها بدون توکن در مرورگر
-دکمهٔ «ارسال به ابر» در برنامه، توکن جداگانه‌ای از کاربر نمی‌گیرد. درخواست پس از تأیید Turnstile به Worker فرستاده می‌شود و Worker از همان Secret سمت سرور `GITHUB_TOKEN` برای نوشتن `option1/data.json` استفاده می‌کند. بنابراین کاربران فقط نام نمایشی اختیاری را وارد می‌کنند و هیچ توکنی در مرورگر یا برنامه ذخیره نمی‌شود.
+دکمهٔ «ارسال به ابر» در برنامه، توکن جداگانه‌ای از کاربر نمی‌گیرد. درخواست پس از تأیید Turnstile به Worker فرستاده می‌شود و Worker از همان Secret سمت سرور `GITHUB_TOKEN` برای نوشتن `option1/data.json` و `option1/portfolio.json` استفاده می‌کند. بنابراین کاربران فقط نام نمایشی اختیاری را وارد می‌کنند و هیچ توکنی در مرورگر یا برنامه ذخیره نمی‌شود.
 
 ## ۵) اتصال صفحه
 پس از آماده شدن Worker و Turnstile، دو مقدار عمومی را در ابتدای تابع تنظیمات فایل `portfolio-pie.html` قرار می‌دهیم:
@@ -42,7 +42,7 @@
 این دو مقدار محرمانه نیستند. کاربران فقط روی «بروزرسانی قیمت‌ها» می‌زنند و تأیید امنیتی را انجام می‌دهند. صفحه پس از dispatch تا ۲ دقیقه منتظر می‌ماند تا زمان `updatedAt` در `prices.json` واقعاً جلو برود.
 
 ## ۶) انتشار نسخهٔ جدید Worker برای همگام‌سازی موقعیت‌ها
-پس از دریافت تغییرات جدید مخزن، در Cloudflare Dashboard وارد Worker شوید، کد فعلی را با محتوای تازهٔ فایل `worker.js` جایگزین کنید و **Deploy** بزنید. متغیرهای `ALLOWED_ORIGIN` و Secretهای `GITHUB_TOKEN` و `TURNSTILE_SECRET_KEY` باید حفظ شوند. Worker جدید دو action دارد: `refresh-prices` و `sync-positions`. توکن فقط در Secret سمت Cloudflare می‌ماند؛ برنامه و کاربران برای ارسال نیازی به ورود توکن ندارند.
+پس از دریافت تغییرات جدید مخزن، در Cloudflare Dashboard وارد Worker شوید، کد فعلی را با محتوای تازهٔ فایل `worker.js` جایگزین کنید و **Deploy** بزنید. متغیرهای `ALLOWED_ORIGIN` و Secretهای `GITHUB_TOKEN` و `TURNSTILE_SECRET_KEY` باید حفظ شوند. Worker جدید سه action دارد: `refresh-prices`، `sync-positions` و `sync-portfolio`. صفحه `portfolio-pie.html` نیز با action جدید، فایل `option1/portfolio.json` را بدون توکن مرورگر ارسال می‌کند. توکن فقط در Secret سمت Cloudflare می‌ماند؛ برنامه و کاربران برای ارسال نیازی به ورود توکن ندارند.
 
 ## نکته
 CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلیل Worker درخواست‌های هر دو action را فقط پس از اعتبارسنجی Turnstile می‌پذیرد. برای کنترل مصرف بیشتر، می‌توانید در Cloudflare برای مسیر Worker یک Rate Limiting Rule هم تعریف کنید.
