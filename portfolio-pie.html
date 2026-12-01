@@ -29,7 +29,7 @@ button.primary{background:var(--pri);color:#fff;border-color:var(--pri)}
 .kpi{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap}
 .kpi .card{flex:1;min-width:200px;margin:0}
 .kpi small{color:var(--mut)}.kpi b{display:block;font-size:22px;margin-top:6px}
-.chartbox{display:flex;flex-direction:column;align-items:center;gap:18px}
+.chartbox{display:flex;flex-direction:column;align-items:center;gap:18px}\n#pie{cursor:pointer;touch-action:manipulation}\n.legend button{display:flex;align-items:center;gap:8px;width:100%;text-align:right;background:#fff;border:1px solid transparent;padding:8px 10px;border-radius:9px;font-size:13px}\n.legend button:hover,.legend button.selected{background:#f1f0ff;border-color:#c7c3ff}\n.legend button i{width:13px;height:13px;border-radius:4px;display:inline-block;flex:0 0 13px}\n#pieDetails{width:100%;border-top:1px solid var(--line);padding-top:16px}\n#pieDetails[hidden]{display:none}\n.pd-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}\n.pd-head h2{margin:0;font-size:16px}\n.pd-total{font-weight:700;color:var(--pri)}\n.pd-table{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 canvas{max-width:100%;height:auto}
 .legend{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 24px}
 .legend div{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
@@ -440,25 +440,84 @@ function groups(){
   DATA.forEach(d=>{const k=by==='type'?d.type:d.name; m[k]=(m[k]||0)+value(d);});
   return Object.entries(m).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
 }
+let selectedPieKey=null;
+let pieSegments=[];
+function escHTML(s){
+  return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function selectPieGroup(key){
+  selectedPieKey=key;
+  drawPie();
+}
+function renderPieDetails(g,sum){
+  const box=$('pieDetails');
+  if(selectedPieKey===null){box.hidden=true;box.innerHTML='';return;}
+  const by=$('groupBy').value;
+  const items=DATA.filter(d=>(by==='type'?d.type:d.name)===selectedPieKey);
+  const total=items.reduce((s,d)=>s+value(d),0);
+  const pct=sum?total/sum*100:0;
+  box.hidden=false;
+  box.innerHTML=`
+    <div class="pd-head">
+      <h2>دارایی‌های «${escHTML(selectedPieKey)}»</h2>
+      <span class="pd-total">مبلغ کل: ${fmt(total)} ریال · ${pct.toFixed(2)}٪ پورتفو</span>
+      <button type="button" id="pieDetailsClose">بستن ✕</button>
+    </div>
+    <div class="pd-table">
+      <table>
+        <thead><tr><th>نام دارایی</th><th>تعداد</th><th>قیمت</th><th>مبلغ (ریال)</th></tr></thead>
+        <tbody>${items.map(d=>`<tr>
+          <td>${escHTML(d.name)}</td>
+          <td class="num">${d.cash?'-':fmt(d.qty)}</td>
+          <td class="num">${fmt(d.price)}</td>
+          <td class="num">${fmt(value(d))}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  $('pieDetailsClose').onclick=()=>{selectedPieKey=null;drawPie();};
+}
 function drawPie(){
   const g=groups(), sum=g.reduce((s,[,v])=>s+v,0);
   const c=$('pie'), x=c.getContext('2d'), W=c.width, cx=W/2, cy=W/2, R=W/2-10;
   x.clearRect(0,0,W,W); x.fillStyle='#fff'; x.fillRect(0,0,W,W);
+  pieSegments=[];
   let a=-Math.PI/2;
   g.forEach(([k,v],i)=>{
-    const ang=v/sum*2*Math.PI;
-    x.beginPath(); x.moveTo(cx,cy); x.arc(cx,cy,R,a,a+ang); x.closePath();
+    const ang=sum>0?v/sum*2*Math.PI:0;
+    const start=a, finish=a+ang;
+    x.beginPath(); x.moveTo(cx,cy); x.arc(cx,cy,R,start,finish); x.closePath();
     x.fillStyle=COLORS[i%COLORS.length]; x.fill(); x.strokeStyle='#fff'; x.lineWidth=2; x.stroke();
-    if(v/sum>0.03){
-      const m=a+ang/2; x.fillStyle='#fff'; x.font='bold 15px Vazirmatn,Tahoma'; x.textAlign='center'; x.textBaseline='middle';
+    if(selectedPieKey===k){
+      x.beginPath();x.arc(cx,cy,R-2,start,finish);x.strokeStyle='#202033';x.lineWidth=4;x.stroke();
+    }
+    pieSegments.push({key:k,start,angle:ang,color:COLORS[i%COLORS.length]});
+    if(sum>0&&v/sum>0.03){
+      const m=start+ang/2; x.fillStyle='#fff'; x.font='bold 15px Vazirmatn,Tahoma'; x.textAlign='center'; x.textBaseline='middle';
       x.fillText((v/sum*100).toFixed(1)+'%',cx+Math.cos(m)*R*0.68,cy+Math.sin(m)*R*0.68);
     }
-    a+=ang;
+    a=finish;
   });
   $('legend').innerHTML=g.map(([k,v],i)=>
-    `<div><i style="background:${COLORS[i%COLORS.length]}"></i><b>${k}</b> — ${(v/sum*100).toFixed(2)}% <span style="color:#777;direction:ltr">(${fmt(v)})</span></div>`).join('');
+    `<button type="button" data-pie-key="${escHTML(k)}" class="${selectedPieKey===k?'selected':''}"><i style="background:${COLORS[i%COLORS.length]}"></i><b>${escHTML(k)}</b> — ${sum?(v/sum*100).toFixed(2):'0.00'}٪ <span style="color:#777;direction:ltr">(${fmt(v)} ریال)</span></button>`).join('');
+  $('legend').querySelectorAll('[data-pie-key]').forEach(btn=>btn.onclick=()=>selectPieGroup(btn.getAttribute('data-pie-key')));
   $('total').textContent=fmt(DATA.reduce((s,d)=>s+value(d),0));
+  renderPieDetails(g,sum);
 }
+$('pie').addEventListener('click',ev=>{
+  const c=$('pie'),rect=c.getBoundingClientRect();
+  const px=(ev.clientX-rect.left)*c.width/rect.width;
+  const py=(ev.clientY-rect.top)*c.height/rect.height;
+  const dx=px-c.width/2,dy=py-c.height/2;
+  if(Math.hypot(dx,dy)>c.width/2-10)return;
+  let angle=Math.atan2(dy,dx);
+  const tau=Math.PI*2;
+  for(const seg of pieSegments){
+    const delta=((angle-seg.start)%tau+tau)%tau;
+    if(delta<=seg.angle+1e-6){selectPieGroup(seg.key);return;}
+  }
+});
+$('groupBy').addEventListener('change',()=>{selectedPieKey=null;drawPie();});
+
 function render(){renderTable();drawPie();renderSide();}
 
 // ===== منوی ویرایش =====
