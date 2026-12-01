@@ -287,7 +287,8 @@ function computeCoveredCallStrategyYtm(strategyRows){
     const calls = callsByUnderlying.get(underlying);
     if (!calls || !calls.length) return null;
     const callQty = calls.reduce((sum, r) => sum + r.qty, 0);
-    if (Math.abs(callQty - stock.qty) > Math.max(1, stock.qty * 1e-8)) return null;
+    // اختلاف چند واحدی ناشی از گرد کردن/ثبت تعداد را در پرتفوی بزرگ قابل اغماض می‌گیریم.
+    if (Math.abs(callQty - stock.qty) > Math.max(5, stock.qty * 1e-8)) return null;
     const stockCost = stock.qty > 0 ? stock.cost / stock.qty : 0;
     if (!(stockCost > 0)) return null;
 
