@@ -1,13 +1,24 @@
 /**
- * Public price-refresh endpoint.
- * Secrets: GITHUB_TOKEN (fine-grained PAT, Actions: write), TURNSTILE_SECRET_KEY.
- * Variables: ALLOWED_ORIGIN (e.g. https://reza681.github.io).
- * The browser only receives the public Turnstile site key.
+ * Shared Cloudflare Worker:
+ * 1) refresh-prices: dispatch the price workflow using env.GITHUB_TOKEN (Actions: write on option repo).
+ * 2) sync-positions: relay the browser's GitHub Contents token through Cloudflare so browsers
+ *    that cannot reach api.github.com can still update option1/data.json.
+ *
+ * Secrets:
+ *   GITHUB_TOKEN         Fine-grained PAT with Actions: write on reza681/option.
+ *   TURNSTILE_SECRET_KEY Cloudflare Turnstile secret.
+ * Variables:
+ *   ALLOWED_ORIGIN       https://reza681.github.io
  */
 const OWNER = "reza681";
 const REPO = "option";
 const WORKFLOW = "prices.yml";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`;
+
+const POSITIONS_OWNER = "reza681";
+const POSITIONS_REPO = "option1";
+const POSITIONS_PATH = "data.json";
+const POSITIONS_API = `https://api.github.com/repos/${POSITIONS_OWNER}/${POSITIONS_REPO}/contents/${POSITIONS_PATH}`;
 
 function corsHeaders(origin, allowedOrigin) {
   return {
@@ -24,6 +35,104 @@ function json(data, status, cors) {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors },
   });
 }
+async function verifyTurnstile(request, env, token, allowedOrigin) {
+  if (!env.TURNSTILE_SECRET_KEY || typeof token !== "string" || !token)
+    return { ok: false, error: "Security verification is not configured or token is missing.", status: 400 };
+
+  const verification = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      secret: env.TURNSTILE_SECRET_KEY,
+      response: token,
+      remoteip: request.headers.get("CF-Connecting-IP") || "",
+    }),
+  });
+  const verdict = await verification.json().catch(() => ({}));
+  let expectedHostname = "";
+  try { expectedHostname = new URL(allowedOrigin).hostname; } catch {}
+  if (!verdict.success || (expectedHostname && verdict.hostname !== expectedHostname))
+    return { ok: false, error: "Security verification failed. Please try again.", status: 403 };
+  return { ok: true };
+}
+function utf8ToBase64(value) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+function githubHeaders(token) {
+  return {
+    "Accept": "application/vnd.github+json",
+    "Authorization": `Bearer ${token}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json",
+    "User-Agent": "option-portfolio-cloud-sync",
+  };
+}
+async function syncPositions(body) {
+  const token = typeof body.githubToken === "string" ? body.githubToken.trim() : "";
+  const payload = body.payload;
+  if (token.length < 20 || token.length > 500)
+    return { ok: false, status: 400, error: "GitHub token is missing or malformed." };
+  if (!payload || payload.app !== "option-strategy-panel" || !payload.data ||
+      !Array.isArray(payload.data.positions) || !Array.isArray(payload.data.closedStrategies))
+    return { ok: false, status: 400, error: "The positions payload has an invalid structure." };
+
+  const serialized = JSON.stringify(payload, null, 2);
+  if (serialized.length > 700000)
+    return { ok: false, status: 413, error: "The positions file is too large to upload." };
+
+  const headers = githubHeaders(token);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let sha = null;
+    const head = await fetch(POSITIONS_API + "?ref=main&_ts=" + Date.now(), {
+      headers, cache: "no-store",
+    });
+    if (head.ok) {
+      const current = await head.json().catch(() => ({}));
+      sha = current.sha || null;
+    } else if (head.status !== 404 && head.status !== 409) {
+      const detail = await head.text().catch(() => "");
+      return {
+        ok: false,
+        status: head.status,
+        error: head.status === 401 ? "GitHub token is invalid or expired." :
+          head.status === 403 ? "GitHub denied access. The token needs Contents: Read and write on reza681/option1." :
+          head.status === 404 ? "Repository or data.json not found." : "Could not read the current cloud file.",
+        detail: detail.slice(0, 300),
+      };
+    }
+
+    const putBody = {
+      message: "به‌روزرسانی موقعیت‌ها — " + new Date().toLocaleString("fa-IR", { hour12: false }),
+      branch: "main",
+      content: utf8ToBase64(serialized),
+    };
+    if (sha) putBody.sha = sha;
+
+    const put = await fetch(POSITIONS_API, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(putBody),
+    });
+    if (put.ok) {
+      const result = await put.json().catch(() => ({}));
+      return { ok: true, status: put.status, commit: result.commit?.sha || null };
+    }
+    const detail = await put.text().catch(() => "");
+    if (put.status === 409 && attempt === 0) continue;
+    let message = "GitHub rejected the cloud update.";
+    if (put.status === 401) message = "GitHub token is invalid or expired.";
+    else if (put.status === 403) message = "GitHub denied writing. The token needs Contents: Read and write on reza681/option1.";
+    else if (put.status === 404) message = "Repository or data.json not found for this token.";
+    else if (put.status === 409) message = "The cloud file changed during upload. Please try again.";
+    else if (put.status === 422) message = "GitHub rejected the file update (422). Check token permissions and file SHA.";
+    return { ok: false, status: put.status, error: message, detail: detail.slice(0, 300) };
+  }
+  return { ok: false, status: 409, error: "Cloud update conflicted twice. Please try again." };
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -32,43 +141,38 @@ export default {
     if (!allowedOrigin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
-    if (!env.GITHUB_TOKEN || !env.TURNSTILE_SECRET_KEY) return json({ error: "Worker secrets are not configured." }, 500, cors);
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
-    if (body?.action !== "refresh-prices" || typeof body.turnstileToken !== "string" || !body.turnstileToken)
-      return json({ error: "Security verification is required." }, 400, cors);
+    const security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
+    if (!security.ok) return json({ error: security.error }, security.status, cors);
 
-    const verification = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        secret: env.TURNSTILE_SECRET_KEY,
-        response: body.turnstileToken,
-        remoteip: request.headers.get("CF-Connecting-IP") || "",
-      }),
-    });
-    const verdict = await verification.json().catch(() => ({}));
-    let expectedHostname = "";
-    try { expectedHostname = new URL(allowedOrigin).hostname; } catch {}
-    if (!verdict.success || (expectedHostname && verdict.hostname !== expectedHostname))
-      return json({ error: "Security verification failed. Please try again." }, 403, cors);
-
-    const upstream = await fetch(API, {
-      method: "POST",
-      headers: {
-        "Accept": "application/vnd.github+json",
-        "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json",
-        "User-Agent": "portfolio-price-refresh-worker",
-      },
-      body: JSON.stringify({ ref: "main" }),
-    });
-    if (upstream.status !== 204) {
-      const detail = await upstream.text().catch(() => "");
-      return json({ error: "GitHub rejected the workflow dispatch.", status: upstream.status, detail: detail.slice(0, 250) }, 502, cors);
+    if (body?.action === "refresh-prices") {
+      if (!env.GITHUB_TOKEN) return json({ error: "Worker secret GITHUB_TOKEN is not configured." }, 500, cors);
+      const upstream = await fetch(API, {
+        method: "POST",
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json",
+          "User-Agent": "portfolio-price-refresh-worker",
+        },
+        body: JSON.stringify({ ref: "main" }),
+      });
+      if (upstream.status !== 204) {
+        const detail = await upstream.text().catch(() => "");
+        return json({ error: "GitHub rejected the workflow dispatch.", status: upstream.status, detail: detail.slice(0, 250) }, 502, cors);
+      }
+      return json({ accepted: true, workflow: WORKFLOW }, 202, cors);
     }
-    return json({ accepted: true, workflow: WORKFLOW }, 202, cors);
+
+    if (body?.action === "sync-positions") {
+      const result = await syncPositions(body);
+      if (!result.ok) return json({ error: result.error, status: result.status, detail: result.detail || "" }, result.status >= 400 && result.status < 600 ? result.status : 502, cors);
+      return json({ accepted: true, commit: result.commit }, 200, cors);
+    }
+
+    return json({ error: "Unknown action." }, 400, cors);
   },
 };
