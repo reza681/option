@@ -314,39 +314,50 @@ function loadTurnstile(){
   if(window.turnstile)return Promise.resolve();
   if(window.__turnstileLoading)return window.__turnstileLoading;
   window.__turnstileLoading=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');
-    s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    s.async=true;s.defer=true;
-    s.onload=()=>resolve();
-    s.onerror=()=>reject(new Error('بارگذاری تأیید امنیتی Cloudflare ناموفق بود.'));
-    document.head.appendChild(s);
-  });
+    const script=document.createElement('script');
+    let settled=false;
+    const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value);};
+    const timer=setTimeout(()=>finish(reject,new Error('بارگذاری Cloudflare Turnstile بیش از ۱۵ ثانیه طول کشید. مسدودکننده تبلیغات یا تنظیمات شبکه را بررسی کنید.')),15000);
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async=true;script.defer=true;
+    script.onload=()=>finish(resolve);
+    script.onerror=()=>finish(reject,new Error('اسکریپت تأیید امنیتی Cloudflare بارگذاری نشد؛ اتصال به challenges.cloudflare.com را بررسی کنید.'));
+    document.head.appendChild(script);
+  }).catch(error=>{window.__turnstileLoading=null;throw error;});
   return window.__turnstileLoading;
 }
 async function getTurnstileToken(){
   if(!PRICE_REFRESH_TURNSTILE_SITE_KEY||PRICE_REFRESH_TURNSTILE_SITE_KEY.startsWith('PASTE_'))
-    throw new Error('تنظیمات Turnstile هنوز کامل نشده است.');
+    throw new Error('کلید عمومی Turnstile در تنظیمات صفحه ثبت نشده است.');
+  $('status').textContent='در حال بارگذاری تأیید امنیتی Cloudflare...';
   await loadTurnstile();
   return new Promise((resolve,reject)=>{
     const host=document.createElement('div');
     host.id='priceRefreshTurnstile';
-    host.style.cssText='position:fixed;z-index:99999;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:16px;border:1px solid #ddd;border-radius:12px;box-shadow:0 8px 40px #0003';
+    host.style.cssText='position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#111;padding:18px;border:1px solid #bbb;border-radius:12px;box-shadow:0 8px 40px #0005;min-width:300px;text-align:center';
     const title=document.createElement('div');
-    title.textContent='برای جلوگیری از درخواست‌های خودکار، تأیید امنیتی را انجام دهید.';
-    title.style.cssText='font-size:13px;margin-bottom:10px;text-align:center';
+    title.textContent='لطفاً تأیید امنیتی Cloudflare را کامل کنید.';
+    title.style.cssText='font-size:14px;margin-bottom:12px';
     host.appendChild(title);
     const mount=document.createElement('div');host.appendChild(mount);
     document.body.appendChild(host);
-    let widget;
-    const cleanup=()=>{try{if(widget!==undefined)turnstile.remove(widget)}catch(e){}host.remove()};
+    let widget,done=false;
+    const timer=setTimeout(()=>finishReject(new Error('تأیید Cloudflare تا ۴۵ ثانیه تکمیل نشد. اگر کادر تأیید را نمی‌بینید، مسدودکننده تبلیغات/VPN یا مجاز بودن دامنه در Turnstile را بررسی کنید.')),45000);
+    function cleanup(){clearTimeout(timer);try{if(widget!==undefined)turnstile.remove(widget)}catch(e){}host.remove();}
+    function finishReject(error){if(done)return;done=true;cleanup();reject(error);}
     try{
       widget=turnstile.render(mount,{
         sitekey:PRICE_REFRESH_TURNSTILE_SITE_KEY,
-        callback:token=>{cleanup();resolve(token)},
-        'error-callback':()=>{cleanup();reject(new Error('تأیید امنیتی ناموفق بود؛ دوباره تلاش کنید.'))},
-        'expired-callback':()=>{cleanup();reject(new Error('مهلت تأیید امنیتی تمام شد؛ دوباره تلاش کنید.'))}
+        callback:token=>{if(done)return;done=true;cleanup();resolve(token)},
+        'error-callback':code=>finishReject(new Error('خطای Turnstile: '+String(code||'نامشخص')+'. دامنه سایت و Site Key را در Cloudflare بررسی کنید.')),
+        'expired-callback':()=>finishReject(new Error('اعتبار تأیید امنیتی منقضی شد؛ دوباره تلاش کنید.')),
+        'timeout-callback':()=>finishReject(new Error('زمان اجرای چالش Cloudflare تمام شد؛ دوباره تلاش کنید.')),
+        theme:'auto',
+        size:'normal',
+        retry:'auto',
+        'retry-interval':8000
       });
-    }catch(e){cleanup();reject(e)}
+    }catch(error){finishReject(error);}
   });
 }
 async function rvRequestServerUpdate(tseSymbols=[]){
