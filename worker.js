@@ -23,18 +23,18 @@ const POSITIONS_API = `https://api.github.com/repos/${POSITIONS_OWNER}/${POSITIO
 
 
 const CHARTIX_ASSETS = {
-  "gold": { id: "35945", slug: "GOLDBAR" },
-  "silver": { id: "27501", slug: "SILVERBAR" },
+  "gold": { id: "27501", slug: "GOLDBAR" },
+  "silver": { id: "35945", slug: "SILVERBAR" },
   "bitumen": { id: "44056", slug: "BITUMEN" },
 };
 function chartixText(html) {
   return String(html || "")
-    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&")
-    .replace(/\\s+/g, " ");
+    .replace(/\s+/g, " ");
 }
 async function fetchChartixBatch() {
   const entries = Object.entries(CHARTIX_ASSETS);
@@ -47,12 +47,11 @@ async function fetchChartixBatch() {
       if (!response.ok) throw new Error("Chartix HTTP " + response.status);
       const html = await response.text();
       if (html.length > 2000000) throw new Error("Chartix response is too large");
-      const text = chartixText(html);
-      const match = text.match(/\\bClose\\s*([0-9][0-9,]*)/i) || text.match(/([0-9][0-9,]*)\\s*IRR/i);
+      const plain = chartixText(html);
+      const match = plain.match(/([0-9][0-9,]*)\s*IRR/i) || plain.match(/قیمت فعلی این نماد برابر با\s*([0-9][0-9,]*)/);
       const price = match ? Number(match[1].replace(/,/g, "")) : 0;
-      if (!(price > 0)) throw new Error("قیمت پایانی در صفحه چارتیکس پیدا نشد");
-      const updated = text.match(/آخرین بروزرسانی\\s*[:：]?\\s*(.{0,80}?)(?:\\s{2,}|$)/);
-      return { key, id: asset.id, ok: true, price, updatedAt: updated ? updated[1].trim() : null };
+      if (!(price > 0)) throw new Error("قیمت در صفحه عمومی چارتیکس پیدا نشد");
+      return { key, id: asset.id, ok: true, price, source: "chartix" };
     } catch (e) {
       return { key, id: asset.id, ok: false, error: String(e && e.message || e).slice(0, 180) };
     }
