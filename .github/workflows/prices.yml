@@ -2,12 +2,6 @@ name: Update prices
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/fetch-prices.mjs'
-      - 'portfolio-pie.html'
-      - '.github/workflows/prices.yml'
 
 permissions:
   contents: write
