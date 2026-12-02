@@ -291,45 +291,63 @@ async function runScheduledRahavardUpdate(env) {
   if (!previousResponse.ok) throw new Error("Could not read previous prices.json: HTTP " + previousResponse.status);
   const previous = await previousResponse.json();
   const oldAssets = previous && previous.assets && typeof previous.assets === "object" ? previous.assets : {};
-  const next = {
-    ...previous,
-    assets: { ...oldAssets },
-  };
+  const next = { ...previous, assets: { ...oldAssets } };
   const now = new Date().toISOString();
   let changed = false;
   const results = await Promise.all(RAHAVARD_ASSETS.map(async asset => {
+    const old = oldAssets[asset.key] || { id: asset.id, name: asset.name };
     try {
       const fresh = await fetchRahavardAsset(asset);
-      const old = oldAssets[asset.key];
-      const isChanged = !old ||
+      const isChanged = !old.price ||
         Number(old.price) !== fresh.price ||
         String(old.endDateTime || "") !== String(fresh.endDateTime || "");
       next.assets[asset.key] = {
         ...fresh,
-        fetchedAt: isChanged ? now : (old.fetchedAt || now),
+        fetchedAt: isChanged ? now : (old.fetchedAt || old.checkedAt || now),
+        checkedAt: now,
+        ok: true,
+        error: null,
       };
       if (isChanged) changed = true;
       return { key: asset.key, ok: true, price: fresh.price, changed: isChanged };
     } catch (error) {
-      return { key: asset.key, ok: false, error: String(error && error.message || error).slice(0, 180) };
+      const message = String(error && error.message || error).slice(0, 180);
+      next.assets[asset.key] = {
+        ...old,
+        id: old.id || asset.id,
+        name: old.name || asset.name,
+        ok: false,
+        checkedAt: now,
+        error: message,
+      };
+      return { key: asset.key, ok: false, error: message };
     }
   }));
 
-  if (!changed) {
-    console.log("Rahavard scheduled check: no price changes", JSON.stringify(results));
-    return { ok: true, changed: false, results };
-  }
+  // updatedAt remains the time of the latest price-data change.
+  // lastCheckedAt records the latest scheduled check, even when prices are unchanged.
+  if (changed || !previous.updatedAt) next.updatedAt = now;
+  next.lastCheckedAt = now;
+  next.lastCheckOk = results.every(result => result.ok);
+  next.lastCheckResults = results;
 
-  next.updatedAt = now;
   const pretty = JSON.stringify(next, null, 2);
+  // One small JSON commit per scheduled check keeps monitoring current without
+  // creating a second commit for the legacy JavaScript fallback on every run.
   await writePriceFileToGitHub("prices.json", pretty + "\n", token);
-  await writePriceFileToGitHub(
-    "prices.js",
-    "// Auto-generated — do not edit manually\nwindow.__PRICES__ = " + pretty + ";\n",
-    token
-  );
-  console.log("Rahavard scheduled update committed", JSON.stringify(results));
-  return { ok: true, changed: true, results, updatedAt: now };
+
+  // Keep the legacy fallback in sync only when an actual quote changed.
+  if (changed) {
+    await writePriceFileToGitHub(
+      "prices.js",
+      "// Auto-generated — do not edit manually\nwindow.__PRICES__ = " + pretty + ";\n",
+      token
+    );
+  }
+  console.log("Rahavard scheduled check completed", JSON.stringify({
+    checkedAt: now, changed, ok: next.lastCheckOk, results
+  }));
+  return { ok: next.lastCheckOk, changed, results, lastCheckedAt: now };
 }
 
 function githubHeaders(token) {
