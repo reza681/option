@@ -463,8 +463,11 @@ async function rvRequestServerUpdate(tseSymbols=[]){
   if(stats.chartixBad||stats.tseBad)$('status').textContent+=' · قیمت‌های ناموفق قبلی حفظ شدند';
 }
 let refreshBusy=false;
+let refreshQueued=false;
 async function refresh({forceLive=false}={}){
-  if(refreshBusy)return;
+  // اگر همگام‌سازی ابری در حین دریافت قیمت‌ها، DATA را جایگزین کند،
+  // درخواست تازه‌سازی بعد از پایان عملیات جاری در صف می‌ماند.
+  if(refreshBusy){refreshQueued=true;return;}
   refreshBusy=true;
   const auto=DATA.filter(d=>d.auto!==false);
   const btn=$('btnRefresh');
@@ -497,8 +500,14 @@ async function refresh({forceLive=false}={}){
     $('status').textContent='خطا در به‌روزرسانی: '+(e&&e.message?e.message:'خطای نامشخص');
   }finally{
     refreshBusy=false;
-    btn.disabled=false;
+    if(btn)btn.disabled=false;
     try{render();}catch(e){console.error('[portfolio] render failed:',e);}
+    // دادهٔ ابری ممکن است هنگام اجرای دریافت قبلی جایگزین شده باشد؛
+    // حالا قیمت‌ها را برای دارایی‌های جدیدِ DATA نیز حتماً بخوان.
+    if(refreshQueued){
+      refreshQueued=false;
+      setTimeout(()=>refresh(),0);
+    }
   }
 }
 
