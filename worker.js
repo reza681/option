@@ -306,7 +306,7 @@ async function runScheduledRahavardUpdate(env) {
         String(old.endDateTime || "") !== String(fresh.endDateTime || "");
       next.assets[asset.key] = {
         ...fresh,
-        fetchedAt: now,
+        fetchedAt: isChanged ? now : (old.fetchedAt || now),
       };
       if (isChanged) changed = true;
       return { key: asset.key, ok: true, price: fresh.price, changed: isChanged };
@@ -315,25 +315,19 @@ async function runScheduledRahavardUpdate(env) {
     }
   }));
 
-  const successfulChecks = results.filter(result => result.ok).length;
-  if (successfulChecks === 0) {
-    console.error("Rahavard scheduled check: all sources failed; keeping previous file", JSON.stringify(results));
-    return { ok: false, changed: false, results };
+  if (!changed) {
+    console.log("Rahavard scheduled check: no price changes", JSON.stringify(results));
+    return { ok: true, changed: false, results };
   }
 
-  // updatedAt/fetchedAt represent the latest successful check, even when the quote itself did not move.
   next.updatedAt = now;
-  next.lastCheckedAt = now;
   const pretty = JSON.stringify(next, null, 2);
   await writePriceFileToGitHub("prices.json", pretty + "\n", token);
-  // Keep the legacy JS snapshot in sync only when an actual quote changes.
-  if (changed) {
-    await writePriceFileToGitHub(
-      "prices.js",
-      "// Auto-generated — do not edit manually\nwindow.__PRICES__ = " + pretty + ";\n",
-      token
-    );
-  }
+  await writePriceFileToGitHub(
+    "prices.js",
+    "// Auto-generated — do not edit manually\nwindow.__PRICES__ = " + pretty + ";\n",
+    token
+  );
   console.log("Rahavard scheduled update committed", JSON.stringify(results));
   return { ok: true, changed: true, results, updatedAt: now };
 }
