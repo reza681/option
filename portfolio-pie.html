@@ -431,6 +431,26 @@ const WORKER_CHUNK=4; // سقف پذیرفته‌شده توسط Worker؛ رفت
    نصب نشده باشد، خودکار برای هر تکه یک تأیید Turnstile تازه گرفته می‌شود. */
 async function rvRequestServerUpdate(tseSymbols=[]){
   const total=tseSymbols.length;
+  // مسیر کاملاً رایگان: ابتدا عامل محلی روی کامپیوتر کاربر؛ یک درخواست MarketWatch به‌جای جست‌وجو/قیمت‌گیری جداگانه برای هر نماد.
+  try{
+    $('status').textContent='در حال اتصال به برنامه رایگان روی کامپیوتر...';
+    const localResponse=await fetch('http://127.0.0.1:8765/quotes',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({symbols:tseSymbols.map(d=>d.name),priceType:$('priceType').value}),
+      signal:AbortSignal.timeout(35000)
+    });
+    const localResult=await localResponse.json();
+    if(!localResponse.ok||!localResult.ok)throw new Error(localResult.error||('Local agent HTTP '+localResponse.status));
+    const localStats=rvApplyWorkerResult(localResult);
+    $('status').textContent='دریافت محلی انجام شد · TSETMC: '+faNum(localStats.tseOk)+'/'+faNum(total)+' · گواهی‌ها: '+faNum(localStats.chartixOk)+'/3 · منبع: '+(localResult.source||'کامپیوتر شما');
+    try{render();}catch(e){}
+    if(localStats.tseOk+localStats.chartixOk>0)return;
+    throw new Error('عامل محلی وصل شد اما هیچ قیمت معتبری برنگرداند');
+  }catch(localError){
+    console.warn('[portfolio] local price agent unavailable:',localError);
+    $('status').textContent='عامل محلی در دسترس نیست؛ تلاش با سرور قبلی...';
+  }
   const chunks=[];
   for(let i=0;i<total;i+=WORKER_CHUNK)chunks.push(tseSymbols.slice(i,i+WORKER_CHUNK).map(d=>d.name)); // فقط نام نمادها ارسال می‌شود
   if(!chunks.length)chunks.push([]); // فقط گواهی‌های ره‌آورد (چارتیکس)
