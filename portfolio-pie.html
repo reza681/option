@@ -226,10 +226,11 @@ function rvFile(j,id){
   const key=RV_ASSET_KEYS[String(id)];
   const asset=key&&j&&j.assets&&j.assets[key];
   if(asset&&asset.price!=null&&Number.isFinite(Number(asset.price))&&Number(asset.price)>0){
-    const at=asset.fetchedAt||j.updatedAt||null;
+    const at=asset.checkedAt||asset.fetchedAt||j.lastCheckedAt||j.updatedAt||null;
     const atMs=at?Date.parse(at):NaN;
     if(at&&(!rvUpdated||(Number.isFinite(atMs)&&atMs>Date.parse(rvUpdated))))rvUpdated=at;
-    return {p:Number(asset.price),at,stale:asset.stale===true||asset.ok===false};
+    const checkAge=at?Date.now()-Date.parse(at):NaN;
+    return {p:Number(asset.price),at,stale:asset.stale===true||asset.ok===false||(Number.isFinite(checkAge)&&checkAge>20*36e5),error:asset.error||null};
   }
   // سازگاری با فرمت قدیمی {prices:{id:price},fetched:{id:time},updated:time}
   if(j&&j.prices&&j.prices[id]!=null&&Number.isFinite(Number(j.prices[id]))&&Number(j.prices[id])>0){
@@ -273,10 +274,12 @@ async function updateOne(d,{forceLive=false}={}){
       else{
         const age=r.at?Date.now()-Date.parse(r.at):NaN;
         // داده‌ای که منبع آن را stale اعلام کرده یا بیش از ۲۰ ساعت عمر دارد، زنده نمایش داده نمی‌شود.
-        const stale=!!r.stale||(Number.isFinite(age)&&age>20*36e5);
-        d.status=stale
-          ? (Number.isFinite(age)?'قدیمی · '+ageTxt(age):'قدیمی · زمان نامشخص')
-          : (Number.isFinite(age)?'فایل · '+ageTxt(age):'فایل');
+        const stale=!!r.stale;
+        d.status=r.error
+          ? 'خطای بررسی · قیمت قبلی حفظ شد'
+          : (stale
+            ? (Number.isFinite(age)?'قدیمی · '+ageTxt(age):'قدیمی · زمان نامشخص')
+            : (Number.isFinite(age)?'فایل · '+ageTxt(age):'فایل'));
       }
       return;
     }
