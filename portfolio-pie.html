@@ -394,7 +394,7 @@ async function rvWorkerPost(body,ms){
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify(body),
-    signal:AbortSignal.timeout(ms||75000)
+    signal:AbortSignal.timeout(ms||45000)
   });
   let result={};try{result=await response.json()}catch(e){}
   if(!response.ok||!result.accepted){
@@ -421,7 +421,7 @@ function pfSessSave(token){
   }catch(e){}
 }
 function pfSessClear(){try{sessionStorage.removeItem(PF_WORKER_SESSION)}catch(e){}}
-const WORKER_CHUNK=12; // سقف پذیرفته‌شده توسط Worker؛ رفت‌وبرگشت‌های مرورگر کمتر می‌شود
+const WORKER_CHUNK=4; // سقف پذیرفته‌شده توسط Worker؛ رفت‌وبرگشت‌های مرورگر کمتر می‌شود
 /* به‌روزرسانی دستی قیمت‌ها: نمادها تکه‌تکه (حداکثر ۱۲تایی) از Worker گرفته می‌شوند و
    قیمت‌ها همین‌که هر تکه می‌رسد روی جدول/نمودار اعمال می‌شوند.
    دلیل: هر درخواست TSETMC از سرور خارجی ۱۵ تا ۲۵ ثانیه طول می‌کشد؛ ارسال یکجای
