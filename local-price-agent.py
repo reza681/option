@@ -8,13 +8,39 @@ HOST = "127.0.0.1"
 PORT = 8765
 ORIGIN = "https://reza681.github.io"
 URLS = [
-    "https://old.tsetmc.com/tsev2/data/MarketWatchInit.aspx?h=0&r=0",
-    "https://old.tsetmc.com/tsev2/data/MarketWatchInit.aspx?h=0&r=0",
+    "http://old.tsetmc.com/tsev2/data/MarketWatchInit.aspx?h=0&r=0",
 ]
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36"
 
 def norm(s):
     return str(s or "").replace("ي", "ی").replace("ك", "ک").replace("\u200c", "").replace(" ", "").strip()
+
+CHARTIX = {
+    "gold": ("27501", "GOLDBAR"),
+    "silver": ("35945", "SILVERBAR"),
+    "bitumen": ("44056", "BITUMEN"),
+}
+
+def fetch_chartix():
+    import re
+    out = []
+    for key, (asset_id, slug) in CHARTIX.items():
+        try:
+            url = "https://chartix.ir/market/bourse_kala/" + slug
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
+            with urllib.request.urlopen(req, timeout=15) as res:
+                html = res.read(2_000_000).decode("utf-8", errors="replace")
+            plain = re.sub(r"<[^>]+>", " ", html)
+            plain = plain.replace("&nbsp;", " ").replace("&amp;", "&")
+            plain = re.sub(r"\s+", " ", plain)
+            m = re.search(r"([0-9][0-9,]*)\s*IRR", plain, re.I) or re.search(r"قیمت فعلی این نماد برابر با\s*([0-9][0-9,]*)", plain)
+            price = int(m.group(1).replace(",", "")) if m else 0
+            if price <= 0:
+                raise RuntimeError("قیمت در صفحه چارتیکس پیدا نشد")
+            out.append({"key": key, "id": asset_id, "ok": True, "price": price, "source": "chartix"})
+        except Exception as exc:
+            out.append({"key": key, "id": asset_id, "ok": False, "error": str(exc)[:180]})
+    return out
 
 def fetch_market_watch():
     last = None
@@ -101,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                     quotes.append({"name": name, "ok": True, "price": price, "date": item.get("date"), "insCode": item.get("insCode")})
                 except Exception:
                     quotes.append({"name": name, "ok": False, "error": "قیمت معتبر در پاسخ TSETMC نیست"})
-            self.send_json(200, {"ok": True, "source": "TSETMC MarketWatch bulk", "fetchedAt": datetime.now(timezone.utc).isoformat(), "marketCount": len(market), "quotes": quotes})
+            self.send_json(200, {"ok": True, "accepted": True, "source": "Local TSETMC MarketWatch + Chartix", "fetchedAt": datetime.now(timezone.utc).isoformat(), "marketCount": len(market), "quotes": quotes, "chartixQuotes": fetch_chartix()})
         except Exception as exc:
             self.send_json(502, {"ok": False, "error": str(exc)[:240]})
 
