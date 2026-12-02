@@ -207,6 +207,131 @@ function utf8ToBase64(value) {
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
   return btoa(binary);
 }
+
+function decodeBase64Utf8(value) {
+  const binary = atob(String(value || "").replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+const RAHAVARD_ASSETS = [
+  { key: "silver", id: "35945", name: "گواهی سپرده پیوسته شمش نقره 999.9" },
+  { key: "gold", id: "27501", name: "گواهی سپرده پیوسته شمش طلای +995" },
+  { key: "bitumen", id: "44056", name: "گواهی سپرده پیوسته قیر" },
+];
+
+async function fetchRahavardAsset(asset) {
+  const url = "https://rahavard365.com/api/v2/asset/" + asset.id + "/header";
+  const response = await fetch(url, {
+    headers: {
+      "Accept": "application/json",
+      "User-Agent": "Mozilla/5.0 (compatible; PortfolioPriceBot/1.0)",
+    },
+    cf: { cacheTtl: 0 },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("Rahavard HTTP " + response.status);
+  const data = await response.json();
+  const trade = data && data.data && data.data.last_trade;
+  const price = Number(trade && trade.real_close_price);
+  if (!(price > 0)) throw new Error("Rahavard returned no valid real_close_price");
+  return {
+    id: asset.id,
+    name: asset.name,
+    ok: true,
+    price,
+    change: Number(trade.real_close_price_change || 0),
+    changePercent: Number(trade.real_close_price_change_percent || 0),
+    endDateTime: trade.end_date_time || null,
+  };
+}
+
+async function writePriceFileToGitHub(path, content, token) {
+  const api = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + path;
+  const headers = githubHeaders(token);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const head = await fetch(api + "?ref=main&_ts=" + Date.now(), {
+      headers, cache: "no-store",
+    });
+    let sha = null;
+    if (head.ok) {
+      const current = await head.json().catch(() => ({}));
+      sha = current.sha || null;
+    } else if (head.status !== 404 && head.status !== 409) {
+      throw new Error("GitHub read " + path + " failed: HTTP " + head.status);
+    }
+    const body = {
+      message: "به‌روزرسانی خودکار قیمت‌ها از ره‌آورد",
+      branch: "main",
+      content: utf8ToBase64(content),
+    };
+    if (sha) body.sha = sha;
+    const put = await fetch(api, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body),
+    });
+    if (put.ok) return;
+    const detail = await put.text().catch(() => "");
+    if ((put.status === 409 || put.status === 422) && attempt === 0) continue;
+    throw new Error("GitHub write " + path + " failed: HTTP " + put.status + " " + detail.slice(0, 180));
+  }
+  throw new Error("GitHub write conflict for " + path);
+}
+
+async function runScheduledRahavardUpdate(env) {
+  const token = String(env.GITHUB_TOKEN || "").trim();
+  if (token.length < 20 || token.length > 500) throw new Error("GITHUB_TOKEN is missing or malformed");
+
+  const previousResponse = await fetch(
+    "https://raw.githubusercontent.com/" + OWNER + "/" + REPO + "/main/prices.json?ts=" + Date.now(),
+    { cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(12000) }
+  );
+  if (!previousResponse.ok) throw new Error("Could not read previous prices.json: HTTP " + previousResponse.status);
+  const previous = await previousResponse.json();
+  const oldAssets = previous && previous.assets && typeof previous.assets === "object" ? previous.assets : {};
+  const next = {
+    ...previous,
+    assets: { ...oldAssets },
+  };
+  const now = new Date().toISOString();
+  let changed = false;
+  const results = await Promise.all(RAHAVARD_ASSETS.map(async asset => {
+    try {
+      const fresh = await fetchRahavardAsset(asset);
+      const old = oldAssets[asset.key];
+      const isChanged = !old ||
+        Number(old.price) !== fresh.price ||
+        String(old.endDateTime || "") !== String(fresh.endDateTime || "");
+      next.assets[asset.key] = {
+        ...fresh,
+        fetchedAt: isChanged ? now : (old.fetchedAt || now),
+      };
+      if (isChanged) changed = true;
+      return { key: asset.key, ok: true, price: fresh.price, changed: isChanged };
+    } catch (error) {
+      return { key: asset.key, ok: false, error: String(error && error.message || error).slice(0, 180) };
+    }
+  }));
+
+  if (!changed) {
+    console.log("Rahavard scheduled check: no price changes", JSON.stringify(results));
+    return { ok: true, changed: false, results };
+  }
+
+  next.updatedAt = now;
+  const pretty = JSON.stringify(next, null, 2);
+  await writePriceFileToGitHub("prices.json", pretty + "\n", token);
+  await writePriceFileToGitHub(
+    "prices.js",
+    "// Auto-generated — do not edit manually\nwindow.__PRICES__ = " + pretty + ";\n",
+    token
+  );
+  console.log("Rahavard scheduled update committed", JSON.stringify(results));
+  return { ok: true, changed: true, results, updatedAt: now };
+}
+
 function githubHeaders(token) {
   return {
     "Accept": "application/vnd.github+json",
@@ -330,6 +455,9 @@ async function syncPositions(body, env) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    await runScheduledRahavardUpdate(env);
+  },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const allowedOrigin = (env.ALLOWED_ORIGIN || "").replace(/\/$/, "");
