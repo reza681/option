@@ -80,9 +80,8 @@ tr.editing td{background:#fff8dc}
 
 <section class="view act" id="v-report">
   <h1>گزارش پورتفوی</h1>
-  <div class="sub">قیمت زنده از TSETMC و ره‌آورد ۳۶۵</div>
+  <div class="sub">قیمت‌های ذخیره‌شده در ابر و اطلاعات بازار</div>
   <div class="bar">
-    <button class="primary" id="btnRefresh">بروزرسانی قیمت‌ها</button>
     <label>قیمت: <select id="priceType">
       <option value="pDrCotVal">آخرین معامله</option>
       <option value="pClosing">قیمت پایانی</option>
@@ -241,31 +240,17 @@ function rvFile(j,id){
   }
 }
 async function rvPrice(id,{forceLive=false}={}){
-  // ۱) تلاش برای قیمت لحظه‌ای: مستقیم + پراکسی‌های عمومی، همه به‌صورت موازی (اولین پاسخ موفق برنده)
-  //    توجه: API ره‌آورد هدر CORS ندارد؛ در مرورگر درخواست مستقیم رد می‌شود و پراکسی‌های عمومی هم همیشه در دسترس نیستند.
-  const u='https://rahavard365.com/api/v2/asset/'+id+'/header';
-  const tries=[
-    u,
-    'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
-    'https://api.cors.lol/?url='+encodeURIComponent(u),
-    'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
-  ].map(t=>getJSON(t,8000).then(j=>{const p=rvLive(j);if(p)return p;throw new Error('بدون قیمت');}));
-  try{const p=await Promise.any(tries);return {p,live:true};}catch(e){}
-  // در بروزرسانی دستی، قیمت فایل قدیمی را به‌عنوان قیمت تازه جا نمی‌زنیم.
-  if(forceLive)throw new Error('دریافت زنده از ره‌آورد در دسترس نیست؛ قیمت قبلی حفظ شد.');
-  // ۲) فایل قیمت‌ها: آدرس raw ریپوی شما (فیلد «آدرس فایل قیمت‌ها»)، فایل raw خود ریپو، prices.json کنار صفحه (مثل GitHub Pages)، prices.js
-  // نکته: فایل raw روی main با هر کامیت price-bot بلافاصله تازه می‌شود (raw.githubusercontent.com هم CORS باز دارد)،
-  // ولی prices.json کنار صفحه فقط وقتی تازه می‌شود که Pages دوباره دپلوی شده باشد.
+  // قیمت گواهی‌ها فقط از فایل ذخیره‌شده‌ای خوانده می‌شود که Worker در GitHub به‌روزرسانی می‌کند.
   const RV_RAW='https://raw.githubusercontent.com/reza681/option/main/prices.json';
-  for(const u2 of [localStorage.getItem('pricesUrl'),RV_RAW,'prices.json'].filter(Boolean)){
+  for(const u2 of [RV_RAW,'prices.json'].filter(Boolean)){
     try{
-      const r=rvFile(await getJSON(u2+(u2.includes('?')?'&':'?')+'t='+Date.now(),10000),id);
+      const r=rvFile(await getJSON(u2+(u2.includes('?')?'&':'?')+'t='+Date.now(),12000),id);
       if(r)return r;
     }catch(e){}
   }
   const r=rvFile(window.__PRICES__,id);
   if(r)return r;
-  throw new Error('rv');
+  throw new Error('فایل قیمت‌های ذخیره‌شده در GitHub در دسترس نیست');
 }
 
 async function findCode(name){
@@ -483,7 +468,7 @@ async function refresh({forceLive=false}={}){
   refreshBusy=true;
   const auto=DATA.filter(d=>d.auto!==false);
   const btn=$('btnRefresh');
-  btn.disabled=true;
+  if(btn)btn.disabled=true;
   $('status').textContent='در حال دریافت قیمت‌ها...';
   try{
     if(forceLive){
@@ -665,7 +650,6 @@ $('fileIn').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].te
 
 $('fPUrl').value=localStorage.getItem('pricesUrl')||'';
 $('fPUrl').onchange=e=>{localStorage.setItem('pricesUrl',e.target.value.trim());};
-$('btnRefresh').onclick=()=>refresh({forceLive:true});
 $('groupBy').onchange=drawPie;
 $('priceType').onchange=refresh;
 $('btnPng').onclick=()=>{const a=document.createElement('a');a.download='pie-chart.png';a.href=$('pie').toDataURL('image/png');a.click();};
