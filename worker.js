@@ -456,7 +456,11 @@ async function syncPositions(body, env) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    await runScheduledRahavardUpdate(env);
+    ctx.waitUntil(
+      runScheduledRahavardUpdate(env).catch(error => {
+        console.error("Scheduled Rahavard price update failed:", error);
+      })
+    );
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
