@@ -47,7 +47,7 @@ async function fetchChartixBatch() {
       const response = await fetch("https://chartix.ir/market/bourse_kala/" + asset.slug, {
         headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; PortfolioPriceBot/1.0)" },
         cf: { cacheTtl: 0 },
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(12000),
       });
       if (!response.ok) throw new Error("Chartix HTTP " + response.status);
       const html = await response.text();
@@ -82,7 +82,7 @@ async function findInsCode(api, symbol) {
   const searchRes = await fetch(api + "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol), {
     headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
     cf: { cacheTtl: 0 },
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(12000),
   });
   if (!searchRes.ok) throw new Error("TSETMC search HTTP " + searchRes.status);
   const search = await searchRes.json();
@@ -111,7 +111,7 @@ async function fetchTsetmcBatch(names, priceType) {
       const quoteRes = await fetch(api + "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(insCode), {
         headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
         cf: { cacheTtl: 0 },
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(12000),
       });
       if (!quoteRes.ok) throw new Error("TSETMC quote HTTP " + quoteRes.status);
       const quote = await quoteRes.json();
