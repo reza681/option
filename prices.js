@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-03T11:19:48.864Z",
+  "updatedAt": "2026-12-03T11:20:48.894Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,8 +9,8 @@ window.__PRICES__ = {
       "price": 4480000,
       "change": 103688,
       "changePercent": 0.023693009090759526,
-      "endDateTime": "2026-12-03T14:49:44+03:30",
-      "fetchedAt": "2026-12-03T11:19:48.864Z"
+      "endDateTime": "2026-12-03T14:50:38+03:30",
+      "fetchedAt": "2026-12-03T11:20:48.894Z"
     },
     "gold": {
       "id": "27501",
@@ -19,8 +19,8 @@ window.__PRICES__ = {
       "price": 35000000,
       "change": 529883,
       "changePercent": 0.015372242571732496,
-      "endDateTime": "2026-12-03T14:49:12+03:30",
-      "fetchedAt": "2026-12-03T11:19:48.864Z"
+      "endDateTime": "2026-12-03T14:50:28+03:30",
+      "fetchedAt": "2026-12-03T11:20:48.894Z"
     },
     "bitumen": {
       "id": "44056",
