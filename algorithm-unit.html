@@ -28,8 +28,28 @@
 <script>
 const $=id=>document.getElementById(id),KEY='algorithmUnitTrades_v1';let trades=JSON.parse(localStorage.getItem(KEY)||'[]'),editing=null,previewRows=[];
 const n=v=>Number(v)||0,fmt=v=>Math.round(v||0).toLocaleString('en-US'),norm=s=>String(s||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]/g,'').trim();
-function jalaliToGregorian(jy,jm,jd){jy=+jy-979;jm=+jm;jd=+jd;let days=365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4)+78+jd-1;if(jm<7)days+=(jm-1)*31;else days+=(jm-7)*30+186;let gy=1600+400*Math.floor(days/146097);days%=146097;let leap=true;if(days>=36525){days--;gy+=100*Math.floor(days/36524);days%=36524;if(days>=365)days++;else leap=false;}gy+=4*Math.floor(days/1461);days%=1461;if(days>=366){leap=false;days--;gy+=Math.floor(days/365);days%=365;}let sal=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31],gm=0;while(gm<12&&days>=sal[gm])days-=sal[gm++];return String(gy)+String(gm+1).padStart(2,'0')+String(days+1).padStart(2,'0')}
-function parseDate(v){if(v instanceof Date){let y=v.getFullYear(),m=String(v.getMonth()+1).padStart(2,'0'),d=String(v.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}let s=String(v??'').trim().replaceAll('-','/').replaceAll('.','/');let m=s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);if(!m)throw Error('فرمت تاریخ نامعتبر است: '+s);let y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)throw Error('تاریخ نامعتبر است: '+s);if(y<1700){let g=jalaliToGregorian(y,mo,d);return g.slice(0,4)+'-'+g.slice(4,6)+'-'+g.slice(6,8)}return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function asciiDigits(v){return String(v??'').replace(/[۰-۹]/g,ch=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch))).replace(/[٠-٩]/g,ch=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)))}
+function jalaliToGregorian(jy,jm,jd){
+ jy=Number(jy);jm=Number(jm);jd=Number(jd);
+ if(!Number.isInteger(jy)||jm<1||jm>12||jd<1||jd>31)throw Error('تاریخ شمسی نامعتبر است.');
+ const f=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'});
+ for(let z=0;z<=380;z++){
+  const d=new Date(Date.UTC(jy+621,2,18,12)+z*86400000),p={};
+  f.formatToParts(d).forEach(x=>p[x.type]=x.value);
+  if(Number(p.year)===jy&&Number(p.month)===jm&&Number(p.day)===jd)return d.toISOString().slice(0,10).replaceAll('-','');
+ }
+ throw Error('تبدیل تاریخ شمسی به میلادی انجام نشد.');
+}
+function parseDate(v){
+ if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);
+ let s=asciiDigits(v).trim().replaceAll('-','/').replaceAll('.','/').replaceAll(' ','');
+ const parts=s.split('/');
+ if(parts.length!==3||parts.some(x=>!/^\\d+$/.test(x)))throw Error('فرمت تاریخ نامعتبر است: '+s+' (نمونه: 1405/09/03)');
+ const y=Number(parts[0]),mo=Number(parts[1]),d=Number(parts[2]);
+ if(mo<1||mo>12||d<1||d>31)throw Error('تاریخ نامعتبر است: '+s);
+ if(y<1700){const g=jalaliToGregorian(y,mo,d);return g.slice(0,4)+'-'+g.slice(4,6)+'-'+g.slice(6,8)}
+ return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+}
 function dateKey(iso){return iso.replaceAll('-','')}
 function displayDate(iso){try{let p=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(iso+'T12:00:00Z'));let o={};p.forEach(x=>o[x.type]=x.value);return o.year+'/'+o.month+'/'+o.day}catch(e){return iso}}
 function save(){localStorage.setItem(KEY,JSON.stringify(trades));renderTrades()}
