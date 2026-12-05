@@ -12,11 +12,12 @@
 #reportTable{border:1px solid #d5deeb}
 #reportTable th,#reportTable td{border-bottom:1px solid #edf1f6;border-inline-start:1px solid #cbd5e1}
 #reportTable thead th{border-bottom:1px solid #dbe3ee}
+#reportTable tr.total-row td{font-weight:800;background:#eef3fb;border-top:2px solid #94a3b8}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.dategrid{grid-template-columns:1fr 1fr}.dategrid button{grid-column:1/-1}}@media(max-width:480px){.grid,.dategrid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 </style></head>
 <body><header><h1>واحد الگوریتم</h1><a href="index.html">← بازگشت به صفحه خانه</a></header>
 <main>
-<div class="tabs"><button class="tab active" data-tab="trades">ورود و مدیریت معاملات</button><button class="tab" data-tab="report">صورت وضعیت و سود و زیان</button></div>
+<div class="tabs"><button class="tab active" data-tab="trades">ورود و مدیریت معاملات</button><button class="tab" data-tab="report">صورت وضعیت و سود و زیان</button><button class="tab" data-tab="mwrr">محاسبه MWRR</button></div>
 <section id="trades">
 <div class="panel"><h2>ورود گروهی از اکسل</h2><div class="field"><label>فایل اکسل معاملات (قالب شامل ردیف، تاریخ، نوع، نماد، تعداد، قیمت، مبلغ، مانده، توضیحات)</label><input id="excelFile" type="file" accept=".xlsx,.xls"></div><div class="actions"><button class="btn" id="importBtn">خواندن و پیش‌نمایش فایل</button><button class="btn secondary" id="commitImport" disabled>ثبت معاملات فایل</button></div><div id="excelStatus" class="status"></div><div id="preview" class="tablewrap"></div></div>
 <div class="panel"><h2 id="formTitle">ثبت دستی معامله</h2><div class="grid">
@@ -27,6 +28,23 @@
 <div class="panel"><h2>محاسبه عملکرد بین دو تاریخ</h2><div class="dategrid"><div class="field"><label>تاریخ ابتدای دوره</label><input id="fromDate" type="text" inputmode="numeric" placeholder="1405/09/01"></div><div class="field"><label>تاریخ پایان دوره</label><input id="toDate" type="text" inputmode="numeric" placeholder="1405/09/30"></div><button class="btn" id="calcReport">محاسبه گزارش</button></div><p class="hint">برای تاریخ پایان جاری، قیمت آخرین معامله (pDrCotVal) از TSETMC استفاده می‌شود تا با قیمت بازار هم‌خوان باشد. برای گزارش تاریخ‌های گذشته، قیمت پایانی تاریخی (pClosing) و در نبود معامله، آخرین قیمت ثبت‌شده پیش از آن تاریخ ملاک است. برای نمادهای خارج از TSETMC امکان ثبت قیمت دستی در مرحله بعد اضافه خواهد شد.</p><div id="priceStatus" class="status"></div></div>
 <div id="metrics" class="cards hidden"><div class="metric"><small>ارزش ابتدای دوره</small><strong id="mStart">—</strong></div><div class="metric"><small>ارزش پایان دوره</small><strong id="mEnd">—</strong></div><div class="metric"><small>سود / زیان تعدیل‌شده با جریان معاملات</small><strong id="mPnl">—</strong></div></div>
 <div class="panel report-panel" id="reportExport"><h2>صورت وضعیت پرتفوی</h2><div class="report-tools"><button class="btn export" id="exportExcel" disabled>دریافت خروجی Excel</button><button class="btn pdf" id="exportPdf" disabled>دریافت خروجی PDF</button></div><div class="tablewrap"><table id="reportTable"><thead><tr><th rowspan="2">نام شرکت</th><th colspan="2">ابتدای دوره</th><th colspan="2">خرید طی دوره</th><th colspan="2">فروش طی دوره</th><th colspan="3">پایان دوره</th><th rowspan="2">درصد از کل</th><th rowspan="2">درصد سود/زیان</th><th rowspan="2">مبلغ سود/زیان</th></tr><tr><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>قیمت بازار</th><th>ارزش روز</th></tr></thead><tbody id="reportRows"><tr><td class="empty" colspan="13">تاریخ‌ها را انتخاب و گزارش را محاسبه کنید.</td></tr></tbody></table></div></div>
+</section>
+<section id="mwrr" class="hidden">
+<div class="panel">
+ <h2>محاسبه بازده وزنی پول (MWRR)</h2>
+ <p class="hint">محاسبه بر اساس روش XIRR و جریان‌های نقدی واقعی انجام می‌شود: ارزش پرتفوی در ابتدای دوره به‌عنوان سرمایه اولیه، واریزها و برداشت‌ها در تاریخ وقوع، و ارزش نهایی پرتفوی در پایان دوره. خرید و فروش بین دارایی‌های داخل پرتفوی، جریان نقدی خارجی محسوب نمی‌شود.</p>
+ <div class="dategrid">
+  <div class="field"><label>تاریخ ابتدای دوره</label><input id="mwrrFromDate" type="text" inputmode="numeric" placeholder="1405/09/01"></div>
+  <div class="field"><label>تاریخ پایان دوره</label><input id="mwrrToDate" type="text" inputmode="numeric" placeholder="1405/09/30"></div>
+  <button class="btn" id="calcMwrr">محاسبه MWRR</button>
+ </div>
+ <div id="mwrrStatus" class="status"></div>
+</div>
+<div id="mwrrMetrics" class="cards hidden">
+ <div class="metric"><small>بازده وزنی پول سالانه (MWRR)</small><strong id="mwrrRate">—</strong></div>
+ <div class="metric"><small>ارزش پرتفوی ابتدای دوره</small><strong id="mwrrStart">—</strong></div>
+ <div class="metric"><small>ارزش پرتفوی پایان دوره</small><strong id="mwrrEnd">—</strong></div>
+</div>
 </section>
 </main>
 <script>
@@ -128,7 +146,7 @@ window.deleteTrade=i=>{if(confirm('این معامله حذف شود؟')){trades
 $('search').oninput=renderTrades;$('clearAll').onclick=()=>{if(confirm('تمام معاملات حذف شوند؟')){trades=[];save()}};
 $('importBtn').onclick=async()=>{let f=$('excelFile').files[0];if(!f){alert('ابتدا فایل اکسل را انتخاب کنید.');return}try{let wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],arr=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let headers=arr[0].map(x=>String(x).trim());let ix={};['تاریخ','نوع','نماد','تعداد','قیمت','مبلغ','مانده','توضیحات'].forEach(h=>ix[h]=headers.findIndex(x=>norm(x)===norm(h)));if(ix['تاریخ']<0||ix['نوع']<0||ix['نماد']<0)throw Error('ستون‌های اصلی تاریخ، نوع و نماد در فایل پیدا نشد.');previewRows=arr.slice(1).filter(r=>r.some(x=>x!=='')).map(r=>{let d=r[ix['تاریخ']];if(typeof d==='number'){let dt=XLSX.SSF.parse_date_code(d);d=new Date(Date.UTC(dt.y,dt.m-1,dt.d,12))}d=parseDate(d);return {date:d,type:String(r[ix['نوع']]||'').trim(),symbol:String(r[ix['نماد']]||'').trim(),qty:n(r[ix['تعداد']]),price:n(r[ix['قیمت']]),amount:n(r[ix['مبلغ']]),balance:n(r[ix['مانده']]),note:String(r[ix['توضیحات']]||'')}});$('preview').innerHTML='<table><thead><tr><th>تاریخ</th><th>نوع</th><th>نماد</th><th>تعداد</th><th>مبلغ</th></tr></thead><tbody>'+previewRows.slice(0,12).map(t=>'<tr><td>'+t.date+'</td><td>'+t.type+'</td><td>'+t.symbol+'</td><td>'+fmt(t.qty)+'</td><td>'+fmt(t.amount)+'</td></tr>').join('')+'</tbody></table>';$('excelStatus').textContent=previewRows.length+' ردیف آماده ورود است.';$('commitImport').disabled=!previewRows.length}catch(e){$('excelStatus').textContent='خطا: '+e.message}};
 $('commitImport').onclick=()=>{trades.push(...previewRows);save();previewRows=[];$('commitImport').disabled=true;$('excelStatus').textContent='معاملات با موفقیت به فهرست اضافه شدند.';$('preview').innerHTML=''};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('trades').classList.toggle('hidden',b.dataset.tab!=='trades');$('report').classList.toggle('hidden',b.dataset.tab!=='report')});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['trades','report','mwrr'].forEach(id=>$(id).classList.toggle('hidden',b.dataset.tab!==id));});
 const TSETMC_API='https://cdn.tsetmc.com/api';
 const tseCodeCache=new Map();
 const tseHistoryCache=new Map();
@@ -242,6 +260,104 @@ function classify(t){
  return 'other';
 }
 function amountOf(t){return Math.abs(n(t.amount)||Math.abs(n(t.qty))*n(t.price))}
+async function portfolioValuesForPeriod(from,to){
+ const ledger=trades.map(t=>({...t,_date:parseDate(t.date),_kind:classify(t)}));
+ const included=ledger.filter(t=>t._date<=to);
+ const symbols=[...new Set(included.filter(t=>(t._kind==='buy'||t._kind==='sell')&&String(t.symbol||'').trim()).map(t=>String(t.symbol).trim()))];
+ const positions=[],priceItems=[];
+ let totalBuy=0,totalSell=0,totalDeposit=0,totalWithdraw=0;
+ for(const symbol of symbols){
+  const own=included.filter(t=>String(t.symbol||'').trim()===symbol);
+  let opening=0,buyQty=0,sellQty=0;
+  for(const t of own){
+   const q=Math.abs(n(t.qty));
+   if(t._date<from){
+    if(t._kind==='buy')opening+=q;
+    else if(t._kind==='sell')opening-=q;
+   }else{
+    if(t._kind==='buy')buyQty+=q;
+    else if(t._kind==='sell')sellQty+=q;
+   }
+  }
+  const closing=opening+buyQty-sellQty;
+  if(opening!==0||closing!==0)priceItems.push({symbol,fromDate:from,toDate:to,needFrom:opening!==0,needTo:closing!==0});
+  positions.push({symbol,opening,closing});
+ }
+ ledger.filter(t=>t._date>=from&&t._date<=to).forEach(t=>{
+  const a=amountOf(t);
+  if(t._kind==='buy')totalBuy+=a;
+  else if(t._kind==='sell')totalSell+=a;
+  else if(t._kind==='deposit')totalDeposit+=a;
+  else if(t._kind==='withdraw')totalWithdraw+=a;
+ });
+ const cashStart=ledger.filter(t=>t._date<from).reduce((bal,t)=>{
+  const a=amountOf(t);
+  if(t._kind==='deposit'||t._kind==='sell')return bal+a;
+  if(t._kind==='withdraw'||t._kind==='buy')return bal-a;
+  return bal;
+ },0);
+ const quotes=priceItems.length?await fetchHistoricalPrices(priceItems):[];
+ const quoteMap=new Map(quotes.map(q=>[String(q.symbol),q]));
+ const errors=[];
+ let openingValue=0,closingValue=0;
+ for(const position of positions){
+  if(position.opening===0&&position.closing===0)continue;
+  const quote=quoteMap.get(position.symbol);
+  if(!quote||!quote.ok){errors.push(position.symbol+': '+(quote&&quote.error||'قیمت دریافت نشد'));continue;}
+  const startPrice=quote.from?Number(quote.from.price)||0:0;
+  const endPrice=quote.to?Number(quote.to.price)||0:0;
+  if(position.opening!==0&&startPrice<=0){errors.push(position.symbol+': قیمت ابتدای دوره دریافت نشد');continue;}
+  if(position.closing!==0&&endPrice<=0){errors.push(position.symbol+': قیمت پایان دوره دریافت نشد');continue;}
+  openingValue+=position.opening*startPrice;
+  closingValue+=position.closing*endPrice;
+ }
+ if(errors.length)throw Error('قیمت این نمادها دریافت نشد: '+errors.join(' | '));
+ const cashEnd=cashStart+(totalDeposit-totalWithdraw)-totalBuy+totalSell;
+ return{
+  startValue:openingValue+cashStart,
+  endValue:closingValue+cashEnd,
+  externalFlows:ledger.filter(t=>t._date>=from&&t._date<=to&&(t._kind==='deposit'||t._kind==='withdraw'))
+ };
+}
+function calculateXirr(flows){
+ const clean=flows.filter(x=>Number.isFinite(Number(x.amount))&&Math.abs(Number(x.amount))>0)
+  .map(x=>({date:x.date,amount:Number(x.amount),day:Date.parse(x.date+'T12:00:00Z')/86400000}));
+ if(clean.length<2||!clean.some(x=>x.amount<0)||!clean.some(x=>x.amount>0))
+  throw Error('برای محاسبه MWRR باید حداقل یک جریان نقدی منفی و یک جریان نقدی مثبت وجود داشته باشد.');
+ const base=Math.min(...clean.map(x=>x.day));
+ const series=clean.map(x=>({amount:x.amount,years:(x.day-base)/365}));
+ const span=Math.max(...series.map(x=>x.years));
+ if(span<=0)throw Error('فاصله زمانی جریان‌های نقدی برای محاسبه نرخ سالانه کافی نیست.');
+ const bound=Math.min(20,500/span);
+ const npv=y=>{
+  let value=0;
+  for(const item of series)value+=item.amount*Math.exp(-y*item.years);
+  return value;
+ };
+ const steps=500,roots=[];
+ let prevY=-bound,prevV=npv(prevY);
+ for(let i=1;i<=steps;i++){
+  const y=-bound+(2*bound*i/steps),v=npv(y);
+  if(Number.isFinite(v)&&Number.isFinite(prevV)){
+   if(v===0)roots.push(y);
+   else if(prevV===0)roots.push(prevY);
+   else if((v<0)!==(prevV<0)){
+    let lo=prevY,hi=y,flo=prevV;
+    for(let k=0;k<100;k++){
+     const mid=(lo+hi)/2,fmid=npv(mid);
+     if(!Number.isFinite(fmid))break;
+     if(Math.abs(fmid)<1e-10){lo=hi=mid;break;}
+     if((fmid<0)===(flo<0)){lo=mid;flo=fmid;}else hi=mid;
+    }
+    roots.push((lo+hi)/2);
+   }
+  }
+  prevY=y;prevV=v;
+ }
+ if(!roots.length)throw Error('برای جریان‌های نقدی ثبت‌شده نرخ MWRR قابل حل پیدا نشد؛ تاریخ‌ها و واریز/برداشت‌ها را بررسی کنید.');
+ roots.sort((a,b)=>Math.abs(a)-Math.abs(b));
+ return Math.expm1(roots[0])*100;
+}
 $('calcReport').onclick=async()=>{
  let from,to;
  try{from=parseDate($('fromDate').value);to=parseDate($('toDate').value)}
@@ -326,8 +442,19 @@ $('calcReport').onclick=async()=>{
    $('priceStatus').textContent='تعداد معاملات: '+fmt(ledger.length)+' | تاریخ داده‌ها: '+(dates[0]?displayDate(dates[0]):'—')+' تا '+(dates[dates.length-1]?displayDate(dates[dates.length-1]):'—');
    return;
   }
-  lastReportRows=report.map(x=>({...x}));lastReportFrom=from;lastReportTo=to;lastReportTotals={totalStart,totalEnd,totalPnl};$('exportExcel').disabled=false;$('exportPdf').disabled=false;
-  $('reportRows').innerHTML=report.map(x=>'<tr><td>'+x.symbol+'</td><td>'+fmt(x.opening)+'</td><td>'+fmt(x.startValue)+'</td><td>'+fmt(x.buyQty)+'</td><td>'+fmt(x.buyAmt)+'</td><td>'+fmt(x.sellQty)+'</td><td>'+fmt(x.sellAmt)+'</td><td>'+fmt(x.closing)+'</td><td>'+fmt(x.endPrice)+'</td><td>'+fmt(x.endValue)+'</td><td>'+fmt2(totalEnd?x.endValue/totalEnd*100:0)+'٪</td><td>'+(x.pnlPct==null?'—':(x.pnlPct>0?'+':'')+fmt2(x.pnlPct)+'٪')+'</td><td class="'+(x.pnl>=0?'profit':'loss')+'">'+fmt(x.pnl)+'</td></tr>').join('');
+  const securities=report.filter(x=>x.symbol!=='نقد و جریان وجه');
+  const totalOpeningQty=securities.reduce((s,x)=>s+x.opening,0);
+  const totalBuyQty=securities.reduce((s,x)=>s+x.buyQty,0);
+  const totalSellQty=securities.reduce((s,x)=>s+x.sellQty,0);
+  const totalClosingQty=securities.reduce((s,x)=>s+x.closing,0);
+  const totalBasis=securities.reduce((s,x)=>s+Math.abs(x.startValue)+x.buyAmt,0);
+  const totalPnlPct=totalBasis>0?totalPnl/totalBasis*100:null;
+  lastReportRows=report.map(x=>({...x}));lastReportFrom=from;lastReportTo=to;
+  lastReportTotals={totalStart,totalEnd,totalPnl,totalOpeningQty,totalBuyQty,totalSellQty,totalClosingQty,totalBuy:totals.buy,totalSell:totals.sell,totalPnlPct};
+  $('exportExcel').disabled=false;$('exportPdf').disabled=false;
+  const reportHtml=report.map(x=>'<tr><td>'+x.symbol+'</td><td>'+fmt(x.opening)+'</td><td>'+fmt(x.startValue)+'</td><td>'+fmt(x.buyQty)+'</td><td>'+fmt(x.buyAmt)+'</td><td>'+fmt(x.sellQty)+'</td><td>'+fmt(x.sellAmt)+'</td><td>'+fmt(x.closing)+'</td><td>'+fmt(x.endPrice)+'</td><td>'+fmt(x.endValue)+'</td><td>'+fmt2(totalEnd?x.endValue/totalEnd*100:0)+'٪</td><td>'+(x.pnlPct==null?'—':(x.pnlPct>0?'+':'')+fmt2(x.pnlPct)+'٪')+'</td><td class="'+(x.pnl>=0?'profit':'loss')+'">'+fmt(x.pnl)+'</td></tr>').join('');
+  const totalHtml='<tr class="total-row"><td>جمع کل</td><td>'+fmt(totalOpeningQty)+'</td><td>'+fmt(totalStart)+'</td><td>'+fmt(totalBuyQty)+'</td><td>'+fmt(totals.buy)+'</td><td>'+fmt(totalSellQty)+'</td><td>'+fmt(totals.sell)+'</td><td>'+fmt(totalClosingQty)+'</td><td>—</td><td>'+fmt(totalEnd)+'</td><td>'+fmt2(totalEnd?100:0)+'٪</td><td>'+(totalPnlPct==null?'—':(totalPnlPct>0?'+':'')+fmt2(totalPnlPct)+'٪')+'</td><td class="'+(totalPnl>=0?'profit':'loss')+'">'+fmt(totalPnl)+'</td></tr>';
+  $('reportRows').innerHTML=reportHtml+totalHtml;
   $('metrics').classList.remove('hidden');
   $('mStart').textContent=fmt(totalStart)+' ریال';
   $('mEnd').textContent=fmt(totalEnd)+' ریال';
@@ -339,8 +466,35 @@ $('calcReport').onclick=async()=>{
   $('priceStatus').textContent='خطا در محاسبه: '+e.message;
  }finally{$('calcReport').disabled=false}
 };
-function exportReportExcel(){if(!lastReportRows.length)return;const data=[['گزارش عملکرد پرتفوی'],['از تاریخ',displayDate(lastReportFrom),'تا تاریخ',displayDate(lastReportTo)],[],['نام شرکت','تعداد ابتدای دوره','مبلغ ابتدای دوره','تعداد خرید','مبلغ خرید','تعداد فروش','مبلغ فروش','تعداد پایان دوره','قیمت بازار','ارزش روز','درصد از کل','درصد سود/زیان','مبلغ سود/زیان (ریال)'],...lastReportRows.map(x=>[x.symbol,x.opening,x.startValue,x.buyQty,x.buyAmt,x.sellQty,x.sellAmt,x.closing,x.endPrice,x.endValue,lastReportTotals.totalEnd?x.endValue/lastReportTotals.totalEnd*100:0,x.pnlPct==null?'':x.pnlPct,x.pnl]),[],['جمع کل','','', '', '', '', '', '', '',lastReportTotals.totalEnd,'', '',lastReportTotals.totalPnl]];const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:24},...Array(12).fill({wch:18})];ws['!views']=[{rightToLeft:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'گزارش عملکرد');XLSX.writeFile(wb,'گزارش-عملکرد-پرتفوی.xlsx');}
+function exportReportExcel(){if(!lastReportRows.length)return;const data=[['گزارش عملکرد پرتفوی'],['از تاریخ',displayDate(lastReportFrom),'تا تاریخ',displayDate(lastReportTo)],[],['نام شرکت','تعداد ابتدای دوره','مبلغ ابتدای دوره','تعداد خرید','مبلغ خرید','تعداد فروش','مبلغ فروش','تعداد پایان دوره','قیمت بازار','ارزش روز','درصد از کل','درصد سود/زیان','مبلغ سود/زیان (ریال)'],...lastReportRows.map(x=>[x.symbol,x.opening,x.startValue,x.buyQty,x.buyAmt,x.sellQty,x.sellAmt,x.closing,x.endPrice,x.endValue,lastReportTotals.totalEnd?x.endValue/lastReportTotals.totalEnd*100:0,x.pnlPct==null?'':x.pnlPct,x.pnl]),[],['جمع کل',lastReportTotals.totalOpeningQty,lastReportTotals.totalStart,lastReportTotals.totalBuyQty,lastReportTotals.totalBuy,lastReportTotals.totalSellQty,lastReportTotals.totalSell,lastReportTotals.totalClosingQty,'',lastReportTotals.totalEnd,lastReportTotals.totalEnd?100:0,lastReportTotals.totalPnlPct==null?'':lastReportTotals.totalPnlPct,lastReportTotals.totalPnl]];const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:24},...Array(12).fill({wch:18})];ws['!views']=[{rightToLeft:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'گزارش عملکرد');XLSX.writeFile(wb,'گزارش-عملکرد-پرتفوی.xlsx');}
 async function exportReportPdf(){if(!lastReportRows.length)return;if(document.fonts&&document.fonts.ready)await document.fonts.ready;const node=$('reportExport').cloneNode(true);const tools=node.querySelector('.report-tools');if(tools)tools.remove();const opt={margin:[8,8,8,8],filename:'گزارش-عملکرد-پرتفوی.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a3',orientation:'landscape'},pagebreak:{mode:['avoid-all','css','legacy']}};await html2pdf().set(opt).from(node).save();}
 $('exportExcel').onclick=exportReportExcel;$('exportPdf').onclick=()=>exportReportPdf().catch(e=>alert('ساخت PDF ناموفق بود: '+e.message));
+$('calcMwrr').onclick=async()=>{
+ let from,to;
+ try{from=parseDate($('mwrrFromDate').value);to=parseDate($('mwrrToDate').value);}
+ catch(e){$('mwrrStatus').textContent=e.message;return;}
+ if(from>to){$('mwrrStatus').textContent='تاریخ شروع نباید بعد از تاریخ پایان باشد.';return;}
+ if(!trades.length){$('mwrrStatus').textContent='ابتدا معاملات را وارد کنید.';return;}
+ $('calcMwrr').disabled=true;$('mwrrMetrics').classList.add('hidden');
+ $('mwrrStatus').textContent='در حال محاسبه ارزش پرتفوی و جریان‌های نقدی...';
+ try{
+  const snapshot=await portfolioValuesForPeriod(from,to);
+  const flows=[{date:from,amount:-snapshot.startValue}];
+  snapshot.externalFlows.forEach(t=>{
+   const amount=amountOf(t);
+   flows.push({date:t._date,amount:t._kind==='deposit'?-amount:amount});
+  });
+  flows.push({date:to,amount:snapshot.endValue});
+  const rate=calculateXirr(flows);
+  const days=Math.round((Date.parse(to+'T12:00:00Z')-Date.parse(from+'T12:00:00Z'))/86400000);
+  $('mwrrRate').textContent=(rate>0?'+':'')+fmt2(rate)+'٪';
+  $('mwrrRate').className=rate>=0?'profit':'loss';
+  $('mwrrStart').textContent=fmt(snapshot.startValue)+' ریال';
+  $('mwrrEnd').textContent=fmt(snapshot.endValue)+' ریال';
+  $('mwrrMetrics').classList.remove('hidden');
+  $('mwrrStatus').textContent='محاسبه انجام شد · مدت دوره: '+fmt(days)+' روز · تعداد واریز/برداشت‌های دوره: '+fmt(snapshot.externalFlows.length)+' · نرخ نمایش‌داده‌شده سالانه است.';
+ }catch(e){$('mwrrStatus').textContent='محاسبه MWRR ناموفق بود: '+e.message;}
+ finally{$('calcMwrr').disabled=false;}
+};
 renderTrades();$('fDate').value='';
 </script></body></html>
