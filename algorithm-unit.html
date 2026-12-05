@@ -178,7 +178,21 @@ async function historyFor(code){
  }
 }
 async function priceAt(symbol,isoDate){
- const code=await findCode(symbol),target=dateKey(isoDate),history=await historyFor(code);
+ const code=await findCode(symbol),target=dateKey(isoDate);
+ // ابتدا قیمت جاری TSETMC را می‌خوانیم؛ اگر تاریخ آخرین معامله از تاریخ گزارش جلوتر نباشد،
+ // همین قیمت پایانی جاری از تاریخچه قدیمی‌تر دقیق‌تر و به‌روزتر است.
+ try{
+  const live=await tsetmcJson(TSETMC_API+'/ClosingPrice/GetClosingPriceInfo/'+encodeURIComponent(code),20000);
+  const info=live&&live.closingPriceInfo||{};
+  const liveDate=String(info.dEven||'').replace(/\\D/g,'').slice(0,8);
+  const livePrice=Number(info.pClosing);
+  if(liveDate.length===8&&liveDate<=target&&livePrice>0){
+   return{price:livePrice,date:liveDate,star:liveDate!==target,source:liveDate===target?'tsetmc-live-closing':'tsetmc-latest-available'};
+  }
+ }catch(e){
+  // در صورت عدم دسترسی به endpoint قیمت جاری، مسیر تاریخچه پایین‌تر استفاده می‌شود.
+ }
+ const history=await historyFor(code);
  const exact=history.find(x=>x.date===target);
  const previous=history.filter(x=>x.date<target).at(-1);
  const selected=exact||previous;
