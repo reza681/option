@@ -184,7 +184,7 @@ async function priceAt(symbol,isoDate){
  try{
   const live=await tsetmcJson(TSETMC_API+'/ClosingPrice/GetClosingPriceInfo/'+encodeURIComponent(code),20000);
   const info=live&&live.closingPriceInfo||{};
-  const liveDate=String(info.dEven||'').replace(/\\D/g,'').slice(0,8);
+  const liveDate=String(info.dEven||'').replace(/\D/g,'').slice(0,8);
   const livePrice=Number(info.pDrCotVal)||Number(info.pClosing);
   if(liveDate.length===8&&liveDate<=target&&livePrice>0){
    return{price:livePrice,date:liveDate,star:liveDate!==target,source:liveDate===target?'tsetmc-live-last-trade':'tsetmc-latest-last-trade'};
