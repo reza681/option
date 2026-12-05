@@ -55,7 +55,7 @@ const ALG_CLOUD={owner:'reza681',repo:'option1',branch:'main',path:'algorithm-un
 const ALG_CLOUD_API='https://api.github.com/repos/'+ALG_CLOUD.owner+'/'+ALG_CLOUD.repo+'/contents/'+ALG_CLOUD.path;
 const ALG_CLOUD_RAW='https://raw.githubusercontent.com/'+ALG_CLOUD.owner+'/'+ALG_CLOUD.repo+'/'+ALG_CLOUD.branch+'/'+ALG_CLOUD.path;
 const ALG_CLOUD_CFG='algorithmUnitCloudCfg',ALG_CLOUD_DIRTY='algorithmUnitCloudDirtyAt';
-const ALG_CLOUD_STATE={busy:false,applying:false,ready:false,remoteKnown:false,sessionToken:'',pushTimer:null,pollTimer:null,lastRemoteAt:0};
+const ALG_CLOUD_STATE={busy:false,applying:false,ready:false,remoteKnown:false,sessionToken:'',pushTimer:null,pollTimer:null,lastRemoteAt:0,queuedDuringBusy:false};
 const n=v=>Number(v)||0,fmt=v=>Math.round(v||0).toLocaleString('fa-IR'),fmt2=v=>Number(v||0).toLocaleString('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2}),norm=s=>String(s||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]/g,'').trim();
 function asciiDigits(v){
  return String(v??'')
@@ -229,6 +229,7 @@ function algCloudLocalChanged(){
  const now=Date.now();
  algCloudSetDirty(now);
  if(!ALG_CLOUD_STATE.ready)return;
+ if(ALG_CLOUD_STATE.busy){ALG_CLOUD_STATE.queuedDuringBusy=true;algCloudMessage('تغییر جدید ثبت شد و پس از پایان همگام‌سازی جاری ارسال می‌شود.','info');return;}
  algCloudMessage('تغییرات ذخیره شد؛ ارسال خودکار به ابر تا چند ثانیه دیگر انجام می‌شود.','info');
  clearTimeout(ALG_CLOUD_STATE.pushTimer);
  ALG_CLOUD_STATE.pushTimer=setTimeout(()=>algCloudPush(false),ALG_CLOUD.pushMs);
@@ -257,6 +258,8 @@ function algCloudTurnstileToken(){
 }
 async function algCloudPush(force){
  if(ALG_CLOUD_STATE.busy)return;
+ let pushSucceeded=false;
+ ALG_CLOUD_STATE.queuedDuringBusy=false;
  clearTimeout(ALG_CLOUD_STATE.pushTimer);
  ALG_CLOUD_STATE.busy=true;algCloudRenderStatus();
  try{
@@ -286,11 +289,20 @@ async function algCloudPush(force){
   const t=Date.parse(payload.updatedAt);
   algCloudSetDirty(t);ALG_CLOUD_STATE.lastRemoteAt=t;
   algCloudSetCfg({lastSync:t,lastPush:Date.now(),lastError:null,conflictAt:0,conflictRemote:0});
+  pushSucceeded=true;
   algCloudMessage('همگام‌سازی موفق بود؛ '+fmt(trades.length)+' معامله برای سایر کاربران منتشر شد.','ok');
  }catch(e){
   algCloudSetCfg({lastError:String(e.message||e)});
   algCloudMessage('ارسال به ابر ناموفق بود: '+String(e.message||e),'error');
- }finally{ALG_CLOUD_STATE.busy=false;algCloudRenderStatus()}
+ }finally{
+  const queued=ALG_CLOUD_STATE.queuedDuringBusy;ALG_CLOUD_STATE.queuedDuringBusy=false;
+  ALG_CLOUD_STATE.busy=false;algCloudRenderStatus();
+  const cfg=algCloudCfg();
+  if((queued||pushSucceeded)&&algCloudDirtyAt()>(Number(cfg.lastSync)||0)){
+   clearTimeout(ALG_CLOUD_STATE.pushTimer);
+   ALG_CLOUD_STATE.pushTimer=setTimeout(()=>algCloudPush(false),800);
+  }
+ }
 }
 async function algCloudPull(manual){
  if(ALG_CLOUD_STATE.busy)return;
@@ -335,7 +347,7 @@ async function algCloudPull(manual){
  }
 }
 function algCloudInit(){
- if(localStorage.getItem(KEY)&&!localStorage.getItem(ALG_CLOUD_DIRTY))algCloudSetDirty(Date.now());
+ if(!localStorage.getItem(ALG_CLOUD_DIRTY)){try{const local=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(local)&&local.length)algCloudSetDirty(Date.now())}catch(e){}}
  $('algCloudPush').onclick=()=>algCloudPush(true);
  $('algCloudPull').onclick=()=>algCloudPull(true);
  algCloudRenderStatus();
