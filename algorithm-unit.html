@@ -260,8 +260,7 @@ async function algCloudPush(force){
  clearTimeout(ALG_CLOUD_STATE.pushTimer);
  ALG_CLOUD_STATE.busy=true;algCloudRenderStatus();
  try{
-  let remote=null;
-  try{remote=await algCloudRead()}catch(e){if(!force)throw e}
+  const remote=await algCloudRead();
   const cfg=algCloudCfg(),remoteAt=Date.parse(remote&&remote.updatedAt||'')||0,lastSync=Number(cfg.lastSync)||0;
   if(remoteAt>lastSync&&!force){
    algCloudSetCfg({conflictAt:Date.now(),conflictRemote:remoteAt});
