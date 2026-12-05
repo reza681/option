@@ -28,27 +28,88 @@
 <script>
 const $=id=>document.getElementById(id),KEY='algorithmUnitTrades_v1';let trades=JSON.parse(localStorage.getItem(KEY)||'[]'),editing=null,previewRows=[];
 const n=v=>Number(v)||0,fmt=v=>Math.round(v||0).toLocaleString('en-US'),norm=s=>String(s||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]/g,'').trim();
-function asciiDigits(v){return String(v??'').replace(/[۰-۹]/g,ch=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch))).replace(/[٠-٩]/g,ch=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)))}
-function jalaliToGregorian(jy,jm,jd){
- jy=Number(jy);jm=Number(jm);jd=Number(jd);
- if(!Number.isInteger(jy)||jm<1||jm>12||jd<1||jd>31)throw Error('تاریخ شمسی نامعتبر است.');
- const f=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'});
- for(let z=0;z<=380;z++){
-  const d=new Date(Date.UTC(jy+621,2,18,12)+z*86400000),p={};
-  f.formatToParts(d).forEach(x=>p[x.type]=x.value);
-  if(Number(p.year)===jy&&Number(p.month)===jm&&Number(p.day)===jd)return d.toISOString().slice(0,10).replaceAll('-','');
+function asciiDigits(v){
+ return String(v??'')
+  .replace(/[۰-۹]/g,ch=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)))
+  .replace(/[٠-٩]/g,ch=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)));
+}
+const algJalaliBreaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+const algJDiv=(a,b)=>Math.floor(a/b);
+const algJMod=(a,b)=>a-algJDiv(a,b)*b;
+function algJalCal(jy){
+ const bl=algJalaliBreaks.length;
+ let gy=jy+621,leapJ=-14,jm,jp,jump,leap,gLeap,march;
+ if(jy<algJalaliBreaks[0]||jy>=algJalaliBreaks[bl-1])throw Error('سال شمسی خارج از محدوده تقویم است.');
+ for(let i=1;i<bl;i++){
+  jm=algJalaliBreaks[i];jp=algJalaliBreaks[i-1];jump=jm-jp;
+  if(jy<jm)break;
+  leapJ+=algJDiv(jump,33)*8+algJDiv(algJMod(jump,33),4);jp=jm;
  }
- throw Error('تبدیل تاریخ شمسی به میلادی انجام نشد.');
+ let n=jy-jp;
+ leapJ+=algJDiv(n,33)*8+algJDiv(algJMod(n,33)+3,4);
+ if(algJMod(jump,33)===4&&jump-n===4)leapJ++;
+ gLeap=algJDiv(gy,4)-algJDiv((algJDiv(gy,100)+1)*3,4)-150;
+ march=20+leapJ-gLeap;
+ if(jump-n<6)n=n-jump+algJDiv(jump+4,33)*33;
+ leap=algJMod(algJMod(n+1,33)-1,4);if(leap===-1)leap=4;
+ return{leap,gy,march};
+}
+function algG2d(gy,gm,gd){
+ const a=algJDiv(14-gm,12),y=gy+4800-a,m=gm+12*a-3;
+ return gd+algJDiv(153*m+2,5)+365*y+algJDiv(y,4)-algJDiv(y,100)+algJDiv(y,400)-32045;
+}
+function algD2g(jdn){
+ const a=jdn+32044,b=algJDiv(4*a+3,146097),cc=a-algJDiv(146097*b,4),d=algJDiv(4*cc+3,1461),e=cc-algJDiv(1461*d,4),m=algJDiv(5*e+2,153);
+ return{gy:100*b+d-4800+algJDiv(m,10),gm:m+3-12*algJDiv(m,10),gd:e-algJDiv(153*m+2,5)+1};
+}
+function algJ2d(jy,jm,jd){
+ const r=algJalCal(jy);
+ return algG2d(r.gy,3,r.march)+(jm-1)*31-algJDiv(jm,7)*(jm-7)+jd-1;
+}
+function algD2j(jdn){
+ const g=algD2g(jdn),jy=g.gy-621,r=algJalCal(jy),jdn1f=algG2d(g.gy,3,r.march);
+ let k=jdn-jdn1f;
+ if(k>=0){if(k<=185)return{jy,jm:1+algJDiv(k,31),jd:algJMod(k,31)+1};k-=186;}
+ else{jy--;k+=179;if(r.leap===1)k++;}
+ return{jy,jm:7+algJDiv(k,30),jd:algJMod(k,30)+1};
+}
+function algIsLeapJalaliYear(jy){return algJalCal(jy).leap===0}
+function algIsValidJalaliDate(jy,jm,jd){
+ try{
+  if(!Number.isInteger(jy)||!Number.isInteger(jm)||!Number.isInteger(jd)||jm<1||jm>12||jd<1)return false;
+  const max=jm<=6?31:jm<=11?30:(algIsLeapJalaliYear(jy)?30:29);
+  const x=algD2j(algJ2d(jy,jm,jd));
+  return jd<=max&&x.jy===jy&&x.jm===jm&&x.jd===jd;
+ }catch(e){return false}
+}
+function algParseJalali(v){
+ const a=asciiDigits(v).trim().split(/[\/\-.]/);
+ if(a.length!==3||a.some(x=>!/^[0-9]+$/.test(x)))return null;
+ const [jy,jm,jd]=a.map(Number);
+ return jy>=1200&&jy<=1500&&algIsValidJalaliDate(jy,jm,jd)?{jy,jm,jd}:null;
+}
+function jalaliToGregorian(jy,jm,jd){
+ const g=algD2g(algJ2d(Number(jy),Number(jm),Number(jd)));
+ return String(g.gy)+String(g.gm).padStart(2,'0')+String(g.gd).padStart(2,'0');
 }
 function parseDate(v){
- if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);
- let s=asciiDigits(v).trim().replaceAll('-','/').replaceAll('.','/').replaceAll(' ','');
- const parts=s.split('/');
- if(parts.length!==3||parts.some(x=>!/^\d+$/.test(x)))throw Error('فرمت تاریخ نامعتبر است: '+s+' (نمونه: 1405/09/03)');
- const y=Number(parts[0]),mo=Number(parts[1]),d=Number(parts[2]);
- if(mo<1||mo>12||d<1||d>31)throw Error('تاریخ نامعتبر است: '+s);
- if(y<1700){const g=jalaliToGregorian(y,mo,d);return g.slice(0,4)+'-'+g.slice(4,6)+'-'+g.slice(6,8)}
- return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+ if(v instanceof Date&&!Number.isNaN(v.getTime())){
+  const y=v.getUTCFullYear(),m=String(v.getUTCMonth()+1).padStart(2,'0'),d=String(v.getUTCDate()).padStart(2,'0');
+  return y+'-'+m+'-'+d;
+ }
+ const s=asciiDigits(v).trim().replace(/[.]/g,'/').replace(/-/g,'/');
+ const p=s.split('/');
+ if(p.length!==3||p.some(x=>!/^[0-9]+$/.test(x)))throw Error('فرمت تاریخ نامعتبر است: '+s+' (نمونه: 1405/09/03)');
+ const y=Number(p[0]),m=Number(p[1]),d=Number(p[2]);
+ if(y>=1200&&y<=1500){
+  if(!algIsValidJalaliDate(y,m,d))throw Error('تاریخ شمسی نامعتبر است: '+s);
+  const g=jalaliToGregorian(y,m,d);
+  return g.slice(0,4)+'-'+g.slice(4,6)+'-'+g.slice(6,8);
+ }
+ if(y<1700||m<1||m>12||d<1||d>31)throw Error('تاریخ نامعتبر است: '+s);
+ const check=new Date(Date.UTC(y,m-1,d,12));
+ if(check.getUTCFullYear()!==y||check.getUTCMonth()+1!==m||check.getUTCDate()!==d)throw Error('تاریخ میلادی نامعتبر است: '+s);
+ return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
 }
 function dateKey(iso){return iso.replaceAll('-','')}
 function displayDate(iso){try{let p=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(iso+'T12:00:00Z'));let o={};p.forEach(x=>o[x.type]=x.value);return o.year+'/'+o.month+'/'+o.day}catch(e){return iso}}
@@ -64,59 +125,70 @@ $('search').oninput=renderTrades;$('clearAll').onclick=()=>{if(confirm('تمام
 $('importBtn').onclick=async()=>{let f=$('excelFile').files[0];if(!f){alert('ابتدا فایل اکسل را انتخاب کنید.');return}try{let wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],arr=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let headers=arr[0].map(x=>String(x).trim());let ix={};['تاریخ','نوع','نماد','تعداد','قیمت','مبلغ','مانده','توضیحات'].forEach(h=>ix[h]=headers.findIndex(x=>norm(x)===norm(h)));if(ix['تاریخ']<0||ix['نوع']<0||ix['نماد']<0)throw Error('ستون‌های اصلی تاریخ، نوع و نماد در فایل پیدا نشد.');previewRows=arr.slice(1).filter(r=>r.some(x=>x!=='')).map(r=>{let d=r[ix['تاریخ']];if(typeof d==='number'){let dt=XLSX.SSF.parse_date_code(d);d=new Date(Date.UTC(dt.y,dt.m-1,dt.d,12))}d=parseDate(d);return {date:d,type:String(r[ix['نوع']]||'').trim(),symbol:String(r[ix['نماد']]||'').trim(),qty:n(r[ix['تعداد']]),price:n(r[ix['قیمت']]),amount:n(r[ix['مبلغ']]),balance:n(r[ix['مانده']]),note:String(r[ix['توضیحات']]||'')}});$('preview').innerHTML='<table><thead><tr><th>تاریخ</th><th>نوع</th><th>نماد</th><th>تعداد</th><th>مبلغ</th></tr></thead><tbody>'+previewRows.slice(0,12).map(t=>'<tr><td>'+t.date+'</td><td>'+t.type+'</td><td>'+t.symbol+'</td><td>'+fmt(t.qty)+'</td><td>'+fmt(t.amount)+'</td></tr>').join('')+'</tbody></table>';$('excelStatus').textContent=previewRows.length+' ردیف آماده ورود است.';$('commitImport').disabled=!previewRows.length}catch(e){$('excelStatus').textContent='خطا: '+e.message}};
 $('commitImport').onclick=()=>{trades.push(...previewRows);save();previewRows=[];$('commitImport').disabled=true;$('excelStatus').textContent='معاملات با موفقیت به فهرست اضافه شدند.';$('preview').innerHTML=''};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('trades').classList.toggle('hidden',b.dataset.tab!=='trades');$('report').classList.toggle('hidden',b.dataset.tab!=='report')});
-const ALGORITHM_WORKER_URL='https://portfolio-price-refresh.rezaabdolahi10.workers.dev';
-const ALGORITHM_TURNSTILE_SITE_KEY='0x4AAAAAAGZ0_wpfO4TQasqb';
-let algorithmSessionToken=null,algorithmTurnstileLoad=null;
-async function loadAlgorithmTurnstile(){
- if(window.turnstile)return;
- if(!algorithmTurnstileLoad)algorithmTurnstileLoad=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');
-  script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.defer=true;
-  script.onload=resolve;script.onerror=()=>reject(Error('بارگذاری Cloudflare Turnstile ناموفق بود.'));
-  document.head.appendChild(script);
- });
- await algorithmTurnstileLoad;
+const TSETMC_API='https://cdn.tsetmc.com/api';
+const tseCodeCache=new Map();
+const tseHistoryCache=new Map();
+async function tsetmcJson(url,timeoutMs=25000){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const response=await fetch(url,{mode:'cors',cache:'no-store',headers:{'Accept':'application/json'},signal:controller.signal});
+  if(!response.ok)throw Error('TSETMC HTTP '+response.status+' در '+url.split('/').slice(-2).join('/'));
+  return await response.json();
+ }catch(e){
+  if(e&&e.name==='AbortError')throw Error('مهلت دریافت اطلاعات از TSETMC تمام شد.');
+  throw e;
+ }finally{clearTimeout(timer)}
 }
-async function algorithmTurnstileToken(){
- await loadAlgorithmTurnstile();
- return new Promise((resolve,reject)=>{
-  const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:999999;background:#0007;display:flex;align-items:center;justify-content:center;padding:18px';
-  const panel=document.createElement('div');panel.style.cssText='background:#fff;border-radius:14px;padding:20px;box-shadow:0 12px 40px #0004;text-align:center;direction:rtl;min-width:310px';
-  panel.innerHTML='<div style="font-weight:700;margin-bottom:12px">تأیید امنیتی برای دریافت قیمت تاریخی</div><div id="algoTurnstileMount"></div><button id="algoTurnstileCancel" type="button" style="margin-top:12px;border:0;border-radius:8px;padding:8px 14px;cursor:pointer">انصراف</button>';
-  overlay.appendChild(panel);document.body.appendChild(overlay);
-  let widget,done=false;
-  const finish=(fn,v)=>{if(done)return;done=true;try{if(widget!==undefined)window.turnstile.remove(widget)}catch(e){}overlay.remove();fn(v)};
-  panel.querySelector('#algoTurnstileCancel').onclick=()=>finish(reject,Error('تأیید امنیتی لغو شد.'));
-  try{
-   widget=window.turnstile.render(panel.querySelector('#algoTurnstileMount'),{
-    sitekey:ALGORITHM_TURNSTILE_SITE_KEY,
-    callback:token=>finish(resolve,token),
-    'error-callback':code=>finish(reject,Error('خطای Turnstile: '+String(code||'نامشخص'))),
-    'expired-callback':()=>finish(reject,Error('اعتبار تأیید امنیتی منقضی شد؛ دوباره تلاش کن.')),
-    theme:'auto'
-   });
-  }catch(e){finish(reject,e)}
- });
+async function findCode(symbol){
+ const key=norm(symbol);
+ if(tseCodeCache.has(key))return tseCodeCache.get(key);
+ const stored=JSON.parse(localStorage.getItem('algorithmTseCodes')||'{}');
+ if(stored[key]){tseCodeCache.set(key,String(stored[key]));return String(stored[key])}
+ const data=await tsetmcJson(TSETMC_API+'/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol),20000);
+ const items=Array.isArray(data.instrumentSearch)?data.instrumentSearch:[];
+ const match=items.find(x=>norm(x.lVal18AFC)===key)
+  ||items.find(x=>norm(x.lVal18)===key)
+  ||items.find(x=>norm(x.lVal30)===key);
+ if(!match||!match.insCode){
+  const found=items.slice(0,5).map(x=>x.lVal18AFC||x.lVal30||'').filter(Boolean).join('، ');
+  throw Error('نماد دقیق «'+symbol+'» در TSETMC پیدا نشد.'+(found?' نتایج نزدیک: '+found:''));
+ }
+ const code=String(match.insCode);
+ tseCodeCache.set(key,code);stored[key]=code;localStorage.setItem('algorithmTseCodes',JSON.stringify(stored));
+ return code;
+}
+async function historyFor(code){
+ const key=String(code);
+ if(tseHistoryCache.has(key))return tseHistoryCache.get(key);
+ const data=await tsetmcJson(TSETMC_API+'/ClosingPrice/GetClosingPriceDailyList/'+encodeURIComponent(key)+'/0',30000);
+ const rows=Array.isArray(data.closingPriceDaily)?data.closingPriceDaily:[];
+ const history=rows.map(x=>({date:String(x.dEven||'').replace(/\D/g,'').slice(0,8),price:Number(x.pClosing)}))
+  .filter(x=>x.date.length===8&&x.price>0)
+  .sort((a,b)=>a.date.localeCompare(b.date));
+ if(!history.length)throw Error('تاریخچه قیمت نماد در TSETMC خالی است.');
+ tseHistoryCache.set(key,history);
+ return history;
+}
+async function priceAt(symbol,isoDate){
+ const code=await findCode(symbol),target=dateKey(isoDate),history=await historyFor(code);
+ const exact=history.find(x=>x.date===target);
+ const previous=history.filter(x=>x.date<target).at(-1);
+ const selected=exact||previous;
+ if(!selected)throw Error('برای نماد «'+symbol+'» در تاریخ '+displayDate(isoDate)+' یا روزهای قبل قیمت پایانی پیدا نشد.');
+ return{price:selected.price,date:selected.date,star:selected.date!==target,source:selected.date===target?'tsetmc-historical':'tsetmc-previous-day'};
 }
 async function fetchHistoricalPrices(items){
  const results=[];
- for(let offset=0;offset<items.length;offset+=20){
-  const chunk=items.slice(offset,offset+20),body={action:'algorithm-historical-prices',items:chunk};
-  if(algorithmSessionToken)body.sessionToken=algorithmSessionToken;
-  else body.turnstileToken=await algorithmTurnstileToken();
-  const response=await fetch(ALGORITHM_WORKER_URL,{
-   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
-   signal:AbortSignal.timeout(120000),cache:'no-store'
-  });
-  let payload={};try{payload=await response.json()}catch(e){}
-  if(!response.ok||!payload.accepted){
-   if(body.sessionToken&&(response.status===400||response.status===401||response.status===403)){
-    algorithmSessionToken=null;offset-=20;continue;
-   }
-   throw Error(payload.error||('پاسخ Worker معتبر نیست (HTTP '+response.status+').'));
-  }
-  algorithmSessionToken=payload.sessionToken||algorithmSessionToken;
-  results.push(...(payload.quotes||[]));
+ for(let offset=0;offset<items.length;offset+=4){
+  const batch=await Promise.all(items.slice(offset,offset+4).map(async item=>{
+   try{
+    const from=item.needFrom?await priceAt(item.symbol,item.fromDate):null;
+    const to=item.needTo?await priceAt(item.symbol,item.toDate):null;
+    return{symbol:item.symbol,ok:true,from,to};
+   }catch(e){return{symbol:item.symbol,ok:false,error:String(e&&e.message||e)}}
+  }));
+  results.push(...batch);
  }
  return results;
 }
@@ -185,7 +257,7 @@ $('calcReport').onclick=async()=>{
   for(const row of report){
    if(row.opening===0&&row.closing===0){row.pnl=-row.buyAmt+row.sellAmt;continue;}
    const quote=quoteMap.get(row.symbol);
-   if(!quote||!quote.ok){errors.push(row.symbol+': '+(quote&&quote.error||'پاسخ قیمت از Worker دریافت نشد'));continue}
+   if(!quote||!quote.ok){errors.push(row.symbol+': '+(quote&&quote.error||'قیمت تاریخی از TSETMC دریافت نشد'));continue}
    const startPrice=quote.from?Number(quote.from.price)||0:0;
    const endPrice=quote.to?Number(quote.to.price)||0:0;
    if(row.opening!==0&&startPrice<=0){errors.push(row.symbol+': قیمت ابتدای دوره دریافت نشد');continue}
