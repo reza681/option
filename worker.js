@@ -131,6 +131,74 @@ async function fetchTsetmcBatch(names, priceType) {
   return { ok: true, quotes: results };
 }
 
+
+async function fetchTsetmcHistoricalPrice(api, insCode, isoDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || "")))
+    throw new Error("تاریخ ارسالی نامعتبر است: " + isoDate);
+  const base = new Date(isoDate + "T12:00:00Z");
+  let lastError = "قیمت در روز انتخابی موجود نبود";
+  for (let back = 0; back <= 35; back++) {
+    const day = new Date(base);
+    day.setUTCDate(day.getUTCDate() - back);
+    const ymd = day.toISOString().slice(0, 10).replace(/-/g, "");
+    const url = api + "ClosingPrice/GetClosingPriceDaily/" + encodeURIComponent(insCode) + "/" + ymd;
+    try {
+      const response = await fetch(url, {
+        headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
+        cf: { cacheTtl: 0 },
+        signal: AbortSignal.timeout(18000),
+      });
+      if (!response.ok) {
+        lastError = "TSETMC HTTP " + response.status;
+        if ([401, 403, 429].includes(response.status)) break;
+        continue;
+      }
+      const payload = await response.json();
+      const raw = payload && payload.closingPriceDaily;
+      const item = Array.isArray(raw) ? raw[0] : raw;
+      const price = Number(item && item.pClosing);
+      if (Number.isFinite(price) && price > 0) return { price, date: ymd };
+      lastError = "قیمت پایانی برای " + ymd + " ثبت نشده بود";
+    } catch (error) {
+      lastError = String(error && error.message || error);
+      break;
+    }
+  }
+  throw new Error(lastError);
+}
+
+async function fetchTsetmcHistoricalBatch(items) {
+  if (!Array.isArray(items) || items.length > 25)
+    return { quotes: [], error: "فهرست نمادها نامعتبر است (حداکثر ۲۵ نماد)." };
+  const api = "https://cdn.tsetmc.com/api/";
+  const results = new Array(items.length);
+  async function fetchOne(item) {
+    const symbol = String(item && item.symbol || "").trim().slice(0, 100);
+    try {
+      if (!symbol) throw new Error("نام نماد خالی است.");
+      let insCode = CODE_CACHE.get(normTsetmc(symbol)) || null;
+      if (!insCode) {
+        insCode = await findInsCode(api, symbol);
+        rememberCode(symbol, insCode);
+      }
+      const needFrom = item.needFrom !== false;
+      const needTo = item.needTo !== false;
+      const values = await Promise.all([
+        needFrom ? fetchTsetmcHistoricalPrice(api, insCode, item.fromDate) : Promise.resolve({ price: 0, date: null }),
+        needTo ? fetchTsetmcHistoricalPrice(api, insCode, item.toDate) : Promise.resolve({ price: 0, date: null }),
+      ]);
+      return { symbol, ok: true, insCode, from: values[0], to: values[1] };
+    } catch (error) {
+      return { symbol, ok: false, error: String(error && error.message || error).slice(0, 240) };
+    }
+  }
+  for (let i = 0; i < items.length; i += 4) {
+    const batch = await Promise.all(items.slice(i, i + 4).map(fetchOne));
+    batch.forEach((value, j) => { results[i + j] = value; });
+  }
+  return { quotes: results };
+}
+
 /*
  * Session tokens for chunked price refresh: one Turnstile verification at the
  * start of a refresh, then the worker issues an HMAC-signed short-lived
@@ -490,6 +558,25 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
+
+    if (body?.action === "algorithm-historical-prices") {
+      let security = null, bySession = false;
+      if (body?.sessionToken) {
+        security = await verifySessionToken(env, body.sessionToken);
+        bySession = !!security.ok;
+      }
+      if ((!security || !security.ok) && body?.sessionToken && !body?.turnstileToken) {
+        const st = (security && security.status) || 401;
+        return json({ error: (security && security.error) || "Session expired. Please verify again." }, st, cors);
+      }
+      if (!security || !security.ok) {
+        security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
+        if (!security.ok) return json({ error: security.error }, security.status, cors);
+      }
+      const historical = await fetchTsetmcHistoricalBatch(body?.items || []);
+      const sessionToken = bySession ? String(body.sessionToken) : await issueSessionToken(env);
+      return json({ accepted: true, quotes: historical.quotes || [], sessionToken }, 200, cors);
+    }
 
     if (body?.action === "refresh-portfolio-prices") {
       // Chunked live quotes: the first chunk carries a Turnstile token; the worker
