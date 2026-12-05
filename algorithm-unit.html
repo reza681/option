@@ -164,7 +164,7 @@ $('calcReport').onclick=async()=>{
    }
    const closing=opening+buyQty-sellQty;
    if(opening===0&&buyQty===0&&sellQty===0)continue;
-   priceItems.push({symbol,fromDate:from,toDate:to,needFrom:opening!==0,needTo:closing!==0});
+   if(opening!==0||closing!==0)priceItems.push({symbol,fromDate:from,toDate:to,needFrom:opening!==0,needTo:closing!==0});
    report.push({symbol,opening,buyQty,buyAmt,sellQty,sellAmt,closing,startPrice:0,endPrice:0,startValue:0,endValue:0,pnl:0});
   }
   const cashStart=ledger.filter(t=>t._date<from).reduce((bal,t)=>{
@@ -183,6 +183,7 @@ $('calcReport').onclick=async()=>{
   const priceQuotes=priceItems.length?await fetchHistoricalPrices(priceItems):[];
   const quoteMap=new Map(priceQuotes.map(q=>[String(q.symbol),q]));
   for(const row of report){
+   if(row.opening===0&&row.closing===0){row.pnl=-row.buyAmt+row.sellAmt;continue;}
    const quote=quoteMap.get(row.symbol);
    if(!quote||!quote.ok){errors.push(row.symbol+': '+(quote&&quote.error||'پاسخ قیمت از Worker دریافت نشد'));continue}
    const startPrice=quote.from?Number(quote.from.price)||0:0;
