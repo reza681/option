@@ -506,6 +506,71 @@ async function syncPortfolio(body, env) {
   return { ok: false, status: 409, error: "The portfolio file changed during upload. Please try again." };
 }
 
+async function syncAlgorithmUnit(body, env) {
+  const token = String(env.GITHUB_TOKEN || "").trim();
+  const payload = body.payload;
+  if (token.length < 20 || token.length > 500)
+    return { ok: false, status: 500, error: "Worker secret GITHUB_TOKEN is missing or malformed." };
+  if (!payload || payload.app !== "algorithm-unit" || payload.cloud !== 1 ||
+      !payload.data || !Array.isArray(payload.data.trades) ||
+      typeof payload.updatedAt !== "string")
+    return { ok: false, status: 400, error: "The algorithm-unit payload has an invalid structure." };
+  if (payload.data.trades.length > 30000)
+    return { ok: false, status: 413, error: "Too many transactions in the algorithm-unit file." };
+
+  const serialized = JSON.stringify(payload, null, 2);
+  if (serialized.length > 700000)
+    return { ok: false, status: 413, error: "The algorithm-unit file is too large to upload." };
+
+  const api = "https://api.github.com/repos/reza681/option1/contents/algorithm-unit.json";
+  const headers = githubHeaders(token);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let sha = null;
+    const head = await fetch(api + "?ref=main&_ts=" + Date.now(), { headers, cache: "no-store" });
+    if (head.ok) {
+      const current = await head.json().catch(() => ({}));
+      sha = current.sha || null;
+    } else if (head.status !== 404 && head.status !== 409) {
+      const detail = await head.text().catch(() => "");
+      return {
+        ok: false,
+        status: head.status,
+        error: head.status === 401 ? "GitHub token is invalid or expired." :
+          head.status === 403 ? "GitHub denied access. The token needs Contents: Read and write on reza681/option1." :
+          "Could not read the current algorithm-unit file.",
+        detail: detail.slice(0, 300),
+      };
+    }
+
+    const putBody = {
+      message: "همگام‌سازی معاملات واحد الگوریتم — " + new Date().toLocaleString("fa-IR", { hour12: false }),
+      branch: "main",
+      content: utf8ToBase64(serialized),
+    };
+    if (sha) putBody.sha = sha;
+
+    const put = await fetch(api, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(putBody),
+    });
+    if (put.ok) {
+      const result = await put.json().catch(() => ({}));
+      return { ok: true, status: put.status, commit: result.commit?.sha || null };
+    }
+    const detail = await put.text().catch(() => "");
+    if (put.status === 409 && attempt === 0) continue;
+    let message = "GitHub rejected the algorithm-unit cloud update.";
+    if (put.status === 401) message = "GitHub token is invalid or expired.";
+    else if (put.status === 403) message = "GitHub denied writing. The token needs Contents: Read and write on reza681/option1.";
+    else if (put.status === 404) message = "Repository or algorithm-unit.json not found for this token.";
+    else if (put.status === 409) message = "The cloud file changed during upload. Please try again.";
+    else if (put.status === 422) message = "GitHub rejected the algorithm-unit file update (422).";
+    return { ok: false, status: put.status, error: message, detail: detail.slice(0, 300) };
+  }
+  return { ok: false, status: 409, error: "The algorithm-unit cloud file changed during upload. Please try again." };
+}
+
 async function syncPositions(body, env) {
   // Reuse the server-side secret already used by the price workflow; never accept a GitHub token from the browser.
   const token = String(env.GITHUB_TOKEN || "").trim();
@@ -667,6 +732,12 @@ export default {
       const priceType = body?.priceType === "pDrCotVal" ? "pDrCotVal" : "pClosing";
       const quoteResult = symbols.length ? await fetchTsetmcBatch(symbols, priceType) : { ok: true, quotes: [] };
       return json({ accepted: true, workflow: WORKFLOW, ...quoteResult }, 202, cors);
+    }
+
+    if (body?.action === "sync-algorithm-unit") {
+      const result = await syncAlgorithmUnit(body, env);
+      if (!result.ok) return json({ error: result.error, status: result.status, detail: result.detail || "" }, result.status >= 400 && result.status < 600 ? result.status : 502, cors);
+      return json({ accepted: true, commit: result.commit }, 200, cors);
     }
 
     if (body?.action === "sync-positions") {
