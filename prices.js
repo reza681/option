@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-05T14:14:49.011Z",
+  "updatedAt": "2026-12-05T14:15:48.852Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,8 +9,8 @@ window.__PRICES__ = {
       "price": 4382400,
       "change": -74200,
       "changePercent": -0.01664946371673473,
-      "endDateTime": "2026-12-05T17:42:25+03:30",
-      "fetchedAt": "2026-12-05T14:13:48.653Z"
+      "endDateTime": "2026-12-05T17:45:08+03:30",
+      "fetchedAt": "2026-12-05T14:15:48.852Z"
     },
     "gold": {
       "id": "27501",
