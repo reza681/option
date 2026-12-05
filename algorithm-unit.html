@@ -64,10 +64,165 @@ $('search').oninput=renderTrades;$('clearAll').onclick=()=>{if(confirm('تمام
 $('importBtn').onclick=async()=>{let f=$('excelFile').files[0];if(!f){alert('ابتدا فایل اکسل را انتخاب کنید.');return}try{let wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],arr=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});let headers=arr[0].map(x=>String(x).trim());let ix={};['تاریخ','نوع','نماد','تعداد','قیمت','مبلغ','مانده','توضیحات'].forEach(h=>ix[h]=headers.findIndex(x=>norm(x)===norm(h)));if(ix['تاریخ']<0||ix['نوع']<0||ix['نماد']<0)throw Error('ستون‌های اصلی تاریخ، نوع و نماد در فایل پیدا نشد.');previewRows=arr.slice(1).filter(r=>r.some(x=>x!=='')).map(r=>{let d=r[ix['تاریخ']];if(typeof d==='number'){let dt=XLSX.SSF.parse_date_code(d);d=new Date(Date.UTC(dt.y,dt.m-1,dt.d,12))}d=parseDate(d);return {date:d,type:String(r[ix['نوع']]||'').trim(),symbol:String(r[ix['نماد']]||'').trim(),qty:n(r[ix['تعداد']]),price:n(r[ix['قیمت']]),amount:n(r[ix['مبلغ']]),balance:n(r[ix['مانده']]),note:String(r[ix['توضیحات']]||'')}});$('preview').innerHTML='<table><thead><tr><th>تاریخ</th><th>نوع</th><th>نماد</th><th>تعداد</th><th>مبلغ</th></tr></thead><tbody>'+previewRows.slice(0,12).map(t=>'<tr><td>'+t.date+'</td><td>'+t.type+'</td><td>'+t.symbol+'</td><td>'+fmt(t.qty)+'</td><td>'+fmt(t.amount)+'</td></tr>').join('')+'</tbody></table>';$('excelStatus').textContent=previewRows.length+' ردیف آماده ورود است.';$('commitImport').disabled=!previewRows.length}catch(e){$('excelStatus').textContent='خطا: '+e.message}};
 $('commitImport').onclick=()=>{trades.push(...previewRows);save();previewRows=[];$('commitImport').disabled=true;$('excelStatus').textContent='معاملات با موفقیت به فهرست اضافه شدند.';$('preview').innerHTML=''};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('trades').classList.toggle('hidden',b.dataset.tab!=='trades');$('report').classList.toggle('hidden',b.dataset.tab!=='report')});
-async function findCode(symbol){let cache=JSON.parse(localStorage.getItem('algorithmTseCodes')||'{}'),k=norm(symbol);let r=await fetch('https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(symbol),{cache:'no-store',headers:{'Accept':'application/json'}});if(!r.ok)throw Error('جست‌وجوی نماد «'+symbol+'» در TSETMC ناموفق بود (HTTP '+r.status+').');let j=await r.json(),items=Array.isArray(j.instrumentSearch)?j.instrumentSearch:[],m=items.find(x=>norm(x.lVal18AFC)===k)||items.find(x=>norm(x.lVal18)===k)||items.find(x=>norm(x.lVal30)===k);if(!m||!m.insCode)throw Error('نماد دقیق «'+symbol+'» در TSETMC پیدا نشد. نتایج: '+items.slice(0,5).map(x=>(x.lVal18AFC||'')+' '+(x.lVal30||'')).join(' | '));cache[k]=String(m.insCode);localStorage.setItem('algorithmTseCodes',JSON.stringify(cache));return String(m.insCode)}
-const historyCache={};
-async function priceAt(symbol,isoDate){let code=await findCode(symbol),target=dateKey(isoDate);if(!historyCache[code]){let r=await fetch('https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/'+code+'/0',{cache:'no-store'});if(!r.ok)throw Error('دریافت سابقه قیمت ناموفق بود: '+symbol+' (HTTP '+r.status+')');let j=await r.json();historyCache[code]=Array.isArray(j.closingPriceDaily)?j.closingPriceDaily:[]}let list=historyCache[code].filter(x=>String(x.dEven)<=target&&n(x.pClosing)>0).sort((a,b)=>Number(b.dEven)-Number(a.dEven));if(!list.length){for(let back=0;back<=20;back++){let d=new Date(isoDate+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-back);let ds=d.toISOString().slice(0,10).replaceAll('-','');try{let rr=await fetch('https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDaily/'+code+'/'+ds,{cache:'no-store'});if(rr.ok){let jj=await rr.json(),v=jj.closingPriceDaily;if(v&&n(v.pClosing)>0){list=[{dEven:ds,pClosing:v.pClosing}];break}}}catch(e){}}}if(!list.length)throw Error('TSETMC برای نماد '+symbol+' تا تاریخ '+displayDate(isoDate)+' قیمت تاریخی برنگرداند.');return {price:n(list[0].pClosing),date:String(list[0].dEven)}}
-function classify(t){let x=norm(t);if(x.includes('خرید')||x.includes('خريد'))return 'buy';if(x.includes('فروش'))return 'sell';return 'other'}
-$('calcReport').onclick=async()=>{let from,to;try{from=parseDate($('fromDate').value);to=parseDate($('toDate').value)}catch(e){alert(e.message);return}if(from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد.');return}if(!trades.length){$('priceStatus').textContent='هیچ معامله‌ای وارد نشده است. ابتدا فایل اکسل را انتخاب، پیش‌نمایش و سپس ثبت کنید.';$('reportRows').innerHTML='<tr><td class="empty" colspan="11">معامله‌ای برای محاسبه ثبت نشده است.</td></tr>';return}let symbols=[...new Set(trades.map(t=>t.symbol).filter(Boolean))],report=[],errors=[];$('priceStatus').textContent='در حال دریافت قیمت تاریخی نمادها از TSETMC...';$('calcReport').disabled=true;$('metrics').classList.add('hidden');try{for(let symbol of symbols){let own=trades.filter(t=>t.symbol===symbol).sort((a,b)=>a.date.localeCompare(b.date)),opening=0,buyQty=0,buyAmt=0,sellQty=0,sellAmt=0;for(let t of own){let kind=classify(t),q=Math.abs(n(t.qty)),amt=Math.abs(n(t.amount)||q*n(t.price));if(t.date<from){if(kind==='buy')opening+=q;else if(kind==='sell')opening-=q}else if(t.date<=to){if(kind==='buy'){buyQty+=q;buyAmt+=amt}else if(kind==='sell'){sellQty+=q;sellAmt+=amt}}}let closing=opening+buyQty-sellQty;if(!opening&&!buyQty&&!sellQty)continue;try{let p0=opening!==0?await priceAt(symbol,from):{price:0,date:null},p1=closing!==0?await priceAt(symbol,to):{price:0,date:null},startValue=opening*p0.price,endValue=closing*p1.price,pnl=endValue-startValue-buyAmt+sellAmt;report.push({symbol,opening,startValue,buyQty,buyAmt,sellQty,sellAmt,closing,endPrice:p1.price,endValue,pnl})}catch(e){errors.push(e.message)}}if(errors.length){$('reportRows').innerHTML='<tr><td class="empty" colspan="11">محاسبه کامل انجام نشد. قیمت این نمادها دریافت نشد: '+errors.join(' | ')+'</td></tr>';$('priceStatus').textContent='برای جلوگیری از نمایش سود و زیان ناقص، گزارش نهایی ساخته نشد. '+errors.join(' | ');return}if(!report.length){let inRange=trades.filter(t=>t.date>=from&&t.date<=to&&['buy','sell'].includes(classify(t))),first=trades.map(t=>t.date).filter(Boolean).sort()[0],last=trades.map(t=>t.date).filter(Boolean).sort().slice(-1)[0];$('reportRows').innerHTML='<tr><td class="empty" colspan="11">در این بازه معامله خرید یا فروشی برای نمادهای ثبت‌شده پیدا نشد.</td></tr>';$('priceStatus').textContent='تعداد معاملات ذخیره‌شده: '+trades.length+' | معاملات خرید/فروش در بازه: '+inRange.length+' | تعداد نمادها: '+symbols.length+' | تاریخ داده‌ها: '+(first?displayDate(first):'—')+' تا '+(last?displayDate(last):'—')+'. تاریخ شروع/پایان را با محدوده تاریخ فایل تطبیق بده.';return}let total=report.reduce((a,x)=>a+x.endValue,0),start=report.reduce((a,x)=>a+x.startValue,0),pnl=report.reduce((a,x)=>a+x.pnl,0);$('reportRows').innerHTML=report.map(x=>'<tr><td>'+x.symbol+'</td><td>'+fmt(x.opening)+'</td><td>'+fmt(x.startValue)+'</td><td>'+fmt(x.buyQty)+'</td><td>'+fmt(x.buyAmt)+'</td><td>'+fmt(x.sellQty)+'</td><td>'+fmt(x.sellAmt)+'</td><td>'+fmt(x.closing)+'</td><td>'+fmt(x.endPrice)+'</td><td>'+fmt(x.endValue)+'</td><td>'+((total?x.endValue/total*100:0).toFixed(2))+'٪</td></tr>').join('');$('metrics').classList.remove('hidden');$('mStart').textContent=fmt(start)+' ریال';$('mEnd').textContent=fmt(total)+' ریال';$('mPnl').textContent=fmt(pnl)+' ریال';$('mPnl').className=pnl>=0?'profit':'loss';let pct=start?100*pnl/start:0;$('priceStatus').textContent='گزارش '+displayDate(from)+' تا '+displayDate(to)+' محاسبه شد. بازده تعدیل‌شده جریان معاملات: '+pct.toFixed(2)+'٪. '+(errors.length?'نمادهای ناموفق: '+errors.join(' | '):'قیمت تاریخی همه نمادها دریافت شد.')+' | قیمت ابتدای دوره از آخرین روز معاملاتی تا آن تاریخ و قیمت پایان دوره از آخرین روز معاملاتی تا تاریخ پایان گرفته شده است.'}catch(e){$('priceStatus').textContent='خطا در محاسبه: '+e.message}finally{$('calcReport').disabled=false}};
+const ALGORITHM_WORKER_URL='https://portfolio-price-refresh.rezaabdolahi10.workers.dev';
+const ALGORITHM_TURNSTILE_SITE_KEY='0x4AAAAAAGZ0_wpfO4TQasqb';
+let algorithmSessionToken=null,algorithmTurnstileLoad=null;
+async function loadAlgorithmTurnstile(){
+ if(window.turnstile)return;
+ if(!algorithmTurnstileLoad)algorithmTurnstileLoad=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.defer=true;
+  script.onload=resolve;script.onerror=()=>reject(Error('بارگذاری Cloudflare Turnstile ناموفق بود.'));
+  document.head.appendChild(script);
+ });
+ await algorithmTurnstileLoad;
+}
+async function algorithmTurnstileToken(){
+ await loadAlgorithmTurnstile();
+ return new Promise((resolve,reject)=>{
+  const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:999999;background:#0007;display:flex;align-items:center;justify-content:center;padding:18px';
+  const panel=document.createElement('div');panel.style.cssText='background:#fff;border-radius:14px;padding:20px;box-shadow:0 12px 40px #0004;text-align:center;direction:rtl;min-width:310px';
+  panel.innerHTML='<div style="font-weight:700;margin-bottom:12px">تأیید امنیتی برای دریافت قیمت تاریخی</div><div id="algoTurnstileMount"></div><button id="algoTurnstileCancel" type="button" style="margin-top:12px;border:0;border-radius:8px;padding:8px 14px;cursor:pointer">انصراف</button>';
+  overlay.appendChild(panel);document.body.appendChild(overlay);
+  let widget,done=false;
+  const finish=(fn,v)=>{if(done)return;done=true;try{if(widget!==undefined)window.turnstile.remove(widget)}catch(e){}overlay.remove();fn(v)};
+  panel.querySelector('#algoTurnstileCancel').onclick=()=>finish(reject,Error('تأیید امنیتی لغو شد.'));
+  try{
+   widget=window.turnstile.render(panel.querySelector('#algoTurnstileMount'),{
+    sitekey:ALGORITHM_TURNSTILE_SITE_KEY,
+    callback:token=>finish(resolve,token),
+    'error-callback':code=>finish(reject,Error('خطای Turnstile: '+String(code||'نامشخص'))),
+    'expired-callback':()=>finish(reject,Error('اعتبار تأیید امنیتی منقضی شد؛ دوباره تلاش کن.')),
+    theme:'auto'
+   });
+  }catch(e){finish(reject,e)}
+ });
+}
+async function fetchHistoricalPrices(items){
+ const results=[];
+ for(let offset=0;offset<items.length;offset+=20){
+  const chunk=items.slice(offset,offset+20),body={action:'algorithm-historical-prices',items:chunk};
+  if(algorithmSessionToken)body.sessionToken=algorithmSessionToken;
+  else body.turnstileToken=await algorithmTurnstileToken();
+  const response=await fetch(ALGORITHM_WORKER_URL,{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+   signal:AbortSignal.timeout(120000),cache:'no-store'
+  });
+  let payload={};try{payload=await response.json()}catch(e){}
+  if(!response.ok||!payload.accepted){
+   if(body.sessionToken&&(response.status===400||response.status===401||response.status===403)){
+    algorithmSessionToken=null;offset-=20;continue;
+   }
+   throw Error(payload.error||('پاسخ Worker معتبر نیست (HTTP '+response.status+').'));
+  }
+  algorithmSessionToken=payload.sessionToken||algorithmSessionToken;
+  results.push(...(payload.quotes||[]));
+ }
+ return results;
+}
+function classify(t){
+ let x=norm(t.type||'').replace(/ي/g,'ی').replace(/ك/g,'ک');
+ if(x.includes('خرید')||x.includes('خريد'))return 'buy';
+ if(x.includes('فروش'))return 'sell';
+ if(x.includes('دریافت')||x.includes('واریز')||x.includes('شارژ'))return 'deposit';
+ if(x.includes('پرداخت')||x.includes('برداشت'))return 'withdraw';
+ return 'other';
+}
+function amountOf(t){return Math.abs(n(t.amount)||Math.abs(n(t.qty))*n(t.price))}
+$('calcReport').onclick=async()=>{
+ let from,to;
+ try{from=parseDate($('fromDate').value);to=parseDate($('toDate').value)}
+ catch(e){alert(e.message);$('priceStatus').textContent=e.message;return}
+ if(from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد.');return}
+ if(!trades.length){
+  $('priceStatus').textContent='هیچ معامله‌ای وارد نشده است. ابتدا فایل اکسل را انتخاب، پیش‌نمایش و سپس ثبت کنید.';
+  $('reportRows').innerHTML='<tr><td class="empty" colspan="11">معامله‌ای برای محاسبه ثبت نشده است.</td></tr>';
+  return;
+ }
+ let ledger=[];
+ try{ledger=trades.map(t=>({...t,_date:parseDate(t.date),_kind:classify(t)}))}
+ catch(e){$('priceStatus').textContent='تاریخ یکی از معاملات ذخیره‌شده نامعتبر است: '+e.message;return}
+ const included=ledger.filter(t=>t._date<=to);
+ const symbols=[...new Set(included.filter(t=>(t._kind==='buy'||t._kind==='sell')&&String(t.symbol||'').trim()).map(t=>String(t.symbol).trim()))];
+ const report=[],errors=[],priceItems=[];
+ const totals={buy:0,sell:0,deposit:0,withdraw:0};
+ $('priceStatus').textContent='معاملات خوانده شد: '+ledger.length+' | نمادها: '+symbols.length+' | در حال آماده‌سازی قیمت تاریخی...';
+ $('calcReport').disabled=true;$('metrics').classList.add('hidden');
+ try{
+  for(const symbol of symbols){
+   const own=included.filter(t=>String(t.symbol||'').trim()===symbol);
+   let opening=0,buyQty=0,buyAmt=0,sellQty=0,sellAmt=0;
+   for(const t of own){
+    const q=Math.abs(n(t.qty)),amt=amountOf(t);
+    if(t._date<from){
+     if(t._kind==='buy')opening+=q;
+     else if(t._kind==='sell')opening-=q;
+    }else{
+     if(t._kind==='buy'){buyQty+=q;buyAmt+=amt;}
+     else if(t._kind==='sell'){sellQty+=q;sellAmt+=amt;}
+    }
+   }
+   const closing=opening+buyQty-sellQty;
+   if(opening===0&&buyQty===0&&sellQty===0)continue;
+   priceItems.push({symbol,fromDate:from,toDate:to,needFrom:opening!==0,needTo:closing!==0});
+   report.push({symbol,opening,buyQty,buyAmt,sellQty,sellAmt,closing,startPrice:0,endPrice:0,startValue:0,endValue:0,pnl:0});
+  }
+  const cashStart=ledger.filter(t=>t._date<from).reduce((bal,t)=>{
+   const a=amountOf(t);
+   if(t._kind==='deposit'||t._kind==='sell')return bal+a;
+   if(t._kind==='withdraw'||t._kind==='buy')return bal-a;
+   return bal;
+  },0);
+  ledger.filter(t=>t._date>=from&&t._date<=to).forEach(t=>{
+   const a=amountOf(t);
+   if(t._kind==='buy')totals.buy+=a;
+   else if(t._kind==='sell')totals.sell+=a;
+   else if(t._kind==='deposit')totals.deposit+=a;
+   else if(t._kind==='withdraw')totals.withdraw+=a;
+  });
+  const priceQuotes=priceItems.length?await fetchHistoricalPrices(priceItems):[];
+  const quoteMap=new Map(priceQuotes.map(q=>[String(q.symbol),q]));
+  for(const row of report){
+   const quote=quoteMap.get(row.symbol);
+   if(!quote||!quote.ok){errors.push(row.symbol+': '+(quote&&quote.error||'پاسخ قیمت از Worker دریافت نشد'));continue}
+   const startPrice=quote.from?Number(quote.from.price)||0:0;
+   const endPrice=quote.to?Number(quote.to.price)||0:0;
+   if(row.opening!==0&&startPrice<=0){errors.push(row.symbol+': قیمت ابتدای دوره دریافت نشد');continue}
+   if(row.closing!==0&&endPrice<=0){errors.push(row.symbol+': قیمت پایان دوره دریافت نشد');continue}
+   row.startPrice=startPrice;row.endPrice=endPrice;
+   row.startValue=row.opening*startPrice;row.endValue=row.closing*endPrice;
+   row.pnl=row.endValue-row.startValue-row.buyAmt+row.sellAmt;
+  }
+  if(errors.length){
+   $('reportRows').innerHTML='<tr><td class="empty" colspan="11">قیمت تاریخی این نمادها دریافت نشد: '+errors.join(' | ')+'</td></tr>';
+   $('priceStatus').textContent='گزارش کامل نشد تا سود و زیان ناقص نمایش داده نشود. '+errors.join(' | ');
+   return;
+  }
+  const netExternal=totals.deposit-totals.withdraw;
+  const cashEnd=cashStart+netExternal-totals.buy+totals.sell;
+  if(cashStart!==0||cashEnd!==0||netExternal!==0||totals.buy!==0||totals.sell!==0){
+   report.push({symbol:'نقد و جریان وجه',opening:0,startValue:cashStart,buyQty:0,buyAmt:-totals.buy,sellQty:0,sellAmt:totals.sell,closing:0,endPrice:1,endValue:cashEnd,pnl:0});
+  }
+  const totalStart=report.reduce((a,x)=>a+x.startValue,0);
+  const totalEnd=report.reduce((a,x)=>a+x.endValue,0);
+  const totalPnl=report.reduce((a,x)=>a+x.pnl,0);
+  if(!report.length){
+   const dates=ledger.map(t=>t._date).sort();
+   $('reportRows').innerHTML='<tr><td class="empty" colspan="11">تا تاریخ پایان انتخاب‌شده معامله یا مانده‌ای در اطلاعات بارگذاری‌شده وجود ندارد.</td></tr>';
+   $('priceStatus').textContent='تعداد معاملات: '+ledger.length+' | تاریخ داده‌ها: '+(dates[0]?displayDate(dates[0]):'—')+' تا '+(dates[dates.length-1]?displayDate(dates[dates.length-1]):'—');
+   return;
+  }
+  $('reportRows').innerHTML=report.map(x=>'<tr><td>'+x.symbol+'</td><td>'+fmt(x.opening)+'</td><td>'+fmt(x.startValue)+'</td><td>'+fmt(x.buyQty)+'</td><td>'+fmt(x.buyAmt)+'</td><td>'+fmt(x.sellQty)+'</td><td>'+fmt(x.sellAmt)+'</td><td>'+fmt(x.closing)+'</td><td>'+fmt(x.endPrice)+'</td><td>'+fmt(x.endValue)+'</td><td>'+((totalEnd?x.endValue/totalEnd*100:0).toFixed(2))+'٪</td></tr>').join('');
+  $('metrics').classList.remove('hidden');
+  $('mStart').textContent=fmt(totalStart)+' ریال';
+  $('mEnd').textContent=fmt(totalEnd)+' ریال';
+  $('mPnl').textContent=fmt(totalPnl)+' ریال';
+  $('mPnl').className=totalPnl>=0?'profit':'loss';
+  const returnPct=totalStart?totalPnl/totalStart*100:0;
+  $('priceStatus').textContent='گزارش '+displayDate(from)+' تا '+displayDate(to)+' محاسبه شد. بازده تعدیل‌شده: '+returnPct.toFixed(2)+'٪. واریز خالص طی دوره: '+fmt(netExternal)+' ریال.';
+ }catch(e){
+  $('priceStatus').textContent='خطا در محاسبه: '+e.message;
+ }finally{$('calcReport').disabled=false}
+};
 renderTrades();$('fDate').value='';
 </script></body></html>
