@@ -527,10 +527,26 @@ async function syncAlgorithmUnit(body, env) {
   for (let attempt = 0; attempt < 2; attempt++) {
     let sha = null;
     const head = await fetch(api + "?ref=main&_ts=" + Date.now(), { headers, cache: "no-store" });
+    let currentExists = false;
     if (head.ok) {
       const current = await head.json().catch(() => ({}));
       sha = current.sha || null;
-    } else if (head.status !== 404 && head.status !== 409) {
+      currentExists = !!sha;
+      let currentUpdatedAt = "";
+      try {
+        const existing = JSON.parse(decodeBase64Utf8(current.content || ""));
+        if (existing && existing.app === "algorithm-unit") currentUpdatedAt = String(existing.updatedAt || "");
+      } catch {}
+      const expectedUpdatedAt = body.expectedCloudUpdatedAt ? String(body.expectedCloudUpdatedAt) : "";
+      if (currentUpdatedAt !== expectedUpdatedAt) {
+        return { ok: false, status: 409, error: "A newer cloud version exists. Download it before uploading your changes." };
+      }
+    } else if (head.status === 404) {
+      const expectedUpdatedAt = body.expectedCloudUpdatedAt ? String(body.expectedCloudUpdatedAt) : "";
+      if (expectedUpdatedAt) {
+        return { ok: false, status: 409, error: "The cloud file changed or was removed. Refresh before uploading." };
+      }
+    } else {
       const detail = await head.text().catch(() => "");
       return {
         ok: false,
