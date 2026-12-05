@@ -275,7 +275,7 @@ async function algCloudPush(force){
   const response=await fetch(ALG_CLOUD.worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sync-algorithm-unit',payload,turnstileToken:turnstileToken||undefined,sessionToken:ALG_CLOUD_STATE.sessionToken||undefined})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.accepted){
-   if(response.status===401)ALG_CLOUD_STATE.sessionToken='';
+   if(response.status===401||response.status===429)ALG_CLOUD_STATE.sessionToken='';
    throw Error(result.error||('Cloudflare Worker HTTP '+response.status)+(result.detail?' · '+result.detail:''));
   }
   if(result.sessionToken)ALG_CLOUD_STATE.sessionToken=result.sessionToken;
@@ -297,7 +297,7 @@ async function algCloudPull(manual){
   if(!remote){ALG_CLOUD_STATE.ready=true;algCloudMessage(trades.length?'فایل ابری هنوز ساخته نشده است؛ برای انتشار معاملات فعلی «ارسال به ابر» را بزنید.':'هنوز اطلاعاتی در ابر ثبت نشده است.','warn');return}
   const remoteAt=Date.parse(remote.updatedAt)||0,cfg=algCloudCfg(),lastSync=Number(cfg.lastSync)||0,dirty=algCloudDirtyAt();
   if(manual){
-   if(trades.length&&!confirm('اطلاعات این دستگاه با '+fmt(trades.length)+' معامله با اطلاعات ابری جایگزین می‌شود. ادامه می‌دهید؟'))return;
+   if(localStorage.getItem(KEY)!==null&&!confirm('اطلاعات محلی این دستگاه با نسخه ابری جایگزین می‌شود. ادامه می‌دهید؟'))return;
    algCloudApply(remote);return;
   }
   if(dirty>lastSync){
