@@ -55,7 +55,7 @@ const ALG_CLOUD={owner:'reza681',repo:'option1',branch:'main',path:'algorithm-un
 const ALG_CLOUD_API='https://api.github.com/repos/'+ALG_CLOUD.owner+'/'+ALG_CLOUD.repo+'/contents/'+ALG_CLOUD.path;
 const ALG_CLOUD_RAW='https://raw.githubusercontent.com/'+ALG_CLOUD.owner+'/'+ALG_CLOUD.repo+'/'+ALG_CLOUD.branch+'/'+ALG_CLOUD.path;
 const ALG_CLOUD_CFG='algorithmUnitCloudCfg',ALG_CLOUD_DIRTY='algorithmUnitCloudDirtyAt';
-const ALG_CLOUD_STATE={busy:false,applying:false,ready:false,sessionToken:'',pushTimer:null,pollTimer:null,lastRemoteAt:0};
+const ALG_CLOUD_STATE={busy:false,applying:false,ready:false,remoteKnown:false,sessionToken:'',pushTimer:null,pollTimer:null,lastRemoteAt:0};
 const n=v=>Number(v)||0,fmt=v=>Math.round(v||0).toLocaleString('fa-IR'),fmt2=v=>Number(v||0).toLocaleString('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2}),norm=s=>String(s||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]/g,'').trim();
 function asciiDigits(v){
  return String(v??'')
@@ -261,7 +261,10 @@ async function algCloudPush(force){
  ALG_CLOUD_STATE.busy=true;algCloudRenderStatus();
  try{
   const remote=await algCloudRead();
-  const cfg=algCloudCfg(),remoteAt=Date.parse(remote&&remote.updatedAt||'')||0,lastSync=Number(cfg.lastSync)||0;
+  ALG_CLOUD_STATE.remoteKnown=true;
+  const remoteAt=Date.parse(remote&&remote.updatedAt||'')||0;
+  ALG_CLOUD_STATE.lastRemoteAt=remoteAt;
+  const cfg=algCloudCfg(),lastSync=Number(cfg.lastSync)||0;
   if(remoteAt>lastSync&&!force){
    algCloudSetCfg({conflictAt:Date.now(),conflictRemote:remoteAt});
    algCloudMessage('نسخه تازه‌تری در ابر وجود دارد؛ برای جلوگیری از حذف تغییرات دیگران، ابتدا «دریافت از ابر» را بررسی کنید.','warn');
@@ -272,10 +275,11 @@ async function algCloudPush(force){
   let turnstileToken='';
   if(!ALG_CLOUD_STATE.sessionToken)turnstileToken=await algCloudTurnstileToken();
   const payload={app:'algorithm-unit',cloud:1,updatedAt:new Date().toISOString(),updatedBy:(()=>{try{return JSON.parse(localStorage.getItem('cloudSyncCfg')||'{}').userName||'کاربر'}catch(e){return'کاربر'}})(),count:trades.length,data:{trades}};
-  const response=await fetch(ALG_CLOUD.worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sync-algorithm-unit',payload,turnstileToken:turnstileToken||undefined,sessionToken:ALG_CLOUD_STATE.sessionToken||undefined})});
+  const response=await fetch(ALG_CLOUD.worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sync-algorithm-unit',payload,expectedCloudUpdatedAt:remote&&remote.updatedAt?remote.updatedAt:'',turnstileToken:turnstileToken||undefined,sessionToken:ALG_CLOUD_STATE.sessionToken||undefined})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.accepted){
    if(response.status===401||response.status===429)ALG_CLOUD_STATE.sessionToken='';
+   if(response.status===409)throw Error('نسخه ابری هم‌زمان تغییر کرده است؛ ابتدا «دریافت از ابر» را انجام دهید و سپس تصمیم بگیرید.');
    throw Error(result.error||('Cloudflare Worker HTTP '+response.status)+(result.detail?' · '+result.detail:''));
   }
   if(result.sessionToken)ALG_CLOUD_STATE.sessionToken=result.sessionToken;
@@ -294,7 +298,9 @@ async function algCloudPull(manual){
  try{
   algCloudMessage('در حال دریافت اطلاعات مشترک...','info');
   const remote=await algCloudRead();
-  if(!remote){ALG_CLOUD_STATE.ready=true;algCloudMessage(trades.length?'فایل ابری هنوز ساخته نشده است؛ برای انتشار معاملات فعلی «ارسال به ابر» را بزنید.':'هنوز اطلاعاتی در ابر ثبت نشده است.','warn');return}
+  ALG_CLOUD_STATE.remoteKnown=true;
+  ALG_CLOUD_STATE.lastRemoteAt=Date.parse(remote&&remote.updatedAt||'')||0;
+  if(!remote){ALG_CLOUD_STATE.ready=true;algCloudMessage(trades.length?'فایل ابری هنوز وجود ندارد؛ معاملات فعلی برای انتشار اولیه آماده می‌شوند.':'هنوز اطلاعاتی در ابر ثبت نشده است.','warn');return}
   const remoteAt=Date.parse(remote.updatedAt)||0,cfg=algCloudCfg(),lastSync=Number(cfg.lastSync)||0,dirty=algCloudDirtyAt();
   if(manual){
    if(localStorage.getItem(KEY)!==null&&!confirm('اطلاعات محلی این دستگاه با نسخه ابری جایگزین می‌شود. ادامه می‌دهید؟'))return;
@@ -322,6 +328,9 @@ async function algCloudPull(manual){
  }finally{
   ALG_CLOUD_STATE.ready=true;
   ALG_CLOUD_STATE.busy=false;algCloudRenderStatus();
+  const cfg=algCloudCfg();
+  if(!manual&&ALG_CLOUD_STATE.remoteKnown&&ALG_CLOUD_STATE.lastRemoteAt===0&&trades.length>0&&algCloudDirtyAt()>(Number(cfg.lastSync)||0))
+   setTimeout(()=>algCloudPush(false),350);
  }
 }
 function algCloudInit(){
