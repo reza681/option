@@ -259,7 +259,7 @@ $('calcReport').onclick=async()=>{
  const symbols=[...new Set(included.filter(t=>(t._kind==='buy'||t._kind==='sell')&&String(t.symbol||'').trim()).map(t=>String(t.symbol).trim()))];
  const report=[],errors=[],priceItems=[];
  const totals={buy:0,sell:0,deposit:0,withdraw:0};
- $('priceStatus').textContent='معاملات خوانده شد: '+ledger.length+' | نمادها: '+symbols.length+' | در حال آماده‌سازی قیمت تاریخی...';
+ $('priceStatus').textContent='معاملات خوانده شد: '+fmt(ledger.length)+' | نمادها: '+fmt(symbols.length)+' | در حال آماده‌سازی قیمت تاریخی...';
  $('calcReport').disabled=true;$('metrics').classList.add('hidden');
  try{
   for(const symbol of symbols){
@@ -323,7 +323,7 @@ $('calcReport').onclick=async()=>{
   if(!report.length){
    const dates=ledger.map(t=>t._date).sort();
    $('reportRows').innerHTML='<tr><td class="empty" colspan="13">تا تاریخ پایان انتخاب‌شده معامله یا مانده‌ای در اطلاعات بارگذاری‌شده وجود ندارد.</td></tr>';
-   $('priceStatus').textContent='تعداد معاملات: '+ledger.length+' | تاریخ داده‌ها: '+(dates[0]?displayDate(dates[0]):'—')+' تا '+(dates[dates.length-1]?displayDate(dates[dates.length-1]):'—');
+   $('priceStatus').textContent='تعداد معاملات: '+fmt(ledger.length)+' | تاریخ داده‌ها: '+(dates[0]?displayDate(dates[0]):'—')+' تا '+(dates[dates.length-1]?displayDate(dates[dates.length-1]):'—');
    return;
   }
   lastReportRows=report.map(x=>({...x}));lastReportFrom=from;lastReportTo=to;lastReportTotals={totalStart,totalEnd,totalPnl};$('exportExcel').disabled=false;$('exportPdf').disabled=false;
