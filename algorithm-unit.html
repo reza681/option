@@ -312,7 +312,8 @@ async function algCloudPull(manual){
     algCloudMessage('نسخه محلی تغییر کرده و نسخه جدیدتری هم در ابر وجود دارد. برای انتخاب نسخه، ارسال یا دریافت را دستی انجام دهید.','warn');
    }else{
     ALG_CLOUD_STATE.ready=true;
-    algCloudMessage('تغییرات محلی هنوز ارسال نشده‌اند.','warn');
+    algCloudMessage('تغییرات محلی ارسال‌نشده شناسایی شد؛ ارسال خودکار به ابر انجام می‌شود.','warn');
+    setTimeout(()=>algCloudPush(false),350);
    }
    return;
   }
