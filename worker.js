@@ -708,6 +708,26 @@ export default {
       }, 200, cors);
     }
 
+    if (body?.action === "sync-algorithm-unit") {
+      let security = null, bySession = false;
+      if (body?.sessionToken) {
+        security = await verifySessionToken(env, body.sessionToken);
+        bySession = !!security.ok;
+      }
+      if ((!security || !security.ok) && body?.sessionToken && !body?.turnstileToken) {
+        const st = (security && security.status) || 401;
+        return json({ error: (security && security.error) || "Session expired. Please verify again." }, st, cors);
+      }
+      if (!security || !security.ok) {
+        security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
+        if (!security.ok) return json({ error: security.error }, security.status, cors);
+      }
+      const result = await syncAlgorithmUnit(body, env);
+      if (!result.ok) return json({ error: result.error, status: result.status, detail: result.detail || "" }, result.status >= 400 && result.status < 600 ? result.status : 502, cors);
+      const sessionToken = bySession ? String(body.sessionToken) : await issueSessionToken(env);
+      return json({ accepted: true, commit: result.commit, sessionToken }, 200, cors);
+    }
+
     const security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
     if (!security.ok) return json({ error: security.error }, security.status, cors);
 
@@ -732,26 +752,6 @@ export default {
       const priceType = body?.priceType === "pDrCotVal" ? "pDrCotVal" : "pClosing";
       const quoteResult = symbols.length ? await fetchTsetmcBatch(symbols, priceType) : { ok: true, quotes: [] };
       return json({ accepted: true, workflow: WORKFLOW, ...quoteResult }, 202, cors);
-    }
-
-    if (body?.action === "sync-algorithm-unit") {
-      let security = null, bySession = false;
-      if (body?.sessionToken) {
-        security = await verifySessionToken(env, body.sessionToken);
-        bySession = !!security.ok;
-      }
-      if ((!security || !security.ok) && body?.sessionToken && !body?.turnstileToken) {
-        const st = (security && security.status) || 401;
-        return json({ error: (security && security.error) || "Session expired. Please verify again." }, st, cors);
-      }
-      if (!security || !security.ok) {
-        security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
-        if (!security.ok) return json({ error: security.error }, security.status, cors);
-      }
-      const result = await syncAlgorithmUnit(body, env);
-      if (!result.ok) return json({ error: result.error, status: result.status, detail: result.detail || "" }, result.status >= 400 && result.status < 600 ? result.status : 502, cors);
-      const sessionToken = bySession ? String(body.sessionToken) : await issueSessionToken(env);
-      return json({ accepted: true, commit: result.commit, sessionToken }, 200, cors);
     }
 
     if (body?.action === "sync-positions") {
