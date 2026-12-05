@@ -325,6 +325,7 @@ async function algCloudPull(manual){
  }
 }
 function algCloudInit(){
+ if(localStorage.getItem(KEY)&&!localStorage.getItem(ALG_CLOUD_DIRTY))algCloudSetDirty(Date.now());
  $('algCloudPush').onclick=()=>algCloudPush(true);
  $('algCloudPull').onclick=()=>algCloudPull(true);
  algCloudRenderStatus();
