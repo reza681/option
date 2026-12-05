@@ -161,22 +161,45 @@ async function findCode(symbol){
 async function historyFor(code){
  const key=String(code);
  if(tseHistoryCache.has(key))return tseHistoryCache.get(key);
- const data=await tsetmcJson(TSETMC_API+'/ClosingPrice/GetClosingPriceDailyList/'+encodeURIComponent(key)+'/0',30000);
- const rows=Array.isArray(data.closingPriceDaily)?data.closingPriceDaily:[];
- const history=rows.map(x=>({date:String(x.dEven||'').replace(/\D/g,'').slice(0,8),price:Number(x.pClosing)}))
-  .filter(x=>x.date.length===8&&x.price>0)
-  .sort((a,b)=>a.date.localeCompare(b.date));
- if(!history.length)throw Error('تاریخچه قیمت نماد در TSETMC خالی است.');
- tseHistoryCache.set(key,history);
- return history;
+ try{
+  const data=await tsetmcJson(TSETMC_API+'/ClosingPrice/GetClosingPriceDailyList/'+encodeURIComponent(key)+'/0',30000);
+  const rows=Array.isArray(data.closingPriceDaily)?data.closingPriceDaily:[];
+  const history=rows.map(x=>({date:String(x.dEven||'').replace(/\D/g,'').slice(0,8),price:Number(x.pClosing)}))
+   .filter(x=>x.date.length===8&&x.price>0)
+   .sort((a,b)=>a.date.localeCompare(b.date));
+  tseHistoryCache.set(key,history);
+  return history;
+ }catch(e){
+  // فهرست تاریخچه در بعضی نمادها خالی/غیرقابل‌دسترسی است؛
+  // priceAt در این حالت endpoint روزانه را امتحان می‌کند.
+  tseHistoryCache.set(key,[]);
+  return [];
+ }
 }
 async function priceAt(symbol,isoDate){
  const code=await findCode(symbol),target=dateKey(isoDate),history=await historyFor(code);
  const exact=history.find(x=>x.date===target);
  const previous=history.filter(x=>x.date<target).at(-1);
  const selected=exact||previous;
- if(!selected)throw Error('برای نماد «'+symbol+'» در تاریخ '+displayDate(isoDate)+' یا روزهای قبل قیمت پایانی پیدا نشد.');
- return{price:selected.price,date:selected.date,star:selected.date!==target,source:selected.date===target?'tsetmc-historical':'tsetmc-previous-day'};
+ if(selected)return{price:selected.price,date:selected.date,star:selected.date!==target,source:selected.date===target?'tsetmc-historical':'tsetmc-previous-day'};
+ // fallback مستقیم: قیمت روز انتخابی و سپس آخرین روز قبل، حداکثر ۳۵ روز تقویمی
+ const base=new Date(isoDate+'T12:00:00Z');
+ let lastError='قیمت پایانی ثبت نشده بود';
+ for(let back=0;back<=35;back++){
+  const day=new Date(base);day.setUTCDate(day.getUTCDate()-back);
+  const ymd=day.toISOString().slice(0,10).replace(/-/g,'');
+  try{
+   const data=await tsetmcJson(TSETMC_API+'/ClosingPrice/GetClosingPriceDaily/'+encodeURIComponent(code)+'/'+ymd,18000);
+   const raw=data.closingPriceDaily,record=Array.isArray(raw)?raw[0]:raw;
+   const price=Number(record&&record.pClosing);
+   if(price>0)return{price,date:ymd,star:ymd!==target,source:ymd===target?'tsetmc-daily':'tsetmc-previous-day'};
+   lastError='برای '+displayDate(ymd.slice(0,4)+'-'+ymd.slice(4,6)+'-'+ymd.slice(6,8))+' قیمت پایانی نبود';
+  }catch(e){
+   lastError=String(e&&e.message||e);
+   if(/HTTP (401|403|429)|Failed to fetch|NetworkError|دسترسی شما|مسدود/i.test(lastError))break;
+  }
+ }
+ throw Error('قیمت نماد «'+symbol+'» تا تاریخ '+displayDate(isoDate)+' دریافت نشد. '+lastError);
 }
 async function fetchHistoricalPrices(items){
  const results=[];
