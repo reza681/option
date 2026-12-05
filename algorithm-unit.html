@@ -27,7 +27,7 @@
 </section>
 </main>
 <script>
-const $=id=>document.getElementById(id),KEY='algorithmUnitTrades_v1';let trades=JSON.parse(localStorage.getItem(KEY)||'[]'),editing=null,previewRows=[];
+const $=id=>document.getElementById(id),KEY='algorithmUnitTrades_v1';let trades=JSON.parse(localStorage.getItem(KEY)||'[]'),editing=null,previewRows=[],lastReportRows=[],lastReportFrom='',lastReportTo='',lastReportTotals=null;
 const n=v=>Number(v)||0,fmt=v=>Math.round(v||0).toLocaleString('en-US'),norm=s=>String(s||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]/g,'').trim();
 function asciiDigits(v){
  return String(v??'')
@@ -323,7 +323,7 @@ $('calcReport').onclick=async()=>{
  }finally{$('calcReport').disabled=false}
 };
 function exportReportExcel(){if(!lastReportRows.length)return;const data=[['گزارش عملکرد پرتفوی'],['از تاریخ',displayDate(lastReportFrom),'تا تاریخ',displayDate(lastReportTo)],[],['نام شرکت','تعداد ابتدای دوره','مبلغ ابتدای دوره','تعداد خرید','مبلغ خرید','تعداد فروش','مبلغ فروش','تعداد پایان دوره','قیمت بازار','ارزش روز','درصد از کل','درصد سود/زیان','مبلغ سود/زیان (ریال)'],...lastReportRows.map(x=>[x.symbol,x.opening,x.startValue,x.buyQty,x.buyAmt,x.sellQty,x.sellAmt,x.closing,x.endPrice,x.endValue,lastReportTotals.totalEnd?x.endValue/lastReportTotals.totalEnd*100:0,x.pnlPct==null?'':x.pnlPct,x.pnl]),[],['جمع کل','','', '', '', '', '', '', '',lastReportTotals.totalEnd,'', '',lastReportTotals.totalPnl]];const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:24},...Array(12).fill({wch:18})];ws['!views']=[{rightToLeft:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'گزارش عملکرد');XLSX.writeFile(wb,'گزارش-عملکرد-پرتفوی.xlsx');}
-async function exportReportPdf(){if(!lastReportRows.length)return;const node=$('reportExport');const opt={margin:[8,8,8,8],filename:'گزارش-عملکرد-پرتفوی.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a3',orientation:'landscape'},pagebreak:{mode:['avoid-all','css','legacy']}};await html2pdf().set(opt).from(node).save();}
+async function exportReportPdf(){if(!lastReportRows.length)return;if(document.fonts&&document.fonts.ready)await document.fonts.ready;const node=$('reportExport');const opt={margin:[8,8,8,8],filename:'گزارش-عملکرد-پرتفوی.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a3',orientation:'landscape'},pagebreak:{mode:['avoid-all','css','legacy']}};await html2pdf().set(opt).from(node).save();}
 $('exportExcel').onclick=exportReportExcel;$('exportPdf').onclick=()=>exportReportPdf().catch(e=>alert('ساخت PDF ناموفق بود: '+e.message));
 renderTrades();$('fDate').value='';
 </script></body></html>
