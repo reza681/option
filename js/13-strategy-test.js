@@ -147,13 +147,18 @@ function stChartHover(e) {
       if (distance < bestDistance) { bestDistance = distance; row = data.points[i]; }
     }
     const pct = data.totalCost > 0 ? row.pnl / data.totalCost * 100 : null;
+    const annPct = pct !== null && data.minDays > 0
+      ? annualizePct(pct, data.minDays, getAnnualMode()) : null;
     const color = row.pnl >= 0 ? '#4ade80' : '#f87171';
     const sign = row.pnl >= 0 ? '+' : '';
     let html = '<div style="font-weight:800;margin-bottom:6px;padding-bottom:5px;border-bottom:1px dashed rgba(255,255,255,.18);font-size:12.5px">';
     html += 'قیمت دارایی پایه: <span style="color:#93c5fd">' + fmt0(row.P) + '</span></div>';
     html += '<div style="display:flex;justify-content:space-between;gap:14px;font-size:12.5px"><span style="opacity:.85">سود / زیان:</span><b style="color:' + color + '">' + sign + fmt0(row.pnl) + '</b></div>';
     html += '<div style="display:flex;justify-content:space-between;gap:14px;font-size:12.5px"><span style="opacity:.85">درصد سود / زیان:</span>' + fmtPctHtml(pct) + '</div>';
-    if (pct !== null) html += '<div style="font-size:10.5px;opacity:.65;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(255,255,255,.12)">مبنا: مجموع بهای موقعیت‌ها (' + fmt0(data.totalCost) + ')</div>';
+    if (annPct !== null) {
+      html += '<div style="display:flex;justify-content:space-between;gap:14px;font-size:12.5px;margin-top:4px"><span style="opacity:.85">YTM سالانه:</span>' + fmtPctHtml(annPct) + '</div>';
+    }
+    if (pct !== null) html += '<div style="font-size:10.5px;opacity:.65;margin-top:6px;padding-top:5px;border-top:1px dashed rgba(255,255,255,.12)">مبنا: مجموع بهای موقعیت‌ها (' + fmt0(data.totalCost) + ')' + (data.minDays > 0 ? ' · ' + data.minDays + ' روز تا سررسید' : '') + '</div>';
     showChartTip(e.clientX, e.clientY, html);
   } catch (err) {
     console.error('[strategy test chart hover]', err);
@@ -249,7 +254,12 @@ function drawStChart() {
   // داده‌های نمودار برای نمایش سود و زیان نقطهٔ زیر نشانگر
   const totalCost = state.stPositions.reduce((sum, p) =>
     sum + (Number(p.avgPremium) || 0) * (Number(p.qty) || 0), 0);
-  canvas.__stChartData = { points, minP, maxP, totalCost, padL, padT, chartW, chartH };
+  const positionDays = state.stPositions
+    .map(p => state.options.find(o => o.sym === p.sym))
+    .filter(o => o && Number(o.days) > 0)
+    .map(o => Number(o.days));
+  const minDays = positionDays.length ? Math.min(...positionDays) : 0;
+  canvas.__stChartData = { points, minP, maxP, totalCost, minDays, padL, padT, chartW, chartH };
   canvas.onmousemove = stChartHover;
   canvas.onmouseleave = function() { hideChartTip(); };
   canvas.style.cursor = 'crosshair';
