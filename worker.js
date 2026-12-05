@@ -132,11 +132,42 @@ async function fetchTsetmcBatch(names, priceType) {
 }
 
 
+const HISTORICAL_LIST_CACHE = new Map();
 async function fetchTsetmcHistoricalPrice(api, insCode, isoDate) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || "")))
     throw new Error("تاریخ ارسالی نامعتبر است: " + isoDate);
-  const base = new Date(isoDate + "T12:00:00Z");
+  const target = isoDate.replace(/-/g, "");
   let lastError = "قیمت در روز انتخابی موجود نبود";
+
+  // مسیر اول: تاریخچه کامل نماد؛ اگر TSETMC آن را برگرداند، سریع‌ترین راه است.
+  try {
+    let listPromise = HISTORICAL_LIST_CACHE.get(String(insCode));
+    if (!listPromise) {
+      listPromise = (async () => {
+        const response = await fetch(api + "ClosingPrice/GetClosingPriceDailyList/" + encodeURIComponent(insCode) + "/0", {
+          headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
+          cf: { cacheTtl: 0 },
+          signal: AbortSignal.timeout(18000),
+        });
+        if (!response.ok) throw new Error("TSETMC list HTTP " + response.status);
+        const payload = await response.json();
+        return Array.isArray(payload && payload.closingPriceDaily) ? payload.closingPriceDaily : [];
+      })();
+      HISTORICAL_LIST_CACHE.set(String(insCode), listPromise);
+    }
+    const rows = await listPromise;
+    const valid = rows
+      .filter(row => String(row && row.dEven || "") <= target && Number(row && row.pClosing) > 0)
+      .sort((x, y) => Number(y.dEven) - Number(x.dEven));
+    if (valid.length) return { price: Number(valid[0].pClosing), date: String(valid[0].dEven) };
+    lastError = rows.length ? "در تاریخچه نماد، قیمت قبل از تاریخ انتخابی پیدا نشد" : "فهرست تاریخچه نماد خالی بود";
+  } catch (error) {
+    HISTORICAL_LIST_CACHE.delete(String(insCode));
+    lastError = String(error && error.message || error);
+  }
+
+  // مسیر دوم: تاریخ مشخص؛ در تعطیلی یا نبود معامله تا ۳۵ روز قبل جست‌وجو می‌شود.
+  const base = new Date(isoDate + "T12:00:00Z");
   for (let back = 0; back <= 35; back++) {
     const day = new Date(base);
     day.setUTCDate(day.getUTCDate() - back);
@@ -166,7 +197,6 @@ async function fetchTsetmcHistoricalPrice(api, insCode, isoDate) {
   }
   throw new Error(lastError);
 }
-
 async function fetchTsetmcHistoricalBatch(items) {
   if (!Array.isArray(items) || items.length > 25)
     return { quotes: [], error: "فهرست نمادها نامعتبر است (حداکثر ۲۵ نماد)." };
