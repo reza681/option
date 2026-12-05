@@ -22,7 +22,7 @@
 <section id="report" class="hidden">
 <div class="panel"><h2>محاسبه عملکرد بین دو تاریخ</h2><div class="dategrid"><div class="field"><label>تاریخ ابتدای دوره</label><input id="fromDate" type="text" inputmode="numeric" placeholder="1405/09/01"></div><div class="field"><label>تاریخ پایان دوره</label><input id="toDate" type="text" inputmode="numeric" placeholder="1405/09/30"></div><button class="btn" id="calcReport">محاسبه گزارش</button></div><p class="hint">قیمت مبنا، قیمت پایانی (pClosing) ثبت‌شده در TSETMC است. اگر نماد در روز انتخابی معامله نداشته باشد، آخرین قیمت معاملاتی قبل از آن تاریخ استفاده می‌شود. برای نمادهای خارج از TSETMC امکان ثبت قیمت دستی در مرحله بعد اضافه خواهد شد.</p><div id="priceStatus" class="status"></div></div>
 <div id="metrics" class="cards hidden"><div class="metric"><small>ارزش ابتدای دوره</small><strong id="mStart">—</strong></div><div class="metric"><small>ارزش پایان دوره</small><strong id="mEnd">—</strong></div><div class="metric"><small>سود / زیان تعدیل‌شده با جریان معاملات</small><strong id="mPnl">—</strong></div></div>
-<div class="panel"><h2>صورت وضعیت پرتفوی</h2><div class="tablewrap"><table><thead><tr><th rowspan="2">نام شرکت</th><th colspan="2">ابتدای دوره</th><th colspan="2">خرید طی دوره</th><th colspan="2">فروش طی دوره</th><th colspan="3">پایان دوره</th><th rowspan="2">درصد</th></tr><tr><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>قیمت بازار</th><th>ارزش روز</th></tr></thead><tbody id="reportRows"><tr><td class="empty" colspan="11">تاریخ‌ها را انتخاب و گزارش را محاسبه کنید.</td></tr></tbody></table></div></div>
+<div class="panel"><h2>صورت وضعیت پرتفوی</h2><div class="tablewrap"><table><thead><tr><th rowspan="2">نام شرکت</th><th colspan="2">ابتدای دوره</th><th colspan="2">خرید طی دوره</th><th colspan="2">فروش طی دوره</th><th colspan="3">پایان دوره</th><th rowspan="2">درصد از کل</th><th rowspan="2">درصد سود/زیان</th></tr><tr><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>مبلغ</th><th>تعداد</th><th>قیمت بازار</th><th>ارزش روز</th></tr></thead><tbody id="reportRows"><tr><td class="empty" colspan="12">تاریخ‌ها را انتخاب و گزارش را محاسبه کنید.</td></tr></tbody></table></div></div>
 </section>
 </main>
 <script>
@@ -231,7 +231,7 @@ $('calcReport').onclick=async()=>{
  if(from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد.');return}
  if(!trades.length){
   $('priceStatus').textContent='هیچ معامله‌ای وارد نشده است. ابتدا فایل اکسل را انتخاب، پیش‌نمایش و سپس ثبت کنید.';
-  $('reportRows').innerHTML='<tr><td class="empty" colspan="11">معامله‌ای برای محاسبه ثبت نشده است.</td></tr>';
+  $('reportRows').innerHTML='<tr><td class="empty" colspan="12">معامله‌ای برای محاسبه ثبت نشده است.</td></tr>';
   return;
  }
  let ledger=[];
@@ -278,7 +278,7 @@ $('calcReport').onclick=async()=>{
   const priceQuotes=priceItems.length?await fetchHistoricalPrices(priceItems):[];
   const quoteMap=new Map(priceQuotes.map(q=>[String(q.symbol),q]));
   for(const row of report){
-   if(row.opening===0&&row.closing===0){row.pnl=-row.buyAmt+row.sellAmt;continue;}
+   if(row.opening===0&&row.closing===0){row.pnl=-row.buyAmt+row.sellAmt;const capital=row.buyAmt;row.pnlPct=capital>0?row.pnl/capital*100:null;continue;}
    const quote=quoteMap.get(row.symbol);
    if(!quote||!quote.ok){errors.push(row.symbol+': '+(quote&&quote.error||'قیمت تاریخی از TSETMC دریافت نشد'));continue}
    const startPrice=quote.from?Number(quote.from.price)||0:0;
@@ -287,28 +287,28 @@ $('calcReport').onclick=async()=>{
    if(row.closing!==0&&endPrice<=0){errors.push(row.symbol+': قیمت پایان دوره دریافت نشد');continue}
    row.startPrice=startPrice;row.endPrice=endPrice;
    row.startValue=row.opening*startPrice;row.endValue=row.closing*endPrice;
-   row.pnl=row.endValue-row.startValue-row.buyAmt+row.sellAmt;
+   row.pnl=row.endValue-row.startValue-row.buyAmt+row.sellAmt;const capital=Math.abs(row.startValue)+row.buyAmt;row.pnlPct=capital>0?row.pnl/capital*100:null;
   }
   if(errors.length){
-   $('reportRows').innerHTML='<tr><td class="empty" colspan="11">قیمت تاریخی این نمادها دریافت نشد: '+errors.join(' | ')+'</td></tr>';
+   $('reportRows').innerHTML='<tr><td class="empty" colspan="12">قیمت تاریخی این نمادها دریافت نشد: '+errors.join(' | ')+'</td></tr>';
    $('priceStatus').textContent='گزارش کامل نشد تا سود و زیان ناقص نمایش داده نشود. '+errors.join(' | ');
    return;
   }
   const netExternal=totals.deposit-totals.withdraw;
   const cashEnd=cashStart+netExternal-totals.buy+totals.sell;
   if(cashStart!==0||cashEnd!==0||netExternal!==0||totals.buy!==0||totals.sell!==0){
-   report.push({symbol:'نقد و جریان وجه',opening:0,startValue:cashStart,buyQty:0,buyAmt:-totals.buy,sellQty:0,sellAmt:totals.sell,closing:0,endPrice:1,endValue:cashEnd,pnl:0});
+   report.push({symbol:'نقد و جریان وجه',opening:0,startValue:cashStart,buyQty:0,buyAmt:-totals.buy,sellQty:0,sellAmt:totals.sell,closing:0,endPrice:1,endValue:cashEnd,pnl:0,pnlPct:null});
   }
   const totalStart=report.reduce((a,x)=>a+x.startValue,0);
   const totalEnd=report.reduce((a,x)=>a+x.endValue,0);
   const totalPnl=report.reduce((a,x)=>a+x.pnl,0);
   if(!report.length){
    const dates=ledger.map(t=>t._date).sort();
-   $('reportRows').innerHTML='<tr><td class="empty" colspan="11">تا تاریخ پایان انتخاب‌شده معامله یا مانده‌ای در اطلاعات بارگذاری‌شده وجود ندارد.</td></tr>';
+   $('reportRows').innerHTML='<tr><td class="empty" colspan="12">تا تاریخ پایان انتخاب‌شده معامله یا مانده‌ای در اطلاعات بارگذاری‌شده وجود ندارد.</td></tr>';
    $('priceStatus').textContent='تعداد معاملات: '+ledger.length+' | تاریخ داده‌ها: '+(dates[0]?displayDate(dates[0]):'—')+' تا '+(dates[dates.length-1]?displayDate(dates[dates.length-1]):'—');
    return;
   }
-  $('reportRows').innerHTML=report.map(x=>'<tr><td>'+x.symbol+'</td><td>'+fmt(x.opening)+'</td><td>'+fmt(x.startValue)+'</td><td>'+fmt(x.buyQty)+'</td><td>'+fmt(x.buyAmt)+'</td><td>'+fmt(x.sellQty)+'</td><td>'+fmt(x.sellAmt)+'</td><td>'+fmt(x.closing)+'</td><td>'+fmt(x.endPrice)+'</td><td>'+fmt(x.endValue)+'</td><td>'+((totalEnd?x.endValue/totalEnd*100:0).toFixed(2))+'٪</td></tr>').join('');
+  $('reportRows').innerHTML=report.map(x=>'<tr><td>'+x.symbol+'</td><td>'+fmt(x.opening)+'</td><td>'+fmt(x.startValue)+'</td><td>'+fmt(x.buyQty)+'</td><td>'+fmt(x.buyAmt)+'</td><td>'+fmt(x.sellQty)+'</td><td>'+fmt(x.sellAmt)+'</td><td>'+fmt(x.closing)+'</td><td>'+fmt(x.endPrice)+'</td><td>'+fmt(x.endValue)+'</td><td>'+((totalEnd?x.endValue/totalEnd*100:0).toFixed(2))+'٪</td><td>'+(x.pnlPct==null?'—':(x.pnlPct>0?'+':'')+x.pnlPct.toFixed(2)+'٪')+'</td></tr>').join('');
   $('metrics').classList.remove('hidden');
   $('mStart').textContent=fmt(totalStart)+' ریال';
   $('mEnd').textContent=fmt(totalEnd)+' ریال';
