@@ -102,6 +102,8 @@ def fetch_result(symbol, threshold_toman, window_minutes, request_id):
         try:
             path = "Trade/GetTradeHistory/" + candidate["insCode"] + "/" + candidate["marketDate"] + "/false"
             trade_payload = request_json(path, "tradeHistory", timeout=40)
+            if not isinstance(trade_payload.get("tradeHistory"), list) or not trade_payload.get("tradeHistory"):
+                raise RuntimeError("این کد نماد در تاریخ انتخابی ریزمعامله‌ای ندارد؛ بررسی کد فعال بعدی")
             selected = candidate
             break
         except Exception as error:
