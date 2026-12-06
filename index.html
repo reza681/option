@@ -28,7 +28,7 @@ body{padding-top:76px}
 .news-ticker-item:hover{color:#d97706}
 .news-ticker-item:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#f28c28}
 .news-ticker-status{padding:0 18px;color:#777;font-size:12px;white-space:nowrap}
-@keyframes tgjuTickerScroll{from{transform:translateX(0)}to{transform:translateX(50%)}}
+@keyframes tgjuTickerScroll{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 @media(max-width:600px){body{padding-top:64px}.news-ticker{height:42px;font-size:11px}.news-ticker-label{min-width:78px;padding:0 9px}.news-ticker-status{display:none}.news-ticker-item{padding:0 16px}}
 @media(prefers-reduced-motion:reduce){.news-ticker-track{animation:none}}
 
@@ -91,10 +91,11 @@ body{padding-top:76px}
         a.textContent = String(item.title).slice(0, 300);
         fragment.appendChild(a);
       });
-      // Duplicate the complete news set for a seamless rightward loop.
+      // Duplicate the items, not the track element, for a seamless rightward loop.
       track.appendChild(fragment);
-      const secondSet = track.cloneNode(true);
-      track.appendChild(secondSet);
+      Array.from(track.children).forEach(node => {
+        track.appendChild(node.cloneNode(true));
+      });
       const totalChars = items.reduce((n, item) => n + String(item.title).length, 0);
       track.style.animationDuration = Math.max(50, Math.min(180, totalChars / 2.2)) + "s";
     } catch(error) {
