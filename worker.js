@@ -670,20 +670,29 @@ export default {
     if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "tgju-news") {
       try {
         const upstream = await fetch("https://api.tgju.org/v1/news/list?count=20", {
-          headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 (compatible; PortfolioNewsTicker/1.0)" },
+          headers: {
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8",
+            "Origin": "https://www.tgju.org",
+            "Referer": "https://www.tgju.org/",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
+          },
           cf: { cacheTtl: 60, cacheEverything: true },
           signal: AbortSignal.timeout(12000),
         });
         if (!upstream.ok) return json({ error: "TGJU news source returned HTTP " + upstream.status }, 502, cors);
         const payload = await upstream.json();
-        const responseData = payload && payload.response;
-        let items = responseData && responseData.items;
-        if (items && !Array.isArray(items)) items = items.data || items.news || [];
-        if (!Array.isArray(items)) items = (responseData && (responseData.news || responseData.list)) || [];
+        const root = payload && (payload.response || payload.result || payload.data || payload);
+        let items = root && (root.items || root.news || root.list || root.data);
+        if (!items && payload) items = payload.items || payload.news;
+        for (let depth = 0; depth < 3 && !Array.isArray(items) && items && typeof items === "object"; depth++) {
+          items = items.items || items.news || items.list || items.data || items.results || [];
+        }
+        if (!Array.isArray(items)) items = [];
         const news = items.filter(item => item && typeof item === "object")
           .map(item => {
-            const title = String(item.title || item.name || "").trim().slice(0, 300);
-            const rawUrl = String(item.url || item.link || "").trim();
+            const title = String(item.title || item.fa_title || item.headline || item.news_title || item.subject || item.name || "").trim().replace(/\\s+/g, " ").slice(0, 300);
+            const rawUrl = String(item.url || item.link || item.permalink || item.href || "").trim();
             let url = "";
             try {
               if (rawUrl) {
@@ -702,7 +711,7 @@ export default {
         return json({ error: String(error && error.message || error).slice(0, 180) }, 502, cors);
       }
     }
-\n    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
+    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
