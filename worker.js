@@ -904,19 +904,29 @@ export default {
     if (!allowedOrigin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
-    if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "smart-money-trades") {
+    if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "smart-money-result") {
+      const url = new URL(request.url);
+      const requestId = String(url.searchParams.get("id") || "");
+      if (!/^[a-f0-9-]{36}$/.test(requestId))
+        return json({ ok: false, error: "شناسه درخواست نامعتبر است." }, 400, cors);
       try {
-        const url = new URL(request.url);
-        const symbol = url.searchParams.get("symbol") || "";
-        const thresholdToman = Number(url.searchParams.get("thresholdToman") || 200000000);
-        const windowMinutes = Number(url.searchParams.get("windowMinutes") || 0);
-        if (![0, 5, 15, 30, 60].includes(windowMinutes))
-          return json({ ok: false, error: "بازه زمانی انتخابی معتبر نیست." }, 400, cors);
-        const result = await fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes, env);
+        const resultUrl = "https://raw.githubusercontent.com/reza681/option/main/smart-money-results/" + requestId + ".json?ts=" + Date.now();
+        const upstream = await fetch(resultUrl, {
+          headers: { "Accept": "application/json", "User-Agent": "smart-money-result-proxy" },
+          cf: { cacheTtl: 0 },
+          signal: AbortSignal.timeout(9000),
+        });
+        if (upstream.status === 404)
+          return json({ ok: false, pending: true, requestId }, 202, cors);
+        if (!upstream.ok)
+          return json({ ok: false, error: "خواندن نتیجه از مخزن ناموفق بود: HTTP " + upstream.status }, 502, cors);
+        const result = await upstream.json();
+        if (!result || result.requestId !== requestId)
+          return json({ ok: false, error: "شناسه نتیجه با درخواست مطابقت ندارد." }, 502, cors);
         return json(result, 200, cors);
       } catch (error) {
-        console.error("Smart-money trade fetch failed:", error);
-        return json({ ok: false, error: String(error && error.message || error).slice(0, 260) }, 502, cors);
+        console.error("Smart-money result read failed:", error);
+        return json({ ok: false, error: "خطا در خواندن نتیجه: " + String(error && error.message || error).slice(0, 220) }, 502, cors);
       }
     }
 
@@ -970,6 +980,52 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
+
+    if (body?.action === "smart-money-trades") {
+      const security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
+      if (!security.ok) return json({ error: security.error }, security.status, cors);
+      const symbol = String(body?.symbol || "").trim().slice(0, 60);
+      const thresholdToman = Number(body?.thresholdToman || 200000000);
+      const windowMinutes = Number(body?.windowMinutes || 0);
+      if (!symbol) return json({ error: "نام نماد را وارد کنید." }, 400, cors);
+      if (!Number.isSafeInteger(thresholdToman) || thresholdToman < 1000000 || thresholdToman > 1000000000000)
+        return json({ error: "آستانه ارزش معامله نامعتبر است." }, 400, cors);
+      if (![0, 5, 15, 30, 60].includes(windowMinutes))
+        return json({ error: "بازه زمانی انتخابی معتبر نیست." }, 400, cors);
+      const token = String(env.GITHUB_TOKEN || "").trim();
+      if (token.length < 20 || token.length > 500)
+        return json({ error: "GITHUB_TOKEN در تنظیمات Worker موجود یا معتبر نیست." }, 500, cors);
+      const requestId = crypto.randomUUID();
+      const dispatchUrl = "https://api.github.com/repos/reza681/option/actions/workflows/smart-money.yml/dispatches";
+      const upstream = await fetch(dispatchUrl, {
+        method: "POST",
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": "Bearer " + token,
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json",
+          "User-Agent": "portfolio-smart-money-worker",
+        },
+        body: JSON.stringify({
+          ref: "main",
+          inputs: {
+            symbol,
+            threshold_toman: String(Math.round(thresholdToman)),
+            window_minutes: String(windowMinutes),
+            request_id: requestId,
+          },
+        }),
+      });
+      if (upstream.status !== 204) {
+        const detail = await upstream.text().catch(() => "");
+        console.error("GitHub smart-money workflow dispatch failed:", upstream.status, detail.slice(0, 500));
+        return json({
+          error: "شروع پردازش در GitHub Actions ناموفق بود.",
+          detail: "HTTP " + upstream.status + " " + detail.slice(0, 220),
+        }, 502, cors);
+      }
+      return json({ accepted: true, requestId, status: "queued" }, 202, cors);
+    }
 
     if (body?.action === "algorithm-historical-prices") {
       let security = null, bySession = false;
