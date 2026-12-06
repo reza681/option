@@ -3,6 +3,8 @@ name: Deploy static content to Pages
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'smart-money-results/**'
   schedule:
     - cron: '*/15 * * * *'   # ← اضافه شد: هر ۱۵ دقیقه خودکار Deploy
   workflow_dispatch:
