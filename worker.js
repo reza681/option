@@ -125,7 +125,7 @@ async function fetchSmartMoneyTsetmcJson(path, responseKey, timeoutMs = 10000) {
   }
 }
 
-async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
+async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes, env) {
   const cleanSymbol = String(symbol || "").trim().slice(0, 60);
   if (!cleanSymbol) throw new Error("نام نماد خالی است.");
   const threshold = Number(thresholdToman);
@@ -133,12 +133,18 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
     throw new Error("آستانه ارزش معامله نامعتبر است.");
 
   const wanted = normTsetmc(cleanSymbol);
+  const kvKey = "tsetmc:inscode:v1:" + wanted;
   let insCode = CODE_CACHE.get(wanted) || null;
+  if (!insCode && env && env.TGJU_NEWS_KV) {
+    try { insCode = await env.TGJU_NEWS_KV.get(kvKey); }
+    catch (error) { console.warn("Could not read TSETMC instrument-code cache:", error); }
+  }
   if (!insCode) {
     const apiPath = "Instrument/GetInstrumentSearch/" + encodeURIComponent(cleanSymbol);
     let searchPayload;
     try {
-      searchPayload = await fetchSmartMoneyTsetmcJson(apiPath, "instrumentSearch", 10000);
+      // TSETMC search from datacenter IPs can take 15–25 seconds.
+      searchPayload = await fetchSmartMoneyTsetmcJson(apiPath, "instrumentSearch", 25000);
     } catch (error) {
       throw new Error("مرحله جست‌وجوی نماد ناموفق بود: " + String(error.message || error));
     }
@@ -147,13 +153,22 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
     if (!match || !match.insCode) throw new Error("نماد دقیق «" + cleanSymbol + "» در TSETMC پیدا نشد.");
     insCode = String(match.insCode);
     rememberCode(cleanSymbol, insCode);
+    if (env && env.TGJU_NEWS_KV) {
+      try {
+        await env.TGJU_NEWS_KV.put(kvKey, insCode, { expirationTtl: 30 * 24 * 60 * 60 });
+      } catch (error) {
+        console.warn("Could not persist TSETMC instrument-code cache:", error);
+      }
+    }
+  } else {
+    rememberCode(cleanSymbol, insCode);
   }
 
   let quotePayload;
   try {
     quotePayload = await fetchSmartMoneyTsetmcJson(
       "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(insCode),
-      "closingPriceInfo", 9000
+      "closingPriceInfo", 15000
     );
   } catch (error) {
     throw new Error("نماد پیدا شد، اما دریافت تاریخ آخرین جلسه از TSETMC ناموفق بود: " + String(error.message || error));
@@ -167,7 +182,7 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
   try {
     tradePayload = await fetchSmartMoneyTsetmcJson(
       "Trade/GetTradeHistory/" + encodeURIComponent(insCode) + "/" + marketDate + "/false",
-      "tradeHistory", 14000
+      "tradeHistory", 20000
     );
   } catch (error) {
     throw new Error("تاریخ بازار " + marketDate + " دریافت شد، اما ریزمعاملات از هر دو میزبان TSETMC دریافت نشد: " + String(error.message || error));
@@ -897,7 +912,7 @@ export default {
         const windowMinutes = Number(url.searchParams.get("windowMinutes") || 0);
         if (![0, 5, 15, 30, 60].includes(windowMinutes))
           return json({ ok: false, error: "بازه زمانی انتخابی معتبر نیست." }, 400, cors);
-        const result = await fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes);
+        const result = await fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes, env);
         return json(result, 200, cors);
       } catch (error) {
         console.error("Smart-money trade fetch failed:", error);
