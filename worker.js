@@ -651,6 +651,100 @@ async function syncPositions(body, env) {
   return { ok: false, status: 409, error: "Cloud update conflicted twice. Please try again." };
 }
 
+const TGJU_NEWS_KV_KEY = "latest:v1";
+const TGJU_NEWS_API = "https://api.tgju.org/v1/news/list?count=50";
+
+function findTgjuNewsRows(payload) {
+  const queue = [payload];
+  const seen = new Set();
+  const preferred = ["response", "items", "data", "news", "list", "results", "result"];
+  while (queue.length) {
+    const node = queue.shift();
+    if (!node || typeof node !== "object" || seen.has(node)) continue;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      const rows = node.filter(item => item && typeof item === "object" && !Array.isArray(item) &&
+        ["title", "name", "fa_title", "headline", "news_title", "subject", "title_fa"]
+          .some(key => typeof item[key] === "string" && item[key].trim()));
+      if (rows.length) return rows;
+      for (const item of node) if (item && typeof item === "object") queue.push(item);
+      continue;
+    }
+    const keys = [...preferred.filter(key => Object.prototype.hasOwnProperty.call(node, key)),
+      ...Object.keys(node).filter(key => !preferred.includes(key))];
+    for (let i = keys.length - 1; i >= 0; i--) {
+      const value = node[keys[i]];
+      if (value && typeof value === "object") queue.unshift(value);
+    }
+  }
+  return [];
+}
+
+function normalizeTgjuNews(payload) {
+  const rows = findTgjuNewsRows(payload);
+  const seen = new Set();
+  const news = [];
+  for (const item of rows) {
+    const title = String(item.title || item.name || item.fa_title || item.headline ||
+      item.news_title || item.subject || item.title_fa || "").trim().replace(/\s+/g, " ").slice(0, 300);
+    if (!title) continue;
+    const rawUrl = String(item.url || item.link || item.permalink || item.href || "").trim();
+    let url = "";
+    try {
+      if (rawUrl) {
+        const parsed = new URL(rawUrl, "https://www.tgju.org");
+        if (parsed.protocol === "https:" &&
+          (parsed.hostname === "tgju.org" || parsed.hostname.endsWith(".tgju.org"))) url = parsed.href;
+      }
+    } catch {}
+    const id = String(item.id || item.news_id || item.mid || "");
+    const key = id || url || title;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const publishedAt = item.publish_at || item.published_at || item.date || item.created_at || item.publishedAt || null;
+    news.push({ id, title, url, publishedAt });
+  }
+  news.sort((a, b) => {
+    const ta = Date.parse(a.publishedAt || "");
+    const tb = Date.parse(b.publishedAt || "");
+    if (Number.isFinite(ta) && Number.isFinite(tb)) return tb - ta;
+    if (Number.isFinite(ta)) return -1;
+    if (Number.isFinite(tb)) return 1;
+    return 0;
+  });
+  return news.slice(0, 50);
+}
+
+async function refreshAndStoreTgjuNews(env) {
+  if (!env.TGJU_NEWS_KV) throw new Error("TGJU_NEWS_KV binding is not configured");
+  const upstream = await fetch(TGJU_NEWS_API, {
+    headers: {
+      "Accept": "application/json, text/plain, */*",
+      "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8",
+      "Origin": "https://www.tgju.org",
+      "Referer": "https://www.tgju.org/",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
+    },
+    cf: { cacheTtl: 0 },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!upstream.ok) throw new Error("TGJU news HTTP " + upstream.status);
+  const payload = await upstream.json();
+  const news = normalizeTgjuNews(payload);
+  if (!news.length) throw new Error("TGJU returned no parsable news headlines; keeping the previous cache");
+  const snapshot = {
+    news,
+    source: "TGJU",
+    fetchedAt: new Date().toISOString(),
+    count: news.length,
+  };
+  await env.TGJU_NEWS_KV.put(TGJU_NEWS_KV_KEY, JSON.stringify(snapshot), {
+    expirationTtl: 7 * 24 * 60 * 60,
+  });
+  console.log("TGJU news cache refreshed", JSON.stringify({ count: news.length, fetchedAt: snapshot.fetchedAt }));
+  return snapshot;
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
@@ -658,6 +752,16 @@ export default {
         console.error("Scheduled Rahavard price update failed:", error);
       })
     );
+    // The existing one-minute price cron also refreshes headlines on each
+    // ten-minute UTC boundary, so no additional Cron Trigger is required.
+    const scheduledAt = Number(controller && controller.scheduledTime) || Date.now();
+    if (new Date(scheduledAt).getUTCMinutes() % 10 === 0) {
+      ctx.waitUntil(
+        refreshAndStoreTgjuNews(env).catch(error => {
+          console.error("Scheduled TGJU news refresh failed; keeping the last cached headlines:", error);
+        })
+      );
+    }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -666,49 +770,27 @@ export default {
     if (!allowedOrigin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
-    // Public, read-only TGJU news feed. Origin is still restricted by ALLOWED_ORIGIN.
+    // Serve only the latest scheduled snapshot. Browser requests never call TGJU directly.
     if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "tgju-news") {
       try {
-        const upstream = await fetch("https://api.tgju.org/v1/news/list?count=20", {
-          headers: {
-            "Accept": "application/json, text/plain, */*",
-            "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8",
-            "Origin": "https://www.tgju.org",
-            "Referer": "https://www.tgju.org/",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
-          },
-          cf: { cacheTtl: 60, cacheEverything: true },
-          signal: AbortSignal.timeout(12000),
-        });
-        if (!upstream.ok) return json({ error: "TGJU news source returned HTTP " + upstream.status }, 502, cors);
-        const payload = await upstream.json();
-        const root = payload && (payload.response || payload.result || payload.data || payload);
-        let items = root && (root.items || root.news || root.list || root.data);
-        if (!items && payload) items = payload.items || payload.news;
-        for (let depth = 0; depth < 3 && !Array.isArray(items) && items && typeof items === "object"; depth++) {
-          items = items.items || items.news || items.list || items.data || items.results || [];
+        if (!env.TGJU_NEWS_KV) {
+          return json({ news: [], status: "not-configured", message: "مخزن اخبار هنوز راه‌اندازی نشده است." }, 200, cors);
         }
-        if (!Array.isArray(items)) items = [];
-        const news = items.filter(item => item && typeof item === "object")
-          .map(item => {
-            const title = String(item.title || item.fa_title || item.headline || item.news_title || item.subject || item.name || "").trim().replace(/\s+/g, " ").slice(0, 300);
-            const rawUrl = String(item.url || item.link || item.permalink || item.href || "").trim();
-            let url = "";
-            try {
-              if (rawUrl) {
-                const parsed = new URL(rawUrl, "https://www.tgju.org");
-                if (parsed.protocol === "https:" && (parsed.hostname === "tgju.org" || parsed.hostname.endsWith(".tgju.org"))) url = parsed.href;
-              }
-            } catch {}
-            return { title, url };
-          })
-          .filter(item => item.title);
-        return new Response(JSON.stringify({ news, source: "TGJU", fetchedAt: new Date().toISOString() }), {
+        const snapshot = await env.TGJU_NEWS_KV.get(TGJU_NEWS_KV_KEY, "json");
+        if (!snapshot || !Array.isArray(snapshot.news)) {
+          return json({ news: [], status: "warming", message: "اخبار در حال آماده‌سازی است." }, 200, cors);
+        }
+        return new Response(JSON.stringify(snapshot), {
           status: 200,
-          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=45", ...cors },
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=60",
+            ...cors,
+          },
         });
       } catch (error) {
-        return json({ error: String(error && error.message || error).slice(0, 180) }, 502, cors);
+        console.error("Could not read TGJU news cache:", error);
+        return json({ news: [], status: "cache-error", message: "فعلاً امکان نمایش خبرها وجود ندارد." }, 200, cors);
       }
     }
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
