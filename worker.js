@@ -93,6 +93,81 @@ async function findInsCode(api, symbol) {
   return match.insCode;
 }
 
+async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
+  const cleanSymbol = String(symbol || "").trim().slice(0, 60);
+  if (!cleanSymbol) throw new Error("نام نماد خالی است.");
+  const threshold = Number(thresholdToman);
+  if (!Number.isFinite(threshold) || threshold < 1000000 || threshold > 1000000000000)
+    throw new Error("آستانه ارزش معامله نامعتبر است.");
+
+  const api = "https://cdn.tsetmc.com/api/";
+  const insCode = CODE_CACHE.get(normTsetmc(cleanSymbol)) || await findInsCode(api, cleanSymbol);
+  rememberCode(cleanSymbol, insCode);
+
+  const headers = {
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8",
+    "Origin": "https://www.tsetmc.com",
+    "Referer": "https://www.tsetmc.com/",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+  };
+  const quoteResponse = await fetch(api + "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(insCode), {
+    headers, cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(15000),
+  });
+  if (!quoteResponse.ok) throw new Error("TSETMC quote HTTP " + quoteResponse.status);
+  const quotePayload = await quoteResponse.json();
+  const quote = quotePayload.closingPriceInfo || {};
+  const marketDate = String(quote.dEven || "");
+  if (!/^\\d{8}$/.test(marketDate)) throw new Error("تاریخ آخرین جلسه معاملاتی از TSETMC دریافت نشد.");
+
+  const tradeResponse = await fetch(api + "Trade/GetTradeHistory/" + encodeURIComponent(insCode) + "/" + marketDate + "/false", {
+    headers, cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(25000),
+  });
+  if (!tradeResponse.ok) throw new Error("TSETMC trade history HTTP " + tradeResponse.status);
+  const tradePayload = await tradeResponse.json();
+  const rawTrades = Array.isArray(tradePayload.tradeHistory) ? tradePayload.tradeHistory : [];
+  if (!rawTrades.length) throw new Error("TSETMC برای این نماد در تاریخ " + marketDate + " ریزمعامله‌ای برنگرداند.");
+
+  const valid = rawTrades.filter(row =>
+    row && row.canceled !== true && Number(row.pTran) > 0 && Number(row.qTitTran) > 0 &&
+    String(row.dEven || marketDate) === marketDate
+  ).map(row => {
+    const priceIRR = Number(row.pTran);
+    const volume = Number(row.qTitTran);
+    const valueToman = priceIRR * volume / 10;
+    const rawTime = String(row.hEven == null ? "" : row.hEven).padStart(6, "0");
+    const time = /^\\d{6}$/.test(rawTime) ? rawTime.slice(0,2) + ":" + rawTime.slice(2,4) + ":" + rawTime.slice(4,6) : "—";
+    return { time, hEven: Number(row.hEven) || 0, priceIRR, volume, valueToman };
+  });
+  const nowParts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const part = key => nowParts.find(x => x.type === key)?.value || "00";
+  const nowMinute = Number(part("hour")) * 60 + Number(part("minute"));
+  const periodStart = windowMinutes > 0 ? nowMinute - windowMinutes : null;
+  const toMinute = row => Math.floor(row.hEven / 10000) * 60 + Math.floor((row.hEven % 10000) / 100);
+  const inWindow = row => periodStart === null || (toMinute(row) >= periodStart && toMinute(row) <= nowMinute + 1);
+  const largeTrades = valid.filter(row => row.valueToman >= threshold).sort((a,b) => b.hEven - a.hEven);
+  const windowTrades = largeTrades.filter(inWindow);
+  const sumValue = rows => rows.reduce((sum,row) => sum + row.valueToman, 0);
+  const compact = rows => rows.map(row => ({
+    time: row.time, priceIRR: row.priceIRR, volume: row.volume,
+    valueToman: Math.round(row.valueToman),
+  }));
+  return {
+    ok: true, symbol: cleanSymbol, insCode, marketDate,
+    fetchedAt: new Date().toISOString(), totalTrades: valid.length,
+    session: { count: largeTrades.length, valueToman: Math.round(sumValue(largeTrades)) },
+    window: { count: windowTrades.length, valueToman: Math.round(sumValue(windowTrades)) },
+    largeTrades: compact(windowTrades),
+    dataLimitations: {
+      uniqueInvestors: false,
+      direction: false,
+      reason: "Public TSETMC trade history does not expose a stable buyer/seller investor identifier or aggressor side."
+    }
+  };
+}
+
 async function fetchTsetmcBatch(names, priceType) {
   if (!Array.isArray(names) || names.length > 100)
     return { ok: false, error: "Invalid symbol list." };
@@ -770,6 +845,22 @@ export default {
     const cors = corsHeaders(origin, allowedOrigin);
     if (!allowedOrigin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+
+    if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "smart-money-trades") {
+      try {
+        const url = new URL(request.url);
+        const symbol = url.searchParams.get("symbol") || "";
+        const thresholdToman = Number(url.searchParams.get("thresholdToman") || 200000000);
+        const windowMinutes = Number(url.searchParams.get("windowMinutes") || 0);
+        if (![0, 5, 15, 30, 60].includes(windowMinutes))
+          return json({ ok: false, error: "بازه زمانی انتخابی معتبر نیست." }, 400, cors);
+        const result = await fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes);
+        return json(result, 200, cors);
+      } catch (error) {
+        console.error("Smart-money trade fetch failed:", error);
+        return json({ ok: false, error: String(error && error.message || error).slice(0, 260) }, 502, cors);
+      }
+    }
 
     // Serve the stored snapshot. If it is missing/stale, one request seeds the cache.
     if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "tgju-news") {
