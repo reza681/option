@@ -139,14 +139,12 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
     const time = /^\\d{6}$/.test(rawTime) ? rawTime.slice(0,2) + ":" + rawTime.slice(2,4) + ":" + rawTime.slice(4,6) : "—";
     return { time, hEven: Number(row.hEven) || 0, priceIRR, volume, valueToman };
   });
-  const nowParts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-  }).formatToParts(new Date());
-  const part = key => nowParts.find(x => x.type === key)?.value || "00";
-  const nowMinute = Number(part("hour")) * 60 + Number(part("minute"));
-  const periodStart = windowMinutes > 0 ? nowMinute - windowMinutes : null;
   const toMinute = row => Math.floor(row.hEven / 10000) * 60 + Math.floor((row.hEven % 10000) / 100);
-  const inWindow = row => periodStart === null || (toMinute(row) >= periodStart && toMinute(row) <= nowMinute + 1);
+  // Anchor rolling windows to the latest actual trade, not the wall clock:
+  // this keeps the report useful after market close and during quiet periods.
+  const latestTradeMinute = valid.reduce((latest, row) => Math.max(latest, toMinute(row)), 0);
+  const periodStart = windowMinutes > 0 ? latestTradeMinute - windowMinutes : null;
+  const inWindow = row => periodStart === null || toMinute(row) >= periodStart;
   const largeTrades = valid.filter(row => row.valueToman >= threshold).sort((a,b) => b.hEven - a.hEven);
   const windowTrades = largeTrades.filter(inWindow);
   const sumValue = rows => rows.reduce((sum,row) => sum + row.valueToman, 0);
