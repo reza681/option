@@ -50,6 +50,29 @@ jobs:
           PY
           node --check /tmp/smart-money-dashboard.js
 
+      - name: Probe TSETMC connectivity from GitHub runner
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.error
+          headers = {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
+              "Accept": "application/json",
+              "Referer": "https://www.tsetmc.com/",
+              "Origin": "https://www.tsetmc.com",
+          }
+          path = "Instrument/GetInstrumentSearch/%D8%AE%D9%88%D8%AF%D8%B1%D9%88"
+          for host in ("https://cdn.tsetmc.com/api/", "https://cdn10.tsetmc.com/api/"):
+              try:
+                  request = urllib.request.Request(host + path, headers=headers)
+                  with urllib.request.urlopen(request, timeout=12) as response:
+                      payload = json.loads(response.read().decode("utf-8-sig"))
+                      rows = payload.get("instrumentSearch") or []
+                      print(host, "HTTP", response.status, "instrumentSearch rows:", len(rows))
+              except Exception as error:
+                  print(host, "FAILED:", str(error))
+          PY
+
       - name: Check workflow and Worker contract
         run: |
           python - <<'PY'
