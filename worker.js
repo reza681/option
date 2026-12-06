@@ -175,7 +175,7 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes, env)
   }
   const quote = quotePayload.closingPriceInfo || {};
   const marketDate = String(quote.dEven || "");
-  if (!/^\\d{8}$/.test(marketDate))
+  if (!/^\d{8}$/.test(marketDate))
     throw new Error("TSETMC تاریخ آخرین جلسه معاملاتی را برنگرداند.");
 
   let tradePayload;
@@ -196,7 +196,7 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes, env)
     const volume = Number(row.qTitTran);
     const valueToman = priceIRR * volume / 10;
     const rawTime = String(row.hEven == null ? "" : row.hEven).padStart(6, "0");
-    const time = /^\\d{6}$/.test(rawTime)
+    const time = /^\d{6}$/.test(rawTime)
       ? rawTime.slice(0, 2) + ":" + rawTime.slice(2, 4) + ":" + rawTime.slice(4, 6)
       : "—";
     return { time, hEven: Number(row.hEven) || 0, priceIRR, volume, valueToman };
