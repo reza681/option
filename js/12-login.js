@@ -35,47 +35,12 @@
     const b=document.createElement('button');
     b.id='homeGateBtn';b.type='button';b.title='انتخاب برنامه';
     b.textContent='🏠';
-    b.onclick=()=>{location.href='index.html';};
+    b.onclick=showChooser;
     document.body.appendChild(b);
   }
   function showChooser(){
-    ensureChooserStyle();
-    if(document.getElementById('appChooser'))return;
-    const ov=document.createElement('div');
-    ov.id='appChooser';
-    ov.innerHTML=
-      '<div class="ch-title">'+
-        '<div class="ch-ico">👋</div>'+
-        '<h2>خوش آمدید!</h2>'+
-        '<p class="ch-sub">برای ادامه، برنامه مورد نظر خود را انتخاب کنید</p>'+
-      '</div>'+
-      '<div class="ch-row">'+
-        '<div class="ch-card" data-app="option" role="button" tabindex="0">'+
-          '<div class="ci" style="background:linear-gradient(135deg,var(--grad-from,#2563eb),var(--grad-to,#1d4ed8));">📈</div>'+
-          '<h3>آپشن</h3>'+
-          '<p>همان برنامهٔ تحلیل استراتژی اختیار معامله</p>'+
-        '</div>'+
-        '<div class="ch-card" data-app="portfolio" role="button" tabindex="0">'+
-          '<div class="ci" style="background:linear-gradient(135deg,#059669,#10b981);">🥧</div>'+
-          '<h3>پای چارت پورتفوی</h3>'+
-          '<p>نمودار پورتفوی و قیمت لحظه‌ای دارایی‌ها</p>'+
-        '</div>'+
-      '</div>';
-    document.body.appendChild(ov);
-    document.body.style.overflow='hidden';
-    ov.querySelectorAll('.ch-card').forEach(el=>{
-      const open=()=>{
-        if(el.dataset.app==='portfolio'){location.href='portfolio-pie.html';return;}
-        ov.style.opacity='0';
-        setTimeout(()=>{
-          ov.remove();document.body.style.overflow='';addHomeBtn();
-          // پاک کردن ?chooser=1 از آدرس تا رفرش بعدی، مستقیم همان برنامه باز شود
-          try{history.replaceState(null,'',location.pathname);}catch(e){}
-        },250);
-      };
-      el.onclick=open;
-      el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
-    });
+    // صفحهٔ خانهٔ اصلی شامل آپشن، پرتفوی و واحد الگوریتم است.
+    location.href='index.html';
   }
 
   if (sessionStorage.getItem(AUTH_KEY)==='1'){
@@ -93,7 +58,7 @@
     if (u===VALID_USER&&p===VALID_PASS){
       sessionStorage.setItem(AUTH_KEY,'1');
       gate.style.transition='opacity .25s';gate.style.opacity='0';
-      setTimeout(()=>{gate.remove();document.body.style.overflow='';addHomeBtn();},250);
+      setTimeout(()=>{gate.remove();document.body.style.overflow='';showChooser();},250);
     } else {showError('نام کاربری یا رمز عبور اشتباه است.');inpP.value='';inpP.focus();}
   }
   btn.addEventListener('click',tryLogin);
