@@ -7,45 +7,31 @@
   const btn=document.getElementById('loginBtn');
   const errBox=document.getElementById('loginError');
 
-  // ===== صفحهٔ انتخاب برنامه (بعد از ورود موفق) =====
-  function ensureChooserStyle(){
-    if(document.getElementById('chooserStyle'))return;
+  // ===== دکمهٔ بازگشت به صفحهٔ خانه =====
+  function ensureHomeButtonStyle(){
+    if(document.getElementById('homeButtonStyle'))return;
     const s=document.createElement('style');
-    s.id='chooserStyle';
-    s.textContent=[
-      '#appChooser{position:fixed;inset:0;z-index:99998;background:linear-gradient(135deg,var(--grad-from,#2563eb) 0%,var(--grad-to,#1d4ed8) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Vazirmatn,\'B Nazanin\',Tahoma,sans-serif;direction:rtl;padding:20px;overflow:auto;transition:opacity .25s;}',
-      '#appChooser .ch-title{text-align:center;margin-bottom:26px;}',
-      '#appChooser .ch-ico{width:64px;height:64px;border-radius:16px;margin:0 auto 14px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:32px;}',
-      '#appChooser h2{margin:0 0 6px;font-size:21px;color:#fff;font-weight:800;}',
-      '#appChooser .ch-sub{margin:0;font-size:13.5px;color:rgba(255,255,255,.85);}',
-      '#appChooser .ch-row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;}',
-      '#appChooser .ch-card{background:#fff;border-radius:18px;padding:30px 26px;width:250px;text-align:center;cursor:pointer;box-shadow:0 25px 60px -15px rgba(0,0,0,.45);transition:transform .18s ease,box-shadow .18s ease;animation:loginSlide .35s ease;}',
-      '#appChooser .ch-card:hover{transform:translateY(-6px);box-shadow:0 30px 70px -15px rgba(0,0,0,.55);}',
-      '#appChooser .ch-card .ci{width:58px;height:58px;border-radius:14px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;}',
-      '#appChooser .ch-card h3{margin:0 0 6px;font-size:16.5px;color:#0f172a;font-weight:800;}',
-      '#appChooser .ch-card p{margin:0;font-size:12.5px;color:#64748b;line-height:1.8;}',
-      '#homeGateBtn{position:fixed;bottom:18px;left:18px;z-index:9990;width:46px;height:46px;border:none;border-radius:50%;background:linear-gradient(135deg,var(--grad-from,#2563eb),var(--grad-to,#1d4ed8));color:#fff;font-size:20px;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);transition:transform .15s;}',
-      '#homeGateBtn:hover{transform:scale(1.1);}'
-    ].join('\n');
+    s.id='homeButtonStyle';
+    s.textContent='#homeGateBtn{position:fixed;bottom:18px;left:18px;z-index:9990;width:46px;height:46px;border:none;border-radius:50%;background:linear-gradient(135deg,var(--grad-from,#2563eb),var(--grad-to,#1d4ed8));color:#fff;font-size:20px;cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);transition:transform .15s;}#homeGateBtn:hover{transform:scale(1.1);}';
     document.head.appendChild(s);
   }
   function addHomeBtn(){
-    ensureChooserStyle();
+    ensureHomeButtonStyle();
     if(document.getElementById('homeGateBtn'))return;
     const b=document.createElement('button');
     b.id='homeGateBtn';b.type='button';b.title='بازگشت به خانه';
     b.textContent='🏠';
-    b.onclick=showChooser;
+    b.onclick=goHome;
     document.body.appendChild(b);
   }
-  function showChooser(){
-    // صفحهٔ خانهٔ اصلی شامل آپشن، پرتفوی و واحد الگوریتم است.
+  function goHome(){
+    // رفتن مستقیم به صفحهٔ اصلی شامل آپشن، پرتفوی و واحد الگوریتم.
     location.href='index.html';
   }
 
   if (sessionStorage.getItem(AUTH_KEY)==='1'){
     gate.remove();
-    // اگر از صفحهٔ پورتفوی با «بازگشت به پنل» برگشته باشد (?chooser=1)، صفحهٔ انتخاب برنامه باز شود نه برنامهٔ آپشن
+    // اگر با پارامتر قدیمی chooser برگشته باشد، به صفحهٔ اصلی برو
     if(new URLSearchParams(location.search).has('chooser')){location.replace('index.html');}
     else{addHomeBtn();}
     return;
