@@ -28,7 +28,7 @@ body{padding-top:76px}
 .news-ticker-item:hover{color:#d97706}
 .news-ticker-item:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#f28c28}
 .news-ticker-status{padding:0 18px;color:#777;font-size:12px;white-space:nowrap}
-@keyframes tgjuTickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes tgjuTickerScroll{from{transform:translateX(0)}to{transform:translateX(50%)}}
 @media(max-width:600px){body{padding-top:64px}.news-ticker{height:42px;font-size:11px}.news-ticker-label{min-width:78px;padding:0 9px}.news-ticker-status{display:none}.news-ticker-item{padding:0 16px}}
 @media(prefers-reduced-motion:reduce){.news-ticker-track{animation:none}}
 
@@ -36,8 +36,7 @@ body{padding-top:76px}
 <body>
 <div class="news-ticker" id="tgju-news-ticker" aria-label="اخبار اقتصادی">
   <div class="news-ticker-label"><span class="live-dot"></span><span>اخبار اقتصادی</span></div>
-  <div class="news-ticker-window"><div class="news-ticker-track" id="tgju-news-track"><span class="news-ticker-status">در حال دریافت جدیدترین اخبار TGJU…</span></div></div>
-  <div class="news-ticker-status" id="tgju-news-status">TGJU</div>
+  <div class="news-ticker-window"><div class="news-ticker-track" id="tgju-news-track"><span class="news-ticker-status">در حال بارگذاری خبرها…</span></div></div>
 </div>
 <main class="wrap">
 <div class="hello"><img src="./favicon.svg?v=20261206-3" alt="نشان برنامه"></div><h1>خوش آمدید!</h1><div class="subtitle">برای ادامه، برنامه مورد نظر خود را انتخاب کنید</div>
@@ -49,44 +48,61 @@ body{padding-top:76px}
 <script>
 (function(){
   const track = document.getElementById("tgju-news-track");
-  const status = document.getElementById("tgju-news-status");
   const endpoint = "https://portfolio-price-refresh.rezaabdolahi10.workers.dev/?action=tgju-news";
-  function showMessage(message){ track.textContent = ""; const span=document.createElement("span"); span.className="news-ticker-status"; span.textContent=message; track.appendChild(span); }
+  function showMessage(message){
+    track.textContent = "";
+    const span = document.createElement("span");
+    span.className = "news-ticker-status";
+    span.textContent = message;
+    track.appendChild(span);
+  }
   function safeLink(raw){
-    try { const u=new URL(raw); return u.protocol==="https:" && (u.hostname==="tgju.org" || u.hostname.endsWith(".tgju.org")) ? u.href : "https://www.tgju.org/"; }
-    catch(_){ return "https://www.tgju.org/"; }
+    try {
+      const u = new URL(raw, "https://www.tgju.org");
+      return u.protocol === "https:" &&
+        (u.hostname === "tgju.org" || u.hostname.endsWith(".tgju.org"))
+        ? u.href : "https://www.tgju.org/";
+    } catch(_) {
+      return "https://www.tgju.org/";
+    }
   }
   async function loadNews(){
-    try{
-      const response=await fetch(endpoint,{method:"GET",cache:"no-store",headers:{"Accept":"application/json"}});
-      if(!response.ok) throw new Error("HTTP "+response.status);
-      const data=await response.json();
-      const items=Array.isArray(data.news)?data.news:[];
-      if(!items.length) throw new Error("خبر تازه‌ای دریافت نشد");
-      track.textContent="";
-      const makeSet=()=>{
-        const fragment=document.createDocumentFragment();
-        items.forEach(item=>{
-          const a=document.createElement("a");
-          a.className="news-ticker-item";
-          a.href=safeLink(item.url||"");
-          a.target="_blank"; a.rel="noopener noreferrer";
-          a.textContent=String(item.title||"").slice(0,300);
-          fragment.appendChild(a);
-        });
-        return fragment;
-      };
-      track.appendChild(makeSet());
-      track.appendChild(makeSet());
-      track.style.animationDuration=Math.max(45,items.reduce((n,x)=>n+String(x.title||"").length,0)/3)+"s";
-      status.textContent="TGJU";
-    }catch(error){
-      showMessage("دریافت اخبار TGJU با خطا مواجه شد؛ برای مشاهده اخبار وارد سایت TGJU شوید.");
-      status.textContent="TGJU";
+    try {
+      const response = await fetch(endpoint, {
+        method: "GET",
+        cache: "no-store",
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) throw new Error("News cache HTTP " + response.status);
+      const data = await response.json();
+      const items = Array.isArray(data.news) ? data.news.filter(item => item && item.title) : [];
+      if (!items.length) {
+        showMessage("خبرها در حال آماده‌سازی هستند…");
+        return;
+      }
+      track.textContent = "";
+      const fragment = document.createDocumentFragment();
+      items.forEach(item => {
+        const a = document.createElement("a");
+        a.className = "news-ticker-item";
+        a.href = safeLink(item.url || "");
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = String(item.title).slice(0, 300);
+        fragment.appendChild(a);
+      });
+      // Duplicate the complete news set for a seamless rightward loop.
+      track.appendChild(fragment);
+      const secondSet = track.cloneNode(true);
+      track.appendChild(secondSet);
+      const totalChars = items.reduce((n, item) => n + String(item.title).length, 0);
+      track.style.animationDuration = Math.max(50, Math.min(180, totalChars / 2.2)) + "s";
+    } catch(error) {
+      showMessage("فعلاً امکان نمایش خبرها وجود ندارد.");
     }
   }
   loadNews();
-  window.setInterval(loadNews,5*60*1000);
+  window.setInterval(loadNews, 5 * 60 * 1000);
 })();
 </script>
 
