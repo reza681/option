@@ -1,0 +1,68 @@
+name: Validate smart money pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker.js'
+      - 'smart-money.html'
+      - 'scripts/fetch-smart-money.py'
+      - '.github/workflows/smart-money.yml'
+      - '.github/workflows/check-smart-money.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check Python syntax
+        run: python -m py_compile scripts/fetch-smart-money.py
+
+      - name: Check Worker JavaScript syntax
+        run: node --check worker.js
+
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("smart-money.html").read_text(encoding="utf-8")
+          match = re.search(r"<script>([\\s\\S]*?)</script>", html)
+          if not match:
+              raise SystemExit("No dashboard script found")
+          Path("/tmp/smart-money-dashboard.js").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/smart-money-dashboard.js
+
+      - name: Check workflow and Worker contract
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          worker = Path("worker.js").read_text(encoding="utf-8")
+          workflow = Path(".github/workflows/smart-money.yml").read_text(encoding="utf-8")
+          script = Path("scripts/fetch-smart-money.py").read_text(encoding="utf-8")
+          for value in ("symbol", "threshold_toman", "window_minutes", "request_id"):
+              assert value in workflow, f"Missing workflow input: {value}"
+          for value in ("INPUT_SYMBOL", "INPUT_THRESHOLD_TOMAN", "INPUT_WINDOW_MINUTES", "INPUT_REQUEST_ID"):
+              assert value in script, f"Missing Python environment input: {value}"
+          assert 'actions/workflows/smart-money.yml/dispatches' in worker
+          assert 'action") === "smart-money-result"' in worker
+          assert 'smart-money-results/' in worker
+          print("Smart money request/response contract passed.")
+          PY
