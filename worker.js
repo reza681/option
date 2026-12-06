@@ -652,6 +652,7 @@ async function syncPositions(body, env) {
 }
 
 const TGJU_NEWS_KV_KEY = "latest:v1";
+const TGJU_NEWS_REFRESH_LOCK_KEY = "refresh-lock:v1";
 const TGJU_NEWS_API = "https://api.tgju.org/v1/news/list?count=50";
 
 function findTgjuNewsRows(payload) {
@@ -770,27 +771,50 @@ export default {
     if (!allowedOrigin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
-    // Serve only the latest scheduled snapshot. Browser requests never call TGJU directly.
+    // Serve the stored snapshot. If it is missing/stale, one request seeds the cache.
     if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "tgju-news") {
       try {
         if (!env.TGJU_NEWS_KV) {
-          return json({ news: [], status: "not-configured", message: "مخزن اخبار هنوز راه‌اندازی نشده است." }, 200, cors);
+          return json({ news: [], status: "not-configured", message: "مخزن اخبار هنوز به Worker متصل نشده است." }, 200, cors);
         }
-        const snapshot = await env.TGJU_NEWS_KV.get(TGJU_NEWS_KV_KEY, "json");
-        if (!snapshot || !Array.isArray(snapshot.news)) {
-          return json({ news: [], status: "warming", message: "اخبار در حال آماده‌سازی است." }, 200, cors);
+        let snapshot = await env.TGJU_NEWS_KV.get(TGJU_NEWS_KV_KEY, "json");
+        const hasNews = snapshot && Array.isArray(snapshot.news) && snapshot.news.length > 0;
+        const fetchedAt = hasNews ? Date.parse(snapshot.fetchedAt || "") : NaN;
+        const stale = !hasNews || !Number.isFinite(fetchedAt) || (Date.now() - fetchedAt > 20 * 60 * 1000);
+
+        if (stale) {
+          // KV is eventually consistent; this short lock prevents every Home visitor
+          // from triggering a duplicate upstream request while the first one refreshes.
+          const lock = await env.TGJU_NEWS_KV.get(TGJU_NEWS_REFRESH_LOCK_KEY);
+          if (!lock) {
+            await env.TGJU_NEWS_KV.put(TGJU_NEWS_REFRESH_LOCK_KEY, String(Date.now()), { expirationTtl: 120 });
+            try {
+              snapshot = await refreshAndStoreTgjuNews(env);
+            } catch (refreshError) {
+              console.error("On-demand TGJU cache seed failed:", refreshError);
+              // Leave any previous snapshot untouched; the lock expires automatically.
+            }
+          }
+        }
+
+        if (!snapshot || !Array.isArray(snapshot.news) || !snapshot.news.length) {
+          return json({
+            news: [],
+            status: "warming",
+            message: "آرشیو خبرها هنوز خالی است؛ پس از اتصال KV و اجرای دریافت اولیه، خبرها نمایش داده می‌شوند."
+          }, 200, cors);
         }
         return new Response(JSON.stringify(snapshot), {
           status: 200,
           headers: {
             "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=60",
+            "Cache-Control": "no-store",
             ...cors,
           },
         });
       } catch (error) {
         console.error("Could not read TGJU news cache:", error);
-        return json({ news: [], status: "cache-error", message: "فعلاً امکان نمایش خبرها وجود ندارد." }, 200, cors);
+        return json({ news: [], status: "cache-error", message: "فعلاً امکان خواندن آرشیو اخبار وجود ندارد." }, 200, cors);
       }
     }
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
