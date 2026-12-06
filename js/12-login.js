@@ -35,7 +35,7 @@
     const b=document.createElement('button');
     b.id='homeGateBtn';b.type='button';b.title='انتخاب برنامه';
     b.textContent='🏠';
-    b.onclick=showChooser;
+    b.onclick=()=>{location.href='index.html';};
     document.body.appendChild(b);
   }
   function showChooser(){
@@ -81,7 +81,7 @@
   if (sessionStorage.getItem(AUTH_KEY)==='1'){
     gate.remove();
     // اگر از صفحهٔ پورتفوی با «بازگشت به پنل» برگشته باشد (?chooser=1)، صفحهٔ انتخاب برنامه باز شود نه برنامهٔ آپشن
-    if(new URLSearchParams(location.search).has('chooser')){showChooser();}
+    if(new URLSearchParams(location.search).has('chooser')){location.replace('index.html');}
     else{addHomeBtn();}
     return;
   }
@@ -93,7 +93,7 @@
     if (u===VALID_USER&&p===VALID_PASS){
       sessionStorage.setItem(AUTH_KEY,'1');
       gate.style.transition='opacity .25s';gate.style.opacity='0';
-      setTimeout(()=>{gate.remove();document.body.style.overflow='';showChooser();},250);
+      setTimeout(()=>{gate.remove();document.body.style.overflow='';addHomeBtn();},250);
     } else {showError('نام کاربری یا رمز عبور اشتباه است.');inpP.value='';inpP.focus();}
   }
   btn.addEventListener('click',tryLogin);
