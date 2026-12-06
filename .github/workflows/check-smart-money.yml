@@ -100,6 +100,32 @@ jobs:
           print("Large trade value (toman):", result.get("session", {}).get("valueToman"))
           PY
 
+      - name: Probe deployed Cloudflare Worker build
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.error
+          url = "https://portfolio-price-refresh.rezaabdolahi10.workers.dev/?action=smart-money-health"
+          request = urllib.request.Request(url, headers={
+              "Origin": "https://reza681.github.io",
+              "Accept": "application/json",
+              "Cache-Control": "no-cache",
+          })
+          try:
+              with urllib.request.urlopen(request, timeout=12) as response:
+                  data = json.loads(response.read().decode("utf-8"))
+                  print("Worker HTTP:", response.status)
+                  print("Worker build:", data.get("build"))
+                  print("GITHUB_TOKEN configured:", data.get("githubTokenConfigured"))
+                  print("TURNSTILE configured:", data.get("turnstileConfigured"))
+                  print("ALLOWED_ORIGIN configured:", data.get("allowedOriginConfigured"))
+          except urllib.error.HTTPError as error:
+              print("Worker health endpoint HTTP:", error.code)
+              print(error.read().decode("utf-8", "replace")[:500])
+          except Exception as error:
+              print("Worker health probe failed:", repr(error))
+          PY
+
       - name: Check workflow and Worker contract
         run: |
           python - <<'PY'
@@ -114,5 +140,10 @@ jobs:
           assert 'actions/workflows/smart-money.yml/dispatches' in worker
           assert 'action") === "smart-money-result"' in worker
           assert 'smart-money-results/' in worker
+          assert 'smart-money-health' in worker
+          assert 'AbortSignal.timeout(8000)' in worker
+          assert 'AbortSignal.timeout(10000)' in worker
+          assert 'smart-money-async-2026-12-06-r2' in worker
+          assert 'smart-money-async-2026-12-06-r2' in Path("smart-money.html").read_text(encoding="utf-8")
           print("Smart money request/response contract passed.")
           PY
