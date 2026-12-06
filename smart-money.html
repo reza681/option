@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261206-5">
+<title>پول هوشمند و معاملات درشت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--ink:#172238;--muted:#66758b;--line:#e2e8f0;--blue:#315ee8;--green:#16834a;--amber:#a15c07;--red:#bd3445}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif}
+header{background:#172554;color:#fff;padding:18px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:20px;margin:0}header a{color:#dbeafe;text-decoration:none;font-size:13px}
+main{max-width:1180px;margin:24px auto;padding:0 18px}
+.intro{color:var(--muted);font-size:13px;line-height:2;margin:0 0 18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:0 7px 22px #17255408}
+.panel h2{font-size:15px;margin:0 0 14px}
+.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:12px;align-items:end}
+.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.field input,.field select{width:100%;border:1px solid #d5deeb;border-radius:9px;padding:10px;font:inherit;background:#fff;min-width:0}
+.btn{border:0;border-radius:9px;background:var(--blue);color:white;padding:11px 18px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.55;cursor:wait}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{border:1px solid var(--line);background:#f8faff;border-radius:12px;padding:14px;min-width:0}
+.metric small{color:var(--muted);font-size:12px;display:block}
+.metric strong{display:block;font-size:20px;margin-top:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.metric .sub{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.8}
+.metric.warn{background:#fffaf0;border-color:#f1dfbd}.metric.warn strong{font-size:16px;color:var(--amber)}
+.status{font-size:12px;line-height:1.9;color:var(--muted);margin-top:10px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+th,td{padding:10px;border-bottom:1px solid #edf0f5;text-align:center}
+th{background:#f7f9fc;color:#526078;position:sticky;top:0}
+tbody tr:nth-child(even){background:#fafbfe}
+.empty{text-align:center;color:#98a2b3;padding:25px}
+.note{font-size:12px;line-height:2;color:#64748b;margin:10px 0 0}
+.pill{display:inline-block;background:#fff2d9;color:#8a5106;border-radius:20px;padding:3px 8px;font-size:11px}
+@media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){header{align-items:flex-start;flex-direction:column}.controls,.metrics{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>پول هوشمند و معاملات درشت</h1><a href="index.html">← بازگشت به صفحه خانه</a></header>
+<main>
+<p class="intro">بررسی معاملات بزرگ هر نماد بر اساس ریزمعاملات بازار. آستانه پیش‌فرض ۲۰۰ میلیون تومان است و می‌توانی آن را تغییر بدهی.</p>
+<section class="panel">
+<h2>تنظیمات بررسی</h2>
+<div class="controls">
+<div class="field"><label for="symbol">نماد</label><input id="symbol" value="خودرو" maxlength="40" autocomplete="off" placeholder="مثلاً خودرو"></div>
+<div class="field"><label for="threshold">حداقل ارزش هر معامله (تومان)</label><input id="threshold" type="number" min="1000000" step="10000000" value="200000000"></div>
+<div class="field"><label for="period">بازه زمانی</label><select id="period"><option value="0">کل معاملات روز</option><option value="5">۵ دقیقه اخیر</option><option value="15">۱۵ دقیقه اخیر</option><option value="30">۳۰ دقیقه اخیر</option><option value="60">۶۰ دقیقه اخیر</option></select></div>
+<button class="btn" id="refresh">دریافت و محاسبه</button>
+</div>
+<div class="status" id="status">برای دریافت اطلاعات، دکمه محاسبه را بزن.</div>
+</section>
+<section class="panel">
+<h2>خلاصه معاملات درشت</h2>
+<div class="metrics">
+<div class="metric"><small>تعداد معاملات بالای آستانه</small><strong id="windowCount">—</strong><div class="sub" id="windowLabel">در بازه انتخابی</div></div>
+<div class="metric"><small>ارزش مجموع معاملات درشت</small><strong id="windowValue">—</strong><div class="sub">تومان، در بازه انتخابی</div></div>
+<div class="metric"><small>تعداد معاملات درشت کل روز</small><strong id="sessionCount">—</strong><div class="sub">پس از حذف معاملات ابطال‌شده</div></div>
+<div class="metric warn"><small>سرمایه‌گذاران بزرگ یکتا</small><strong>قابل محاسبه نیست</strong><div class="sub">داده عمومی TSETMC شناسه یکتای خریدار را ارائه نمی‌کند.</div></div>
+</div>
+<p class="note"><span class="pill">محدودیت داده</span> ریزمعامله قیمت و حجم را نشان می‌دهد، اما شناسه خریدار و فروشنده و سمت آغازگر معامله را در اختیار این گزارش نمی‌گذارد؛ بنابراین تعداد اشخاص یکتا یا تفکیک قطعی خرید و فروش از این منبع ساخته نمی‌شود.</p>
+</section>
+<section class="panel">
+<h2>فهرست معاملات بالاتر از آستانه</h2>
+<div class="tablewrap">
+<table><thead><tr><th>ردیف</th><th>زمان</th><th>قیمت (تومان)</th><th>حجم</th><th>ارزش معامله (تومان)</th><th>جهت معامله</th></tr></thead>
+<tbody id="tradeRows"><tr><td class="empty" colspan="6">هنوز داده‌ای دریافت نشده است.</td></tr></tbody></table>
+</div>
+<div class="status" id="tableStatus"></div>
+</section>
+</main>
+<script>
+(function(){
+  const WORKER_URL="https://portfolio-price-refresh.rezaabdolahi10.workers.dev/";
+  const $=id=>document.getElementById(id);
+  const numberFormat=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0});
+  const priceFormat=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1});
+  function fmt(value){return numberFormat.format(Math.round(Number(value)||0));}
+  function fmtPrice(value){return priceFormat.format(Number(value)||0);}
+  function setStatus(message,isError){$("status").textContent=message;$("status").style.color=isError?"#bd3445":"#66758b";}
+  function addCell(row,value){const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell);}
+  function render(data){
+    const windowData=data.window||{};
+    const sessionData=data.session||{};
+    $("windowCount").textContent=fmt(windowData.count);
+    $("windowValue").textContent=fmt(windowData.valueToman);
+    $("sessionCount").textContent=fmt(sessionData.count);
+    const period=Number($("period").value);
+    $("windowLabel").textContent=period?("در "+fmt(period)+" دقیقه اخیر"):"در کل جلسه معاملاتی";
+    const tbody=$("tradeRows");tbody.replaceChildren();
+    const trades=Array.isArray(data.largeTrades)?data.largeTrades:[];
+    if(!trades.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=6;td.className="empty";td.textContent="در این بازه معامله‌ای بالاتر از آستانه انتخابی پیدا نشد.";
+      tr.appendChild(td);tbody.appendChild(tr);
+    }else{
+      trades.forEach((trade,index)=>{
+        const tr=document.createElement("tr");
+        addCell(tr,fmt(index+1));
+        addCell(tr,String(trade.time||"—"));
+        addCell(tr,fmtPrice(Number(trade.priceIRR)/10));
+        addCell(tr,fmt(trade.volume));
+        addCell(tr,fmt(trade.valueToman));
+        addCell(tr,"نامشخص");
+        tbody.appendChild(tr);
+      });
+    }
+    $("tableStatus").textContent="نماد: "+data.symbol+" | تاریخ بازار: "+(data.marketDate||"—")+" | تعداد کل ریزمعاملات معتبر: "+fmt(data.totalTrades)+" | منبع: TSETMC";
+  }
+  async function load(){
+    const symbol=$("symbol").value.trim();
+    const threshold=Number($("threshold").value);
+    const period=Number($("period").value);
+    if(!symbol){setStatus("نام نماد را وارد کن.",true);return;}
+    if(!Number.isFinite(threshold)||threshold<1000000){setStatus("آستانه باید حداقل یک میلیون تومان باشد.",true);return;}
+    $("refresh").disabled=true;
+    setStatus("در حال دریافت ریزمعاملات از TSETMC…",false);
+    try{
+      const params=new URLSearchParams({action:"smart-money-trades",symbol:symbol,thresholdToman:String(Math.round(threshold)),windowMinutes:String(period)});
+      const response=await fetch(WORKER_URL+"?"+params.toString(),{method:"GET",cache:"no-store",headers:{"Accept":"application/json"}});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+      if(!data.ok)throw new Error(data.error||"پاسخ منبع داده معتبر نیست.");
+      render(data);
+      setStatus("دریافت موفق در "+new Date(data.fetchedAt).toLocaleTimeString("fa-IR")+"؛ داده‌ها مربوط به آخرین جلسه معاملاتی در دسترس TSETMC هستند.",false);
+    }catch(error){
+      setStatus("خطا در دریافت اطلاعات: "+String(error.message||error)+" | اگر Worker تازه به‌روزرسانی شده، ابتدا نسخه جدید آن را Deploy کن.",true);
+    }finally{$("refresh").disabled=false;}
+  }
+  $("refresh").addEventListener("click",load);
+  $("symbol").addEventListener("keydown",event=>{if(event.key==="Enter")load();});
+  load();
+})();
+</script>
+</body>
+</html>
