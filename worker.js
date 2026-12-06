@@ -118,7 +118,7 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
   const quotePayload = await quoteResponse.json();
   const quote = quotePayload.closingPriceInfo || {};
   const marketDate = String(quote.dEven || "");
-  if (!/^\\d{8}$/.test(marketDate)) throw new Error("تاریخ آخرین جلسه معاملاتی از TSETMC دریافت نشد.");
+  if (!/^\d{8}$/.test(marketDate)) throw new Error("تاریخ آخرین جلسه معاملاتی از TSETMC دریافت نشد.");
 
   const tradeResponse = await fetch(api + "Trade/GetTradeHistory/" + encodeURIComponent(insCode) + "/" + marketDate + "/false", {
     headers, cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(25000),
@@ -136,7 +136,7 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
     const volume = Number(row.qTitTran);
     const valueToman = priceIRR * volume / 10;
     const rawTime = String(row.hEven == null ? "" : row.hEven).padStart(6, "0");
-    const time = /^\\d{6}$/.test(rawTime) ? rawTime.slice(0,2) + ":" + rawTime.slice(2,4) + ":" + rawTime.slice(4,6) : "—";
+    const time = /^\d{6}$/.test(rawTime) ? rawTime.slice(0,2) + ":" + rawTime.slice(2,4) + ":" + rawTime.slice(4,6) : "—";
     return { time, hEven: Number(row.hEven) || 0, priceIRR, volume, valueToman };
   });
   const toMinute = row => Math.floor(row.hEven / 10000) * 60 + Math.floor((row.hEven % 10000) / 100);
