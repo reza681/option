@@ -93,17 +93,8 @@ async function findInsCode(api, symbol) {
   return match.insCode;
 }
 
-async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
-  const cleanSymbol = String(symbol || "").trim().slice(0, 60);
-  if (!cleanSymbol) throw new Error("نام نماد خالی است.");
-  const threshold = Number(thresholdToman);
-  if (!Number.isFinite(threshold) || threshold < 1000000 || threshold > 1000000000000)
-    throw new Error("آستانه ارزش معامله نامعتبر است.");
-
-  const api = "https://cdn.tsetmc.com/api/";
-  const insCode = CODE_CACHE.get(normTsetmc(cleanSymbol)) || await findInsCode(api, cleanSymbol);
-  rememberCode(cleanSymbol, insCode);
-
+async function fetchSmartMoneyTsetmcJson(path, responseKey, timeoutMs = 10000) {
+  const hosts = ["https://cdn.tsetmc.com/api/", "https://cdn10.tsetmc.com/api/"];
   const headers = {
     "Accept": "application/json, text/plain, */*",
     "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8",
@@ -111,19 +102,70 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
     "Referer": "https://www.tsetmc.com/",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
   };
-  // Prefer the lightweight latest-session trades endpoint. The full historical
-  // endpoint can be very slow and frequently exceeds a Worker request deadline.
-  const tradeResponse = await fetch(api + "Trade/GetTrade/" + encodeURIComponent(insCode), {
-    headers, cf: { cacheTtl: 5 }, signal: AbortSignal.timeout(8000),
-  });
-  if (!tradeResponse.ok) throw new Error("TSETMC trades HTTP " + tradeResponse.status);
-  const tradePayload = await tradeResponse.json();
-  const rawTrades = Array.isArray(tradePayload.trade) ? tradePayload.trade : [];
-  if (!rawTrades.length) throw new Error("TSETMC فعلاً ریزمعامله‌ای برای این نماد برنگرداند؛ ممکن است نماد معامله نشده باشد یا سرویس معاملات موقتاً پاسخ ندهد.");
+  const attempts = await Promise.allSettled(hosts.map(async host => {
+    const response = await fetch(host + path, {
+      headers, cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) throw new Error(host + " HTTP " + response.status);
+    const payload = await response.json();
+    const value = payload && payload[responseKey];
+    if (Array.isArray(value) && value.length === 0)
+      throw new Error(host + " returned an empty " + responseKey);
+    if (!value || (typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0))
+      throw new Error(host + " returned no " + responseKey);
+    return payload;
+  }));
+  const success = attempts.find(item => item.status === "fulfilled");
+  if (success) return success.value;
+  const details = attempts.map(item => String(item.reason && item.reason.message || item.reason)).join(" | ");
+  throw new Error("TSETMC " + responseKey + " failed on both hosts: " + details.slice(0, 420));
+}
 
-  const marketDate = String(rawTrades.find(row => row && row.dEven)?.dEven || "");
-  if (!/^\\d{8}$/.test(marketDate)) throw new Error("تاریخ معاملات از پاسخ TSETMC قابل تشخیص نیست.");
+async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
+  const cleanSymbol = String(symbol || "").trim().slice(0, 60);
+  if (!cleanSymbol) throw new Error("نام نماد خالی است.");
+  const threshold = Number(thresholdToman);
+  if (!Number.isFinite(threshold) || threshold < 1000000 || threshold > 1000000000000)
+    throw new Error("آستانه ارزش معامله نامعتبر است.");
 
+  const apiPath = "Instrument/GetInstrumentSearch/" + encodeURIComponent(cleanSymbol);
+  let searchPayload;
+  try {
+    searchPayload = await fetchSmartMoneyTsetmcJson(apiPath, "instrumentSearch", 10000);
+  } catch (error) {
+    throw new Error("مرحله جست‌وجوی نماد ناموفق بود: " + String(error.message || error));
+  }
+  const wanted = normTsetmc(cleanSymbol);
+  const candidates = Array.isArray(searchPayload.instrumentSearch) ? searchPayload.instrumentSearch : [];
+  const match = candidates.find(row => normTsetmc(row && row.lVal18AFC) === wanted);
+  if (!match || !match.insCode) throw new Error("نماد دقیق «" + cleanSymbol + "» در TSETMC پیدا نشد.");
+  const insCode = String(match.insCode);
+  rememberCode(cleanSymbol, insCode);
+
+  let quotePayload;
+  try {
+    quotePayload = await fetchSmartMoneyTsetmcJson(
+      "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(insCode),
+      "closingPriceInfo", 9000
+    );
+  } catch (error) {
+    throw new Error("نماد پیدا شد، اما دریافت تاریخ آخرین جلسه از TSETMC ناموفق بود: " + String(error.message || error));
+  }
+  const quote = quotePayload.closingPriceInfo || {};
+  const marketDate = String(quote.dEven || "");
+  if (!/^\\d{8}$/.test(marketDate))
+    throw new Error("TSETMC تاریخ آخرین جلسه معاملاتی را برنگرداند.");
+
+  let tradePayload;
+  try {
+    tradePayload = await fetchSmartMoneyTsetmcJson(
+      "Trade/GetTradeHistory/" + encodeURIComponent(insCode) + "/" + marketDate + "/false",
+      "tradeHistory", 14000
+    );
+  } catch (error) {
+    throw new Error("تاریخ بازار " + marketDate + " دریافت شد، اما ریزمعاملات از هر دو میزبان TSETMC دریافت نشد: " + String(error.message || error));
+  }
+  const rawTrades = Array.isArray(tradePayload.tradeHistory) ? tradePayload.tradeHistory : [];
   const valid = rawTrades.filter(row =>
     row && row.canceled !== true && Number(row.pTran) > 0 && Number(row.qTitTran) > 0 &&
     String(row.dEven || marketDate) === marketDate
@@ -132,28 +174,28 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
     const volume = Number(row.qTitTran);
     const valueToman = priceIRR * volume / 10;
     const rawTime = String(row.hEven == null ? "" : row.hEven).padStart(6, "0");
-    const time = /^\d{6}$/.test(rawTime) ? rawTime.slice(0,2) + ":" + rawTime.slice(2,4) + ":" + rawTime.slice(4,6) : "—";
+    const time = /^\\d{6}$/.test(rawTime)
+      ? rawTime.slice(0, 2) + ":" + rawTime.slice(2, 4) + ":" + rawTime.slice(4, 6)
+      : "—";
     return { time, hEven: Number(row.hEven) || 0, priceIRR, volume, valueToman };
   });
+
   const toMinute = row => Math.floor(row.hEven / 10000) * 60 + Math.floor((row.hEven % 10000) / 100);
-  // Anchor rolling windows to the latest actual trade, not the wall clock:
-  // this keeps the report useful after market close and during quiet periods.
   const latestTradeMinute = valid.reduce((latest, row) => Math.max(latest, toMinute(row)), 0);
   const periodStart = windowMinutes > 0 ? latestTradeMinute - windowMinutes : null;
   const inWindow = row => periodStart === null || toMinute(row) >= periodStart;
-  const largeTrades = valid.filter(row => row.valueToman >= threshold).sort((a,b) => b.hEven - a.hEven);
+  const largeTrades = valid.filter(row => row.valueToman >= threshold).sort((a, b) => b.hEven - a.hEven);
   const windowTrades = largeTrades.filter(inWindow);
-  const sumValue = rows => rows.reduce((sum,row) => sum + row.valueToman, 0);
-  const compact = rows => rows.map(row => ({
-    time: row.time, priceIRR: row.priceIRR, volume: row.volume,
-    valueToman: Math.round(row.valueToman),
-  }));
+  const sumValue = rows => rows.reduce((sum, row) => sum + row.valueToman, 0);
   return {
     ok: true, symbol: cleanSymbol, insCode, marketDate,
     fetchedAt: new Date().toISOString(), totalTrades: valid.length,
     session: { count: largeTrades.length, valueToman: Math.round(sumValue(largeTrades)) },
     window: { count: windowTrades.length, valueToman: Math.round(sumValue(windowTrades)) },
-    largeTrades: compact(windowTrades),
+    largeTrades: windowTrades.map(row => ({
+      time: row.time, priceIRR: row.priceIRR, volume: row.volume,
+      valueToman: Math.round(row.valueToman),
+    })),
     dataLimitations: {
       uniqueInvestors: false,
       direction: false,
