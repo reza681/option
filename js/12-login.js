@@ -33,7 +33,7 @@
     ensureChooserStyle();
     if(document.getElementById('homeGateBtn'))return;
     const b=document.createElement('button');
-    b.id='homeGateBtn';b.type='button';b.title='انتخاب برنامه';
+    b.id='homeGateBtn';b.type='button';b.title='بازگشت به خانه';
     b.textContent='🏠';
     b.onclick=showChooser;
     document.body.appendChild(b);
@@ -58,7 +58,7 @@
     if (u===VALID_USER&&p===VALID_PASS){
       sessionStorage.setItem(AUTH_KEY,'1');
       gate.style.transition='opacity .25s';gate.style.opacity='0';
-      setTimeout(()=>{gate.remove();document.body.style.overflow='';showChooser();},250);
+      setTimeout(()=>{gate.remove();document.body.style.overflow='';addHomeBtn();},250);
     } else {showError('نام کاربری یا رمز عبور اشتباه است.');inpP.value='';inpP.focus();}
   }
   btn.addEventListener('click',tryLogin);
