@@ -791,17 +791,45 @@ export default {
       if (!/^[a-f0-9-]{36}$/.test(requestId))
         return json({ ok: false, error: "شناسه درخواست نامعتبر است." }, 400, cors);
       try {
-        const resultUrl = "https://raw.githubusercontent.com/reza681/option/main/smart-money-results/" + requestId + ".json?ts=" + Date.now();
+        const resultPath = "smart-money-results/" + requestId + ".json";
+        const resultUrl = "https://raw.githubusercontent.com/reza681/option/main/" + resultPath + "?ts=" + Date.now();
+        let result = null;
         const upstream = await fetch(resultUrl, {
           headers: { "Accept": "application/json", "User-Agent": "smart-money-result-proxy" },
           cf: { cacheTtl: 0 },
           signal: AbortSignal.timeout(9000),
         });
-        if (upstream.status === 404)
-          return json({ ok: false, pending: true, requestId }, 202, cors);
-        if (!upstream.ok)
+        if (upstream.ok) {
+          result = await upstream.json();
+        } else if (upstream.status === 404) {
+          // Raw GitHub can briefly lag behind a successful Actions commit.
+          // Confirm against the GitHub Contents API before telling the browser
+          // that the job is still pending.
+          const apiUrl = "https://api.github.com/repos/reza681/option/contents/" +
+            resultPath + "?ref=main&_ts=" + Date.now();
+          const apiResponse = await fetch(apiUrl, {
+            headers: {
+              "Accept": "application/vnd.github+json",
+              "Authorization": "Bearer " + String(env.GITHUB_TOKEN || "").trim(),
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "portfolio-smart-money-result-proxy",
+            },
+            cf: { cacheTtl: 0 },
+            signal: AbortSignal.timeout(9000),
+          });
+          if (apiResponse.status === 404)
+            return json({ ok: false, pending: true, requestId }, 202, cors);
+          if (!apiResponse.ok)
+            return json({ ok: false, error: "خواندن نتیجه از GitHub API ناموفق بود: HTTP " + apiResponse.status }, 502, cors);
+          const file = await apiResponse.json();
+          if (file && file.encoding === "base64" && file.content) {
+            result = JSON.parse(decodeBase64Utf8(file.content));
+          } else if (file && typeof file.content === "string") {
+            result = JSON.parse(file.content);
+          }
+        } else {
           return json({ ok: false, error: "خواندن نتیجه از مخزن ناموفق بود: HTTP " + upstream.status }, 502, cors);
-        const result = await upstream.json();
+        }
         if (!result || result.requestId !== requestId)
           return json({ ok: false, error: "شناسه نتیجه با درخواست مطابقت ندارد." }, 502, cors);
         return json(result, 200, cors);
