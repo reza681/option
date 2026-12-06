@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "requestId": "32baeaac-60b0-4f09-a89c-8289609364e0",
+  "symbol": "وبملت",
+  "thresholdToman": 200000000,
+  "windowMinutes": 0,
+  "fetchedAt": "2026-12-06T19:13:05.626624+00:00",
+  "stage": "complete",
+  "insCode": "778253364357513",
+  "marketDate": "20261206",
+  "totalTrades": 54907,
+  "session": {
+    "count": 0,
+    "valueToman": 0
+  },
+  "window": {
+    "count": 0,
+    "valueToman": 0
+  },
+  "largeTrades": [],
+  "dataLimitations": {
+    "uniqueInvestors": false,
+    "direction": false,
+    "reason": "داده عمومی ریزمعاملات شناسه یکتای خریدار/فروشنده یا سمت آغازگر معامله را ارائه نمی‌کند."
+  }
+}
