@@ -102,7 +102,7 @@ async function fetchSmartMoneyTsetmcJson(path, responseKey, timeoutMs = 10000) {
     "Referer": "https://www.tsetmc.com/",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
   };
-  const attempts = await Promise.allSettled(hosts.map(async host => {
+  const attempts = hosts.map(async host => {
     const response = await fetch(host + path, {
       headers, cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(timeoutMs),
     });
@@ -114,11 +114,15 @@ async function fetchSmartMoneyTsetmcJson(path, responseKey, timeoutMs = 10000) {
     if (!value || (typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0))
       throw new Error(host + " returned no " + responseKey);
     return payload;
-  }));
-  const success = attempts.find(item => item.status === "fulfilled");
-  if (success) return success.value;
-  const details = attempts.map(item => String(item.reason && item.reason.message || item.reason)).join(" | ");
-  throw new Error("TSETMC " + responseKey + " failed on both hosts: " + details.slice(0, 420));
+  });
+  // Return as soon as one mirror succeeds; do not wait for a slower mirror.
+  try {
+    return await Promise.any(attempts);
+  } catch (error) {
+    const reasons = Array.isArray(error && error.errors) ? error.errors : [error];
+    const details = reasons.map(item => String(item && item.message || item)).join(" | ");
+    throw new Error("TSETMC " + responseKey + " failed on both hosts: " + details.slice(0, 420));
+  }
 }
 
 async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
@@ -128,19 +132,22 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
   if (!Number.isFinite(threshold) || threshold < 1000000 || threshold > 1000000000000)
     throw new Error("آستانه ارزش معامله نامعتبر است.");
 
-  const apiPath = "Instrument/GetInstrumentSearch/" + encodeURIComponent(cleanSymbol);
-  let searchPayload;
-  try {
-    searchPayload = await fetchSmartMoneyTsetmcJson(apiPath, "instrumentSearch", 10000);
-  } catch (error) {
-    throw new Error("مرحله جست‌وجوی نماد ناموفق بود: " + String(error.message || error));
-  }
   const wanted = normTsetmc(cleanSymbol);
-  const candidates = Array.isArray(searchPayload.instrumentSearch) ? searchPayload.instrumentSearch : [];
-  const match = candidates.find(row => normTsetmc(row && row.lVal18AFC) === wanted);
-  if (!match || !match.insCode) throw new Error("نماد دقیق «" + cleanSymbol + "» در TSETMC پیدا نشد.");
-  const insCode = String(match.insCode);
-  rememberCode(cleanSymbol, insCode);
+  let insCode = CODE_CACHE.get(wanted) || null;
+  if (!insCode) {
+    const apiPath = "Instrument/GetInstrumentSearch/" + encodeURIComponent(cleanSymbol);
+    let searchPayload;
+    try {
+      searchPayload = await fetchSmartMoneyTsetmcJson(apiPath, "instrumentSearch", 10000);
+    } catch (error) {
+      throw new Error("مرحله جست‌وجوی نماد ناموفق بود: " + String(error.message || error));
+    }
+    const candidates = Array.isArray(searchPayload.instrumentSearch) ? searchPayload.instrumentSearch : [];
+    const match = candidates.find(row => normTsetmc(row && row.lVal18AFC) === wanted);
+    if (!match || !match.insCode) throw new Error("نماد دقیق «" + cleanSymbol + "» در TSETMC پیدا نشد.");
+    insCode = String(match.insCode);
+    rememberCode(cleanSymbol, insCode);
+  }
 
   let quotePayload;
   try {
