@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-06T13:46:48.801Z",
+  "updatedAt": "2026-12-06T13:47:48.842Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4356020,
-      "change": -43137,
-      "changePercent": -0.009805742327450464,
-      "endDateTime": "2026-12-06T17:15:57+03:30",
-      "fetchedAt": "2026-12-06T13:46:48.801Z",
-      "checkedAt": "2026-12-06T13:46:48.801Z",
+      "price": 4356010,
+      "change": -43147,
+      "changePercent": -0.009808015490240516,
+      "endDateTime": "2026-12-06T17:17:42+03:30",
+      "fetchedAt": "2026-12-06T13:47:48.842Z",
+      "checkedAt": "2026-12-06T13:47:48.842Z",
       "error": null
     },
     "gold": {
@@ -23,7 +23,7 @@ window.__PRICES__ = {
       "changePercent": -0.011837826834073464,
       "endDateTime": "2026-12-06T17:16:37+03:30",
       "fetchedAt": "2026-12-06T13:46:48.801Z",
-      "checkedAt": "2026-12-06T13:46:48.801Z",
+      "checkedAt": "2026-12-06T13:47:48.842Z",
       "error": null
     },
     "bitumen": {
@@ -33,26 +33,26 @@ window.__PRICES__ = {
       "price": 1071000,
       "change": -50553,
       "changePercent": -0.04507410706404423,
-      "endDateTime": "2026-12-06T17:16:42+03:30",
-      "fetchedAt": "2026-12-06T13:46:48.801Z",
-      "checkedAt": "2026-12-06T13:46:48.801Z",
+      "endDateTime": "2026-12-06T17:17:32+03:30",
+      "fetchedAt": "2026-12-06T13:47:48.842Z",
+      "checkedAt": "2026-12-06T13:47:48.842Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-06T13:46:48.801Z",
+  "lastCheckedAt": "2026-12-06T13:47:48.842Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4356020,
+      "price": 4356010,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
       "price": 34086000,
-      "changed": true
+      "changed": false
     },
     {
       "key": "bitumen",
