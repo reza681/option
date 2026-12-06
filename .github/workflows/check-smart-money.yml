@@ -73,6 +73,33 @@ jobs:
                   print(host, "FAILED:", str(error))
           PY
 
+      - name: Smoke test large trades for خودرو from GitHub runner
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          INPUT_SYMBOL: خودرو
+          INPUT_THRESHOLD_TOMAN: "200000000"
+          INPUT_WINDOW_MINUTES: "0"
+          INPUT_REQUEST_ID: "00000000-0000-4000-8000-000000000001"
+        run: |
+          python scripts/fetch-smart-money.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("smart-money-results/00000000-0000-4000-8000-000000000001.json")
+          result = json.loads(path.read_text(encoding="utf-8"))
+          if not result.get("ok"):
+              print("TSETMC end-to-end smoke test failed at:", result.get("stage"))
+              print(result.get("error"))
+              raise SystemExit(1)
+          print("TSETMC end-to-end smoke test succeeded.")
+          print("Symbol:", result.get("symbol"))
+          print("Market date:", result.get("marketDate"))
+          print("All trades:", result.get("totalTrades"))
+          print("Large trades:", result.get("session", {}).get("count"))
+          print("Large trade value (toman):", result.get("session", {}).get("valueToman"))
+          PY
+
       - name: Check workflow and Worker contract
         run: |
           python - <<'PY'
