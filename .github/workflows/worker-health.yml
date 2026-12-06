@@ -1,0 +1,58 @@
+name: Check deployed smart money Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker.js'
+      - '.github/workflows/worker-health.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query live Cloudflare Worker
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.request
+          import urllib.error
+
+          url = "https://portfolio-price-refresh.rezaabdolahi10.workers.dev/?action=smart-money-health"
+          request = urllib.request.Request(url, headers={
+              "Origin": "https://reza681.github.io",
+              "Accept": "application/json",
+              "Cache-Control": "no-cache",
+          })
+          try:
+              with urllib.request.urlopen(request, timeout=12) as response:
+                  data = json.loads(response.read().decode("utf-8"))
+                  print("HTTP:", response.status)
+                  print("Build:", data.get("build"))
+                  print("GITHUB_TOKEN:", data.get("githubTokenConfigured"))
+                  print("TURNSTILE_SECRET_KEY:", data.get("turnstileConfigured"))
+                  print("ALLOWED_ORIGIN:", data.get("allowedOriginConfigured"))
+                  if not data.get("ok"):
+                      raise SystemExit("Worker health response is not ok")
+                  if data.get("build") != "smart-money-async-2026-12-06-r2":
+                      raise SystemExit("Cloudflare Worker is not running the latest smart-money build")
+                  for name in ("githubTokenConfigured", "turnstileConfigured", "allowedOriginConfigured"):
+                      if data.get(name) is not True:
+                          raise SystemExit("Worker configuration missing: " + name)
+                  print("PASS: live Worker build and required configuration verified.")
+          except urllib.error.HTTPError as error:
+              detail = error.read().decode("utf-8", "replace")
+              print("Worker health HTTP error:", error.code, detail[:600])
+              if error.code == 403:
+                  raise SystemExit("ALLOWED_ORIGIN does not match https://reza681.github.io")
+              if error.code in (404, 405):
+                  raise SystemExit("Cloudflare Worker has not been updated and deployed.")
+              raise SystemExit(1)
+          except Exception as error:
+              print("Worker health probe failed:", repr(error))
+              raise
+          PY
