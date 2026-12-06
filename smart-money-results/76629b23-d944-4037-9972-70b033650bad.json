@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "requestId": "76629b23-d944-4037-9972-70b033650bad",
+  "symbol": "خپویش",
+  "thresholdToman": 100000000,
+  "windowMinutes": 0,
+  "fetchedAt": "2026-12-06T13:03:06.188932+00:00",
+  "stage": "complete",
+  "insCode": "4758266259250794",
+  "marketDate": "20261206",
+  "totalTrades": 50,
+  "session": {
+    "count": 5,
+    "valueToman": 729040546
+  },
+  "window": {
+    "count": 5,
+    "valueToman": 729040546
+  },
+  "largeTrades": [
+    {
+      "time": "11:35:07",
+      "priceIRR": 9010,
+      "volume": 154646,
+      "valueToman": 139336046
+    },
+    {
+      "time": "10:34:30",
+      "priceIRR": 9010,
+      "volume": 181000,
+      "valueToman": 163081000
+    },
+    {
+      "time": "09:43:17",
+      "priceIRR": 9010,
+      "volume": 125477,
+      "valueToman": 113054777
+    },
+    {
+      "time": "09:30:09",
+      "priceIRR": 9010,
+      "volume": 167023,
+      "valueToman": 150487723
+    },
+    {
+      "time": "09:26:25",
+      "priceIRR": 9010,
+      "volume": 181000,
+      "valueToman": 163081000
+    }
+  ],
+  "dataLimitations": {
+    "uniqueInvestors": false,
+    "direction": false,
+    "reason": "داده عمومی ریزمعاملات شناسه یکتای خریدار/فروشنده یا سمت آغازگر معامله را ارائه نمی‌کند."
+  }
+}
