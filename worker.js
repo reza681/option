@@ -691,7 +691,7 @@ export default {
         if (!Array.isArray(items)) items = [];
         const news = items.filter(item => item && typeof item === "object")
           .map(item => {
-            const title = String(item.title || item.fa_title || item.headline || item.news_title || item.subject || item.name || "").trim().replace(/\\s+/g, " ").slice(0, 300);
+            const title = String(item.title || item.fa_title || item.headline || item.news_title || item.subject || item.name || "").trim().replace(/\s+/g, " ").slice(0, 300);
             const rawUrl = String(item.url || item.link || item.permalink || item.href || "").trim();
             let url = "";
             try {
