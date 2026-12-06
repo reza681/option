@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-06T12:37:48.729Z",
+  "updatedAt": "2026-12-06T12:38:49.083Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,9 +9,9 @@ window.__PRICES__ = {
       "price": 4370170,
       "change": -28987,
       "changePercent": -0.00658921697952585,
-      "endDateTime": "2026-12-06T16:07:28+03:30",
-      "fetchedAt": "2026-12-06T12:37:48.729Z",
-      "checkedAt": "2026-12-06T12:37:48.729Z",
+      "endDateTime": "2026-12-06T16:07:56+03:30",
+      "fetchedAt": "2026-12-06T12:38:49.083Z",
+      "checkedAt": "2026-12-06T12:38:49.083Z",
       "error": null
     },
     "gold": {
@@ -21,25 +21,25 @@ window.__PRICES__ = {
       "price": 34059900,
       "change": -434438,
       "changePercent": -0.012594472750861315,
-      "endDateTime": "2026-12-06T16:07:33+03:30",
-      "fetchedAt": "2026-12-06T12:37:48.729Z",
-      "checkedAt": "2026-12-06T12:37:48.729Z",
+      "endDateTime": "2026-12-06T16:08:44+03:30",
+      "fetchedAt": "2026-12-06T12:38:49.083Z",
+      "checkedAt": "2026-12-06T12:38:49.083Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 1077450,
-      "change": -44103,
-      "changePercent": -0.03932315280686691,
-      "endDateTime": "2026-12-06T16:07:21+03:30",
-      "fetchedAt": "2026-12-06T12:37:48.729Z",
-      "checkedAt": "2026-12-06T12:37:48.729Z",
+      "price": 1077480,
+      "change": -44073,
+      "changePercent": -0.03929640418241492,
+      "endDateTime": "2026-12-06T16:08:34+03:30",
+      "fetchedAt": "2026-12-06T12:38:49.083Z",
+      "checkedAt": "2026-12-06T12:38:49.083Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-06T12:37:48.729Z",
+  "lastCheckedAt": "2026-12-06T12:38:49.083Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -57,7 +57,7 @@ window.__PRICES__ = {
     {
       "key": "bitumen",
       "ok": true,
-      "price": 1077450,
+      "price": 1077480,
       "changed": true
     }
   ]
