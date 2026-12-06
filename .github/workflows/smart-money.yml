@@ -1,0 +1,80 @@
+name: Fetch smart money trades
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: TSETMC symbol
+        required: true
+        type: string
+      threshold_toman:
+        description: Minimum trade value in toman
+        required: true
+        default: "200000000"
+        type: string
+      window_minutes:
+        description: Rolling window (0 = whole session)
+        required: true
+        default: "0"
+        type: choice
+        options:
+          - "0"
+          - "5"
+          - "15"
+          - "30"
+          - "60"
+      request_id:
+        description: Unique request UUID
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: smart-money-${{ inputs.request_id }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch TSETMC trades
+        env:
+          INPUT_SYMBOL: ${{ inputs.symbol }}
+          INPUT_THRESHOLD_TOMAN: ${{ inputs.threshold_toman }}
+          INPUT_WINDOW_MINUTES: ${{ inputs.window_minutes }}
+          INPUT_REQUEST_ID: ${{ inputs.request_id }}
+        run: python scripts/fetch-smart-money.py
+
+      - name: Commit result for the browser to retrieve
+        env:
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "smart-money-results/${REQUEST_ID}.json"
+          git commit -m "data: store smart money result ${REQUEST_ID}"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Result published."
+              exit 0
+            fi
+            echo "Push attempt ${attempt} failed; rebasing onto latest main."
+            git fetch origin main
+            git rebase origin/main
+            sleep 2
+          done
+          echo "Unable to publish smart money result after five attempts."
+          exit 1
