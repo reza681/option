@@ -104,33 +104,35 @@ def fetch_result(symbol, threshold_toman, window_minutes, request_id):
         code = candidate["insCode"]
         market_date = candidate["marketDate"]
         try:
-            # Latest-session endpoint first. It is the natural source for the
-            # current session and also works when the dated history endpoint
-            # temporarily returns an empty list during market hours.
-            print("Fetching latest-session ticks for", code, market_date, flush=True)
-            latest_payload = request_json(
-                "Trade/GetTrade/" + code,
-                "trade",
-                timeout=30,
-            )
-            latest_rows = latest_payload.get("trade")
-            if isinstance(latest_rows, list) and latest_rows:
-                trade_payload = {"tradeHistory": latest_rows}
-                selected = candidate
-                break
-
-            print("GetTrade empty; trying dated history for", code, market_date, flush=True)
+            # First request the dated history (the source already validated
+            # by our successful end-to-end smoke test).
+            print("Fetching dated TSETMC history for", code, market_date, flush=True)
             history_payload = request_json(
                 "Trade/GetTradeHistory/" + code + "/" + market_date + "/false",
                 "tradeHistory",
-                timeout=30,
+                timeout=40,
             )
             history_rows = history_payload.get("tradeHistory")
             if isinstance(history_rows, list) and history_rows:
                 trade_payload = history_payload
                 selected = candidate
                 break
-            raise RuntimeError("GetTrade و GetTradeHistory هر دو ریزمعامله‌ای برنگرداندند")
+
+            # During the live session the dated endpoint may be empty.
+            # Fall back to the last-session ticks; their dEven may be zero,
+            # so the market date from ClosingPrice/GetClosingPriceInfo is used.
+            print("Dated history empty; falling back to GetTrade for", code, flush=True)
+            latest_payload = request_json(
+                "Trade/GetTrade/" + code,
+                "trade",
+                timeout=35,
+            )
+            latest_rows = latest_payload.get("trade")
+            if isinstance(latest_rows, list) and latest_rows:
+                trade_payload = {"tradeHistory": latest_rows}
+                selected = candidate
+                break
+            raise RuntimeError("GetTradeHistory و GetTrade هر دو ریزمعامله‌ای برنگرداندند")
         except Exception as error:
             trade_errors.append(code + " (" + market_date + "): " + str(error))
             print("Trade fetch failed for", code, ":", str(error), flush=True)
