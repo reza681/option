@@ -82,7 +82,7 @@ async function findInsCode(api, symbol) {
   const searchRes = await fetch(api + "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol), {
     headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
     cf: { cacheTtl: 0 },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(20000),
   });
   if (!searchRes.ok) throw new Error("TSETMC search HTTP " + searchRes.status);
   const search = await searchRes.json();
@@ -114,7 +114,7 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
   // Prefer the lightweight latest-session trades endpoint. The full historical
   // endpoint can be very slow and frequently exceeds a Worker request deadline.
   const tradeResponse = await fetch(api + "Trade/GetTrade/" + encodeURIComponent(insCode), {
-    headers, cf: { cacheTtl: 5 }, signal: AbortSignal.timeout(12000),
+    headers, cf: { cacheTtl: 5 }, signal: AbortSignal.timeout(8000),
   });
   if (!tradeResponse.ok) throw new Error("TSETMC trades HTTP " + tradeResponse.status);
   const tradePayload = await tradeResponse.json();
