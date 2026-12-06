@@ -59,3 +59,15 @@
 
 ## نکته
 CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلیل Worker درخواست‌های هر دو action را فقط پس از اعتبارسنجی Turnstile می‌پذیرد. برای کنترل مصرف بیشتر، می‌توانید در Cloudflare برای مسیر Worker یک Rate Limiting Rule هم تعریف کنید.
+
+
+## ۸) فعال‌سازی نوار اخبار TGJU در صفحه Home
+
+کد صفحه `index.html` نوار اخبار را از مسیر عمومی `/?action=tgju-news` همین Worker می‌خواند. برای فعال شدن آن پس از تغییرات مخزن:
+
+1. فایل جدید `worker.js` را از شاخه `main` مخزن `reza681/option` باز کنید.
+2. در Cloudflare، Worker با نام `portfolio-price-refresh` را باز کنید و در **Edit code** کل کد فعلی را با محتوای تازهٔ `worker.js` جایگزین کنید.
+3. **Deploy** بزنید. تنظیمات `ALLOWED_ORIGIN`، `GITHUB_TOKEN` و `TURNSTILE_SECRET_KEY` را تغییر ندهید.
+4. صفحه Home را با `Ctrl+F5` تازه‌سازی کنید. نوار هر ۵ دقیقه اخبار را دوباره می‌خواند.
+
+این Worker برای درخواست خبر، مبدأ `https://reza681.github.io` را مجاز می‌کند و خبرها را از endpoint فهرست اخبار TGJU دریافت و به شکل JSON به صفحه می‌دهد. ثبت فایل در GitHub به‌تنهایی Worker فعال Cloudflare را Deploy نمی‌کند؛ مرحلهٔ Deploy بالا ضروری است.
