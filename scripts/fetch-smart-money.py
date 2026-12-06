@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "smart-money-results"
-HOSTS = ["https://cdn.tsetmc.com/api/", "https://cdn10.tsetmc.com/api/"]
+HOSTS = ["https://cdn.tsetmc.com/api/"]
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
     "Accept": "application/json, text/plain, */*",
@@ -60,7 +60,8 @@ def fetch_result(symbol, threshold_toman, window_minutes, request_id):
     }
     try:
         path = "Instrument/GetInstrumentSearch/" + urllib.parse.quote(symbol, safe="")
-        search = request_json(path, "instrumentSearch", timeout=30)
+        print("Searching TSETMC symbol:", symbol, flush=True)
+        search = request_json(path, "instrumentSearch", timeout=25)
         wanted = norm(symbol)
         matches = [row for row in (search.get("instrumentSearch") or [])
                    if norm(row.get("lVal18AFC")) == wanted and row.get("insCode")]
@@ -77,6 +78,7 @@ def fetch_result(symbol, threshold_toman, window_minutes, request_id):
     for row in matches[:10]:
         code = str(row.get("insCode"))
         try:
+            print("Getting TSETMC quote for", code, flush=True)
             quote_payload = request_json(
                 "ClosingPrice/GetClosingPriceInfo/" + urllib.parse.quote(code, safe=""),
                 "closingPriceInfo", timeout=20)
@@ -99,30 +101,39 @@ def fetch_result(symbol, threshold_toman, window_minutes, request_id):
     trade_payload = None
     trade_errors = []
     for candidate in candidates:
+        code = candidate["insCode"]
+        market_date = candidate["marketDate"]
         try:
-            path = "Trade/GetTradeHistory/" + candidate["insCode"] + "/" + candidate["marketDate"] + "/false"
-            trade_payload = request_json(path, "tradeHistory", timeout=40)
-            history_rows = trade_payload.get("tradeHistory")
-            if not isinstance(history_rows, list) or not history_rows:
-                # The dated endpoint can be empty during the live session.
-                # GetTrade returns the latest session's ticks; dEven is often 0
-                # there, so the quote's marketDate is used below as its date.
-                latest_payload = request_json(
-                    "Trade/GetTrade/" + candidate["insCode"],
-                    "trade",
-                    timeout=35,
-                )
-                latest_rows = latest_payload.get("trade")
-                if not isinstance(latest_rows, list) or not latest_rows:
-                    raise RuntimeError(
-                        "GetTradeHistory و GetTrade هر دو برای کد "
-                        + candidate["insCode"] + " فاقد ریزمعامله بودند"
-                    )
+            # Latest-session endpoint first. It is the natural source for the
+            # current session and also works when the dated history endpoint
+            # temporarily returns an empty list during market hours.
+            print("Fetching latest-session ticks for", code, market_date, flush=True)
+            latest_payload = request_json(
+                "Trade/GetTrade/" + code,
+                "trade",
+                timeout=30,
+            )
+            latest_rows = latest_payload.get("trade")
+            if isinstance(latest_rows, list) and latest_rows:
                 trade_payload = {"tradeHistory": latest_rows}
-            selected = candidate
-            break
+                selected = candidate
+                break
+
+            print("GetTrade empty; trying dated history for", code, market_date, flush=True)
+            history_payload = request_json(
+                "Trade/GetTradeHistory/" + code + "/" + market_date + "/false",
+                "tradeHistory",
+                timeout=30,
+            )
+            history_rows = history_payload.get("tradeHistory")
+            if isinstance(history_rows, list) and history_rows:
+                trade_payload = history_payload
+                selected = candidate
+                break
+            raise RuntimeError("GetTrade و GetTradeHistory هر دو ریزمعامله‌ای برنگرداندند")
         except Exception as error:
-            trade_errors.append(candidate["insCode"] + " (" + candidate["marketDate"] + "): " + str(error))
+            trade_errors.append(code + " (" + market_date + "): " + str(error))
+            print("Trade fetch failed for", code, ":", str(error), flush=True)
             time.sleep(0.2)
     if not selected:
         return {**common, "stage": "trade-history",
