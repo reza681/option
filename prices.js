@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-06T11:55:48.733Z",
+  "updatedAt": "2026-12-06T11:56:49.032Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -11,7 +11,7 @@ window.__PRICES__ = {
       "changePercent": -0.002083808329641338,
       "endDateTime": "2026-12-06T15:25:41+03:30",
       "fetchedAt": "2026-12-06T11:55:48.733Z",
-      "checkedAt": "2026-12-06T11:55:48.733Z",
+      "checkedAt": "2026-12-06T11:56:49.032Z",
       "error": null
     },
     "gold": {
@@ -21,32 +21,32 @@ window.__PRICES__ = {
       "price": 34300000,
       "change": -194338,
       "changePercent": -0.0056339101217133085,
-      "endDateTime": "2026-12-06T15:25:39+03:30",
-      "fetchedAt": "2026-12-06T11:55:48.733Z",
-      "checkedAt": "2026-12-06T11:55:48.733Z",
+      "endDateTime": "2026-12-06T15:25:57+03:30",
+      "fetchedAt": "2026-12-06T11:56:49.032Z",
+      "checkedAt": "2026-12-06T11:56:49.032Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 1079200,
-      "change": -42353,
-      "changePercent": -0.03776281638050097,
-      "endDateTime": "2026-12-06T15:25:16+03:30",
-      "fetchedAt": "2026-12-06T11:55:48.733Z",
-      "checkedAt": "2026-12-06T11:55:48.733Z",
+      "price": 1079000,
+      "change": -42553,
+      "changePercent": -0.03794114054351422,
+      "endDateTime": "2026-12-06T15:26:16+03:30",
+      "fetchedAt": "2026-12-06T11:56:49.032Z",
+      "checkedAt": "2026-12-06T11:56:49.032Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-06T11:55:48.733Z",
+  "lastCheckedAt": "2026-12-06T11:56:49.032Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
       "price": 4389990,
-      "changed": true
+      "changed": false
     },
     {
       "key": "gold",
@@ -57,7 +57,7 @@ window.__PRICES__ = {
     {
       "key": "bitumen",
       "ok": true,
-      "price": 1079200,
+      "price": 1079000,
       "changed": true
     }
   ]
