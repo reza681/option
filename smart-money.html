@@ -182,23 +182,37 @@ tbody tr:nth-child(even){background:#fafbfe}
   }
   function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
   async function waitForResult(requestId){
-    const maxAttempts=75;
-    for(let attempt=1;attempt<=maxAttempts;attempt++){
+    const deadline=Date.now()+5*60*1000;
+    let attempts=0, timeouts=0;
+    while(Date.now()<deadline){
       await sleep(4000);
-      setStatus("در حال دریافت داده از TSETMC در GitHub Actions… ("+fmt(attempt)+")",false);
+      attempts++;
+      setStatus("در حال دریافت داده از TSETMC در GitHub Actions… ("+fmt(attempts)+")",false);
       const url=WORKER_URL+"?"+new URLSearchParams({action:"smart-money-result",id:requestId}).toString();
-      const {response,data}=await requestJson(url,{},15000);
+      let response,data;
+      try{
+        ({response,data}=await requestJson(url,{},15000));
+        timeouts=0;
+      }catch(error){
+        if(error&&error.name==="AbortError"){
+          timeouts++;
+          setStatus("پاسخ نتیجه از Worker با تأخیر مواجه شد؛ در حال تلاش مجدد ("+fmt(timeouts)+")…",false);
+          if(timeouts>=5)throw new Error("Worker در پنج تلاش متوالی برای خواندن نتیجه پاسخ نداد. درخواست پردازش ثبت شده؛ وضعیت اتصال Worker یا انتشار نتیجه در GitHub باید بررسی شود.");
+          continue;
+        }
+        throw error;
+      }
       if(response.status===202||data.pending)continue;
       if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
       if(data.requestId!==requestId)throw new Error("شناسه نتیجه با درخواست مطابقت ندارد.");
       if(!data.ok)throw new Error(data.error||"دریافت اطلاعات بازار ناموفق بود.");
       return data;
     }
-    throw new Error("پردازش بیش از پنج دقیقه طول کشید. دوباره درخواست بده؛ نتیجه ممکن است هنوز در حال آماده‌شدن باشد.");
+    throw new Error("پردازش بیش از پنج دقیقه طول کشید. درخواست ثبت شده، اما نتیجه هنوز منتشر نشده است.");
   }
   async function checkWorkerHealth(){
     const url=WORKER_URL+"?action=smart-money-health&_ts="+Date.now();
-    const {response,data}=await requestJson(url,{},9000);
+    const {response,data}=await requestJson(url,{},15000);
     if(!response.ok||!data.ok){
       if(response.status===405||response.status===404)
         throw new Error("نسخه جدید Worker هنوز Deploy نشده است. ابتدا worker.js را در Cloudflare جایگزین و Deploy کن.");
@@ -215,6 +229,7 @@ tbody tr:nth-child(even){background:#fafbfe}
     return data;
   }
   async function load(){
+    let requestPhase="بررسی سلامت Worker";
     const symbol=$("symbol").value.trim();
     const threshold=Number($("threshold").value);
     const period=Number($("period").value);
@@ -228,8 +243,10 @@ tbody tr:nth-child(even){background:#fafbfe}
       setStatus("در حال بررسی نسخه و تنظیمات Worker…",false);
       await checkWorkerHealth();
       setStatus("در حال آماده‌سازی تأیید امنیتی…",false);
+      requestPhase="تأیید امنیتی Cloudflare";
       const turnstileToken=await getTurnstileToken();
       setStatus("درخواست در حال ارسال به صف پردازش…",false);
+      requestPhase="ارسال درخواست اولیه به Worker";
       const body={
         action:"smart-money-trades",
         symbol,
@@ -241,14 +258,17 @@ tbody tr:nth-child(even){background:#fafbfe}
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
         body:JSON.stringify(body)
-      },22000);
+      },30000);
       if(!response.ok||!data.accepted)throw new Error(data.error||data.detail||("HTTP "+response.status));
       setStatus("درخواست ثبت شد؛ پردازش در GitHub Actions آغاز می‌شود…",false);
+      requestPhase="خواندن نتیجه از Worker";
       const result=await waitForResult(data.requestId);
       render(result);
       setStatus("دریافت موفق در "+new Date(result.fetchedAt).toLocaleTimeString("fa-IR")+"؛ داده‌ها مربوط به آخرین جلسه معاملاتی در دسترس TSETMC هستند.",false);
     }catch(error){
-      const message=error&&error.name==="AbortError"?"مهلت ارتباط با Worker تمام شد.":String(error&&error.message||error);
+      const message=error&&error.name==="AbortError"?
+        "پاسخ در مهلت مقرر دریافت نشد؛ مرحله: "+requestPhase+".":
+        String(error&&error.message||error);
       setStatus("خطا در دریافت اطلاعات: "+message,true);
     }finally{$("refresh").disabled=false;}
   }
