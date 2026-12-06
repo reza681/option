@@ -111,22 +111,18 @@ async function fetchSmartMoneyTrades(symbol, thresholdToman, windowMinutes) {
     "Referer": "https://www.tsetmc.com/",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
   };
-  const quoteResponse = await fetch(api + "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(insCode), {
-    headers, cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(15000),
+  // Prefer the lightweight latest-session trades endpoint. The full historical
+  // endpoint can be very slow and frequently exceeds a Worker request deadline.
+  const tradeResponse = await fetch(api + "Trade/GetTrade/" + encodeURIComponent(insCode), {
+    headers, cf: { cacheTtl: 5 }, signal: AbortSignal.timeout(12000),
   });
-  if (!quoteResponse.ok) throw new Error("TSETMC quote HTTP " + quoteResponse.status);
-  const quotePayload = await quoteResponse.json();
-  const quote = quotePayload.closingPriceInfo || {};
-  const marketDate = String(quote.dEven || "");
-  if (!/^\d{8}$/.test(marketDate)) throw new Error("تاریخ آخرین جلسه معاملاتی از TSETMC دریافت نشد.");
-
-  const tradeResponse = await fetch(api + "Trade/GetTradeHistory/" + encodeURIComponent(insCode) + "/" + marketDate + "/false", {
-    headers, cf: { cacheTtl: 0 }, signal: AbortSignal.timeout(25000),
-  });
-  if (!tradeResponse.ok) throw new Error("TSETMC trade history HTTP " + tradeResponse.status);
+  if (!tradeResponse.ok) throw new Error("TSETMC trades HTTP " + tradeResponse.status);
   const tradePayload = await tradeResponse.json();
-  const rawTrades = Array.isArray(tradePayload.tradeHistory) ? tradePayload.tradeHistory : [];
-  if (!rawTrades.length) throw new Error("TSETMC برای این نماد در تاریخ " + marketDate + " ریزمعامله‌ای برنگرداند.");
+  const rawTrades = Array.isArray(tradePayload.trade) ? tradePayload.trade : [];
+  if (!rawTrades.length) throw new Error("TSETMC فعلاً ریزمعامله‌ای برای این نماد برنگرداند؛ ممکن است نماد معامله نشده باشد یا سرویس معاملات موقتاً پاسخ ندهد.");
+
+  const marketDate = String(rawTrades.find(row => row && row.dEven)?.dEven || "");
+  if (!/^\\d{8}$/.test(marketDate)) throw new Error("تاریخ معاملات از پاسخ TSETMC قابل تشخیص نیست.");
 
   const valid = rawTrades.filter(row =>
     row && row.canceled !== true && Number(row.pTran) > 0 && Number(row.qTitTran) > 0 &&
