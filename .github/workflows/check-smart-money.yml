@@ -141,7 +141,8 @@ jobs:
           assert 'action") === "smart-money-result"' in worker
           assert 'smart-money-results/' in worker
           assert 'smart-money-health' in worker
-          assert 'AbortSignal.timeout(8000)' in worker
+          assert 'AbortSignal.timeout(timeoutMs)' in worker
+          assert 'allowedOrigin, 8000' in worker
           assert 'AbortSignal.timeout(10000)' in worker
           assert 'smart-money-async-2026-12-06-r2' in worker
           assert 'smart-money-async-2026-12-06-r2' in Path("smart-money.html").read_text(encoding="utf-8")
