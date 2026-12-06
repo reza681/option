@@ -182,7 +182,7 @@ tbody tr:nth-child(even){background:#fafbfe}
   }
   function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
   async function waitForResult(requestId){
-    const maxAttempts=36;
+    const maxAttempts=75;
     for(let attempt=1;attempt<=maxAttempts;attempt++){
       await sleep(4000);
       setStatus("در حال دریافت داده از TSETMC در GitHub Actions… ("+fmt(attempt)+")",false);
@@ -194,7 +194,7 @@ tbody tr:nth-child(even){background:#fafbfe}
       if(!data.ok)throw new Error(data.error||"دریافت اطلاعات بازار ناموفق بود.");
       return data;
     }
-    throw new Error("پردازش بیش از دو دقیقه طول کشید. دوباره درخواست بده؛ نتیجه ممکن است هنوز در حال آماده‌شدن باشد.");
+    throw new Error("پردازش بیش از پنج دقیقه طول کشید. دوباره درخواست بده؛ نتیجه ممکن است هنوز در حال آماده‌شدن باشد.");
   }
   async function load(){
     const symbol=$("symbol").value.trim();
