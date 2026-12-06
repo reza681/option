@@ -267,7 +267,7 @@ async function verifySessionToken(env, token) {
 function corsHeaders(origin, allowedOrigin) {
   return {
     "Access-Control-Allow-Origin": origin === allowedOrigin ? origin : "null",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
@@ -665,7 +665,44 @@ export default {
     const cors = corsHeaders(origin, allowedOrigin);
     if (!allowedOrigin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
+
+    // Public, read-only TGJU news feed. Origin is still restricted by ALLOWED_ORIGIN.
+    if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "tgju-news") {
+      try {
+        const upstream = await fetch("https://api.tgju.org/v1/news/list?count=20", {
+          headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0 (compatible; PortfolioNewsTicker/1.0)" },
+          cf: { cacheTtl: 60, cacheEverything: true },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!upstream.ok) return json({ error: "TGJU news source returned HTTP " + upstream.status }, 502, cors);
+        const payload = await upstream.json();
+        const responseData = payload && payload.response;
+        let items = responseData && responseData.items;
+        if (items && !Array.isArray(items)) items = items.data || items.news || [];
+        if (!Array.isArray(items)) items = (responseData && (responseData.news || responseData.list)) || [];
+        const news = items.filter(item => item && typeof item === "object")
+          .map(item => {
+            const title = String(item.title || item.name || "").trim().slice(0, 300);
+            const rawUrl = String(item.url || item.link || "").trim();
+            let url = "";
+            try {
+              if (rawUrl) {
+                const parsed = new URL(rawUrl, "https://www.tgju.org");
+                if (parsed.protocol === "https:" && (parsed.hostname === "tgju.org" || parsed.hostname.endsWith(".tgju.org"))) url = parsed.href;
+              }
+            } catch {}
+            return { title, url };
+          })
+          .filter(item => item.title);
+        return new Response(JSON.stringify({ news, source: "TGJU", fetchedAt: new Date().toISOString() }), {
+          status: 200,
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=45", ...cors },
+        });
+      } catch (error) {
+        return json({ error: String(error && error.message || error).slice(0, 180) }, 502, cors);
+      }
+    }
+\n    if (request.method !== "POST") return json({ error: "Method not allowed." }, 405, cors);
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
