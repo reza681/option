@@ -15,11 +15,77 @@ h1{font-size:25px;margin:0 0 10px;font-weight:800}.subtitle{font-size:14px;color
 .card:hover{transform:translateY(-6px);box-shadow:0 24px 48px #003d3045}.ico{width:72px;height:72px;border-radius:17px;background:linear-gradient(140deg,#0aa77c,#087b61);display:grid;place-items:center;font-size:35px;margin-bottom:17px;color:#fff}.ico svg{width:46px;height:46px;display:block}
 .card h2{font-size:18px;margin:0 0 10px;font-weight:800}.card p{font-size:13px;line-height:1.9;color:#718096;margin:0;max-width:230px}
 @media(max-width:720px){.cards{grid-template-columns:1fr;max-width:390px}.card{min-height:190px}.subtitle{margin-bottom:25px}body{align-items:flex-start;padding-top:48px}}
-</style></head>
-<body><main class="wrap">
+
+/* TGJU live news ticker */
+body{padding-top:76px}
+.news-ticker{position:fixed;top:0;left:0;right:0;z-index:1000;height:46px;display:flex;align-items:center;gap:0;background:#f7f7f7;color:#252525;border-bottom:1px solid #e6e6e6;box-shadow:0 2px 8px #0000000a;direction:rtl;font-size:13px}
+.news-ticker-label{height:100%;min-width:105px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;color:#333;border-left:1px solid #e5e5e5;white-space:nowrap}
+.news-ticker-label .live-dot{width:8px;height:8px;border-radius:50%;background:#f28c28;box-shadow:0 0 0 3px #f28c2820}
+.news-ticker-window{height:100%;overflow:hidden;flex:1;display:flex;align-items:center;direction:rtl}
+.news-ticker-track{display:flex;align-items:center;flex:0 0 auto;width:max-content;white-space:nowrap;animation:tgjuTickerScroll 75s linear infinite;will-change:transform}
+.news-ticker:hover .news-ticker-track{animation-play-state:paused}
+.news-ticker-item{display:inline-flex;align-items:center;gap:9px;padding:0 24px;color:#30343b;text-decoration:none;white-space:nowrap}
+.news-ticker-item:hover{color:#d97706}
+.news-ticker-item:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#f28c28}
+.news-ticker-status{padding:0 18px;color:#777;font-size:12px;white-space:nowrap}
+@keyframes tgjuTickerScroll{from{transform:translateX(0)}to{transform:translateX(50%)}}
+@media(max-width:600px){body{padding-top:64px}.news-ticker{height:42px;font-size:11px}.news-ticker-label{min-width:78px;padding:0 9px}.news-ticker-status{display:none}.news-ticker-item{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){.news-ticker-track{animation:none}}
+\n</style></head>
+<body>
+<div class="news-ticker" id="tgju-news-ticker" aria-label="اخبار اقتصادی">
+  <div class="news-ticker-label"><span class="live-dot"></span><span>اخبار اقتصادی</span></div>
+  <div class="news-ticker-window"><div class="news-ticker-track" id="tgju-news-track"><span class="news-ticker-status">در حال دریافت جدیدترین اخبار TGJU…</span></div></div>
+  <div class="news-ticker-status" id="tgju-news-status">TGJU</div>
+</div>
+<main class="wrap">
 <div class="hello"><img src="./favicon.svg?v=20261206-3" alt="نشان برنامه"></div><h1>خوش آمدید!</h1><div class="subtitle">برای ادامه، برنامه مورد نظر خود را انتخاب کنید</div>
 <div class="cards">
 <a class="card" href="portfolio-pie.html"><div class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="none" stroke="white" stroke-width="5"/><path d="M24 6v18h18A18 18 0 0 0 24 6Z" fill="white"/><path d="M24 24 11.3 36.7A18 18 0 0 0 42 24H24Z" fill="white" opacity=".55"/></svg></div><h2>پای چارت پرتفوی</h2><p>نمودار پرتفوی و قیمت لحظه‌ای دارایی‌ها</p></a>
 <a class="card" href="options.html"><div class="ico"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 39h36" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity=".65"/><path d="m7 31 8-12 7 9 7-19 6 16 6-10" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m34 15 7-1-1 7" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="m20 6 3 3-3 3" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg></div><h2>آپشن</h2><p>همان برنامه تحلیل استراتژی اختیار معامله</p></a>
 <a class="card" href="algorithm-unit.html?v=20261206-1"><div class="ico" style="font-size:40px">🤖</div><h2>واحد الگوریتم</h2><p>ورود اطلاعات معاملات و محاسبه سود و زیان بین دو تاریخ</p></a>
-</div></main></body></html>
+</div></main>
+<script>
+(function(){
+  const track = document.getElementById("tgju-news-track");
+  const status = document.getElementById("tgju-news-status");
+  const endpoint = "https://portfolio-price-refresh.rezaabdolahi10.workers.dev/?action=tgju-news";
+  function showMessage(message){ track.textContent = ""; const span=document.createElement("span"); span.className="news-ticker-status"; span.textContent=message; track.appendChild(span); }
+  function safeLink(raw){
+    try { const u=new URL(raw); return u.protocol==="https:" && (u.hostname==="tgju.org" || u.hostname.endsWith(".tgju.org")) ? u.href : "https://www.tgju.org/"; }
+    catch(_){ return "https://www.tgju.org/"; }
+  }
+  async function loadNews(){
+    try{
+      const response=await fetch(endpoint,{method:"GET",cache:"no-store",headers:{"Accept":"application/json"}});
+      if(!response.ok) throw new Error("HTTP "+response.status);
+      const data=await response.json();
+      const items=Array.isArray(data.news)?data.news:[];
+      if(!items.length) throw new Error("خبر تازه‌ای دریافت نشد");
+      track.textContent="";
+      const makeSet=()=>{
+        const fragment=document.createDocumentFragment();
+        items.forEach(item=>{
+          const a=document.createElement("a");
+          a.className="news-ticker-item";
+          a.href=safeLink(item.url||"");
+          a.target="_blank"; a.rel="noopener noreferrer";
+          a.textContent=String(item.title||"").slice(0,300);
+          fragment.appendChild(a);
+        });
+        return fragment;
+      };
+      track.appendChild(makeSet());
+      track.appendChild(makeSet());
+      track.style.animationDuration=Math.max(45,items.reduce((n,x)=>n+String(x.title||"").length,0)/3)+"s";
+      status.textContent="TGJU";
+    }catch(error){
+      showMessage("دریافت اخبار TGJU با خطا مواجه شد؛ برای مشاهده اخبار وارد سایت TGJU شوید.");
+      status.textContent="TGJU";
+    }
+  }
+  loadNews();
+  window.setInterval(loadNews,5*60*1000);
+})();
+</script>
+\n</body></html>
