@@ -8,13 +8,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
 :root{--bg:#f4f6fb;--ink:#182235;--muted:#68758a;--line:#e2e8f0;--blue:#315ee8;--green:#16834a;--red:#c13b48}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink)}header{background:#172554;color:#fff;padding:19px max(20px,calc((100% - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px}header h1{font-size:21px;margin:0}header a{color:#dbeafe;text-decoration:none;font-size:13px}main{max-width:1200px;margin:24px auto;padding:0 18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer;color:var(--muted)}.tab.active{background:#eaf0ff;border-color:#b9c9ff;color:#244ac4;font-weight:700}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 5px 18px #1d2c4a06}.panel h2{font-size:16px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input,.field select{width:100%;border:1px solid #d8dfeb;border-radius:9px;padding:10px;font:inherit;background:#fff;min-width:0}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:#fff;font:inherit;font-size:13px;cursor:pointer}.btn.secondary{background:#edf1f7;color:#344054}.btn.danger{background:#fff0f0;color:#b42332}.hint{font-size:12px;color:var(--muted);line-height:1.9;margin-top:10px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{padding:11px 10px;border-bottom:1px solid #edf0f5;text-align:center}th{background:#f7f9fc;color:#526078;font-weight:700}.empty{text-align:center;color:#98a2b3;padding:28px}.status{font-size:12px;color:var(--muted);margin-top:10px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{background:#f7f9fd;border:1px solid var(--line);border-radius:12px;padding:14px}.metric small{color:var(--muted)}.metric strong{display:block;font-size:19px;margin-top:7px}.profit{color:var(--green)}.loss{color:var(--red)}.hidden{display:none!important}.dategrid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.report-tools{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}.btn.export{background:#087e67}.btn.pdf{background:#b54708}.report-panel{border-top:3px solid var(--blue)}.report-panel h2{font-size:18px}.tablewrap table{min-width:1050px}.tablewrap tbody tr:nth-child(even){background:#fafbfe}.tablewrap tbody tr:hover{background:#f0f5ff}.tablewrap td{font-variant-numeric:tabular-nums}.tablewrap th{position:sticky;top:0;z-index:1}.metric strong{font-variant-numeric:tabular-nums}.panel{box-shadow:0 8px 26px #1725540a}.btn{transition:filter .15s,transform .15s}.btn:hover{filter:brightness(.96);transform:translateY(-1px)}.status{line-height:1.9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Vazirmatn,Tahoma,sans-serif;color:var(--ink)}header{background:#172554;color:#fff;padding:19px max(20px,calc((100% - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:15px}header h1{font-size:21px;margin:0}header a{color:#dbeafe;text-decoration:none;font-size:13px}main{max-width:1200px;margin:24px auto;padding:0 18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer;color:var(--muted)}.tab.active{background:#eaf0ff;border-color:#b9c9ff;color:#244ac4;font-weight:700}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 5px 18px #1d2c4a06}.panel h2{font-size:16px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.field input,.field select{width:100%;border:1px solid #d8dfeb;border-radius:9px;padding:10px;font:inherit;background:#fff;min-width:0}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:#fff;font:inherit;font-size:13px;cursor:pointer}.btn.secondary{background:#edf1f7;color:#344054}.btn.danger{background:#fff0f0;color:#b42332}.hint{font-size:12px;color:var(--muted);line-height:1.9;margin-top:10px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th,td{padding:11px 10px;border-bottom:1px solid #edf0f5;text-align:center}th{background:#f7f9fc;color:#526078;font-weight:700}.empty{text-align:center;color:#98a2b3;padding:28px}.status{font-size:12px;color:var(--muted);margin-top:10px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{background:#f7f9fd;border:1px solid var(--line);border-radius:12px;padding:14px}.metric small{color:var(--muted)}.metric strong{display:block;font-size:19px;margin-top:7px}.profit{color:var(--green)}.loss{color:var(--red)}.hidden{display:none!important}.dategrid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.mwrr-controls{display:grid;grid-template-columns:1fr 1fr 190px auto;gap:12px;align-items:end}.mwrr-chart{width:100%;overflow-x:auto}.mwrr-chart svg{display:block;width:100%;min-width:580px;height:auto}.mwrr-chart text{font-family:Vazirmatn,Tahoma,sans-serif}.report-tools{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}.btn.export{background:#087e67}.btn.pdf{background:#b54708}.report-panel{border-top:3px solid var(--blue)}.report-panel h2{font-size:18px}.tablewrap table{min-width:1050px}.tablewrap tbody tr:nth-child(even){background:#fafbfe}.tablewrap tbody tr:hover{background:#f0f5ff}.tablewrap td{font-variant-numeric:tabular-nums}.tablewrap th{position:sticky;top:0;z-index:1}.metric strong{font-variant-numeric:tabular-nums}.panel{box-shadow:0 8px 26px #1725540a}.btn{transition:filter .15s,transform .15s}.btn:hover{filter:brightness(.96);transform:translateY(-1px)}.status{line-height:1.9}
 .alg-cloud-status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.alg-cloud-actions{display:flex;gap:8px;flex-wrap:wrap}.alg-cloud-meta{font-size:11px;color:var(--muted)}.alg-cloud-panel{border-inline-start:4px solid #315ee8}.alg-cloud-panel .status{margin-top:8px}
 #reportTable{border:1px solid #d5deeb}
 #reportTable th,#reportTable td{border-bottom:1px solid #edf1f6;border-inline-start:1px solid #cbd5e1}
 #reportTable thead th{border-bottom:1px solid #dbe3ee}
 #reportTable tr.total-row td{font-weight:800;background:#eef3fb;border-top:2px solid #94a3b8}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.dategrid{grid-template-columns:1fr 1fr}.dategrid button{grid-column:1/-1}}@media(max-width:480px){.grid,.dategrid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.dategrid{grid-template-columns:1fr 1fr}.dategrid button{grid-column:1/-1}.mwrr-controls{grid-template-columns:1fr 1fr}.mwrr-controls button{grid-column:1/-1}}@media(max-width:480px){.grid,.dategrid,.mwrr-controls{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 </style></head>
 <body><header><h1>واحد الگوریتم</h1><a href="index.html">← بازگشت به صفحه خانه</a></header>
 <main>
@@ -35,9 +35,10 @@
 <div class="panel">
  <h2>محاسبه بازده وزنی پول (MWRR)</h2>
  <p class="hint">محاسبه بر اساس روش XIRR و جریان‌های نقدی واقعی انجام می‌شود: ارزش پرتفوی در ابتدای دوره به‌عنوان سرمایه اولیه، واریزها و برداشت‌ها در تاریخ وقوع، و ارزش نهایی پرتفوی در پایان دوره. خرید و فروش بین دارایی‌های داخل پرتفوی، جریان نقدی خارجی محسوب نمی‌شود.</p>
- <div class="dategrid">
+ <div class="mwrr-controls">
   <div class="field"><label>تاریخ ابتدای دوره</label><input id="mwrrFromDate" type="text" inputmode="numeric" placeholder="1405/09/01"></div>
   <div class="field"><label>تاریخ پایان دوره</label><input id="mwrrToDate" type="text" inputmode="numeric" placeholder="1405/09/30"></div>
+  <div class="field"><label>دوره نمایش نمودار</label><select id="mwrrInterval"><option value="daily">روزانه</option><option value="weekly">هفتگی</option></select></div>
   <button class="btn" id="calcMwrr">محاسبه MWRR</button>
  </div>
  <div id="mwrrStatus" class="status"></div>
@@ -46,6 +47,12 @@
  <div class="metric"><small>بازده وزنی پول سالانه (MWRR)</small><strong id="mwrrRate">—</strong></div>
  <div class="metric"><small>ارزش پرتفوی ابتدای دوره</small><strong id="mwrrStart">—</strong></div>
  <div class="metric"><small>ارزش پرتفوی پایان دوره</small><strong id="mwrrEnd">—</strong></div>
+</div>
+<div id="mwrrChartPanel" class="panel hidden">
+ <h2>نمودار روند MWRR</h2>
+ <p class="hint">هر نقطه، نرخ سالانه‌شده MWRR از ابتدای دوره تا همان تاریخ است. در حالت هفتگی، آخرین روز دارای داده در هر هفته شمسی نمایش داده می‌شود.</p>
+ <div id="mwrrChart" class="mwrr-chart"></div>
+ <div id="mwrrChartStatus" class="status"></div>
 </div>
 </section>
 </main>
@@ -569,6 +576,104 @@ function calculateXirr(flows){
  roots.sort((a,b)=>Math.abs(a)-Math.abs(b));
  return Math.expm1(roots[0])*100;
 }
+function mwrrWeekStart(iso){
+ const d=new Date(iso+'T12:00:00Z'),offset=(d.getUTCDay()+1)%7;
+ d.setUTCDate(d.getUTCDate()-offset);
+ return d.toISOString().slice(0,10);
+}
+function escapeMwrrSvg(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+async function buildMwrrChartPoints(from,to,interval,startValue){
+ const ledger=trades.map(t=>({...t,_date:parseDate(t.date),_kind:classify(t)})).filter(t=>t._date<=to).sort((a,b)=>a._date.localeCompare(b._date));
+ const symbols=[...new Set(ledger.filter(t=>(t._kind==='buy'||t._kind==='sell')&&String(t.symbol||'').trim()).map(t=>String(t.symbol).trim()))];
+ const histories=new Map();
+ for(let offset=0;offset<symbols.length;offset+=4){
+  const batch=await Promise.all(symbols.slice(offset,offset+4).map(async symbol=>{
+   const code=await findCode(symbol),raw=await historyFor(code),prices=new Map();
+   raw.forEach(row=>{
+    const key=String(row.date||'').replace(/\D/g,'').slice(0,8),price=Number(row.price);
+    if(key.length===8&&price>0)prices.set(key.slice(0,4)+'-'+key.slice(4,6)+'-'+key.slice(6,8),price);
+   });
+   try{
+    const latest=await priceAt(symbol,to),key=String(latest.date||'').replace(/\D/g,'').slice(0,8);
+    if(key.length===8&&Number(latest.price)>0)prices.set(key.slice(0,4)+'-'+key.slice(4,6)+'-'+key.slice(6,8),Number(latest.price));
+   }catch(e){}
+   return{symbol,prices:[...prices.entries()].map(([date,price])=>({date,price})).sort((a,b)=>a.date.localeCompare(b.date))};
+  }));
+  batch.forEach(item=>histories.set(item.symbol,item.prices));
+ }
+ const dateSet=new Set();
+ histories.forEach(rows=>rows.forEach(row=>{if(row.date>from&&row.date<=to)dateSet.add(row.date)}));
+ ledger.forEach(t=>{if(t._date>from&&t._date<=to)dateSet.add(t._date)});
+ dateSet.add(to);
+ let dates=[...dateSet].sort();
+ if(interval==='weekly'){
+  const weeks=new Map();dates.forEach(date=>weeks.set(mwrrWeekStart(date),date));
+  dates=[...weeks.values()].sort();
+ }
+ if(!dates.length)throw Error('در بازه انتخاب‌شده نقطه‌ای برای رسم نمودار وجود ندارد.');
+ if(interval==='daily'&&dates.length>600)throw Error('تعداد نقاط روزانه بیش از ۶۰۰ روز است. برای این بازه، نمایش هفتگی را انتخاب کنید یا بازه کوتاه‌تری بدهید.');
+ const priceAtDate=(symbol,date)=>{
+  const rows=histories.get(symbol)||[];let lo=0,hi=rows.length-1,answer=null;
+  while(lo<=hi){const mid=(lo+hi)>>1;if(rows[mid].date<=date){answer=rows[mid].price;lo=mid+1}else hi=mid-1}
+  return answer;
+ };
+ const points=[];
+ for(const date of dates){
+  if(date<=from)continue;
+  const quantities=new Map();let cash=0;
+  ledger.forEach(t=>{
+   if(t._date>date)return;
+   const amount=amountOf(t);
+   if(t._kind==='buy'){const s=String(t.symbol||'').trim();quantities.set(s,(quantities.get(s)||0)+Math.abs(n(t.qty)));cash-=amount}
+   else if(t._kind==='sell'){const s=String(t.symbol||'').trim();quantities.set(s,(quantities.get(s)||0)-Math.abs(n(t.qty)));cash+=amount}
+   else if(t._kind==='deposit')cash+=amount;
+   else if(t._kind==='withdraw')cash-=amount;
+  });
+  let endValue=cash;const missing=[];
+  quantities.forEach((qty,symbol)=>{
+   if(Math.abs(qty)<1e-10)return;
+   const price=priceAtDate(symbol,date);
+   if(!(price>0)){missing.push(symbol);return}
+   endValue+=qty*price;
+  });
+  if(missing.length)throw Error('قیمت تاریخی این نمادها برای نمودار در '+displayDate(date)+' در دسترس نیست: '+missing.join('، '));
+  const flows=[{date:from,amount:-Number(startValue||0)}];
+  ledger.filter(t=>t._date>=from&&t._date<=date&&(t._kind==='deposit'||t._kind==='withdraw')).forEach(t=>{
+   const amount=amountOf(t);flows.push({date:t._date,amount:t._kind==='deposit'?-amount:amount});
+  });
+  flows.push({date,amount:endValue});
+  try{const rate=calculateXirr(flows);if(Number.isFinite(rate))points.push({date,rate})}catch(e){}
+ }
+ if(!points.length)throw Error('برای نقاط این بازه نرخ MWRR قابل محاسبه نبود. تاریخ‌ها و جریان‌های نقدی را بررسی کنید.');
+ return points;
+}
+function renderMwrrChart(points){
+ const valid=points.filter(p=>Number.isFinite(p.rate));
+ if(!valid.length){$('mwrrChart').textContent='داده قابل رسم وجود ندارد.';return}
+ const width=960,height=350,left=92,right=28,top=24,bottom=72,plotW=width-left-right,plotH=height-top-bottom;
+ const values=valid.map(p=>p.rate);let min=Math.min(0,...values),max=Math.max(0,...values);
+ if(max-min<0.0001){const pad=Math.max(1,Math.abs(max)*0.1);min-=pad;max+=pad}
+ const pad=(max-min)*0.12,yMin=min-pad,yMax=max+pad;
+ const xAt=i=>left+(valid.length===1?plotW/2:i*plotW/(valid.length-1)),yAt=v=>top+(yMax-v)/(yMax-yMin)*plotH;
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="نمودار روند تجمعی MWRR">';
+ svg+='<defs><linearGradient id="mwrrArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#315ee8" stop-opacity=".22"/><stop offset="100%" stop-color="#315ee8" stop-opacity=".015"/></linearGradient></defs>';
+ for(let i=0;i<=4;i++){
+  const value=yMin+(yMax-yMin)*i/4,y=yAt(value);
+  svg+='<line x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'" stroke="'+(Math.abs(value)<1e-8?'#94a3b8':'#e7ebf2')+'" stroke-width="'+(Math.abs(value)<1e-8?1.8:1)+'" stroke-dasharray="'+(Math.abs(value)<1e-8?'':'4 5')+'"/>';
+  svg+='<text x="'+(left-12)+'" y="'+(y+4)+'" fill="#64748b" font-size="12" text-anchor="end">'+escapeMwrrSvg(fmt2(value))+'٪</text>';
+ }
+ const coords=valid.map((p,i)=>xAt(i)+','+yAt(p.rate)).join(' ');
+ if(valid.length>1){const firstX=xAt(0),lastX=xAt(valid.length-1),baseY=yAt(yMin);svg+='<polygon points="'+firstX+','+baseY+' '+coords+' '+lastX+','+baseY+'" fill="url(#mwrrArea)"/>'}
+ svg+='<polyline points="'+coords+'" fill="none" stroke="#315ee8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+ const markerStep=valid.length>80?Math.ceil(valid.length/80):1;
+ valid.forEach((p,i)=>{if(i%markerStep!==0&&i!==valid.length-1)return;const x=xAt(i),y=yAt(p.rate),label=displayDate(p.date);svg+='<circle cx="'+x+'" cy="'+y+'" r="4" fill="#fff" stroke="#315ee8" stroke-width="2.5"><title>'+escapeMwrrSvg(label+' · '+fmt2(p.rate)+'٪')+'</title></circle>'});
+ const labelCount=Math.min(7,valid.length),used=new Set();
+ for(let i=0;i<labelCount;i++){
+  const index=labelCount===1?0:Math.round(i*(valid.length-1)/(labelCount-1));if(used.has(index))continue;used.add(index);
+  svg+='<text x="'+xAt(index)+'" y="'+(height-25)+'" fill="#64748b" font-size="12" text-anchor="middle" direction="rtl">'+escapeMwrrSvg(displayDate(valid[index].date))+'</text>';
+ }
+ svg+='</svg>';$('mwrrChart').innerHTML=svg;
+}
 $('calcReport').onclick=async()=>{
  let from,to;
  try{from=parseDate($('fromDate').value);to=parseDate($('toDate').value)}
@@ -686,7 +791,8 @@ $('calcMwrr').onclick=async()=>{
  catch(e){$('mwrrStatus').textContent=e.message;return;}
  if(from>to){$('mwrrStatus').textContent='تاریخ شروع نباید بعد از تاریخ پایان باشد.';return;}
  if(!trades.length){$('mwrrStatus').textContent='ابتدا معاملات را وارد کنید.';return;}
- $('calcMwrr').disabled=true;$('mwrrMetrics').classList.add('hidden');
+ $('calcMwrr').disabled=true;$('mwrrInterval').disabled=true;
+ $('mwrrMetrics').classList.add('hidden');$('mwrrChartPanel').classList.add('hidden');
  $('mwrrStatus').textContent='در حال محاسبه ارزش پرتفوی و جریان‌های نقدی...';
  try{
   const snapshot=await portfolioValuesForPeriod(from,to);
@@ -704,8 +810,23 @@ $('calcMwrr').onclick=async()=>{
   $('mwrrEnd').textContent=fmt(snapshot.endValue)+' ریال';
   $('mwrrMetrics').classList.remove('hidden');
   $('mwrrStatus').textContent='محاسبه انجام شد · مدت دوره: '+fmt(days)+' روز · تعداد واریز/برداشت‌های دوره: '+fmt(snapshot.externalFlows.length)+' · نرخ نمایش‌داده‌شده سالانه است.';
+  $('mwrrChartPanel').classList.remove('hidden');
+  $('mwrrChart').innerHTML='<div class="empty">در حال آماده‌سازی داده‌های تاریخی نمودار...</div>';
+  $('mwrrChartStatus').textContent='';
+  try{
+   const interval=$('mwrrInterval').value;
+   const chartPoints=await buildMwrrChartPoints(from,to,interval,snapshot.startValue);
+   renderMwrrChart(chartPoints);
+   $('mwrrChartStatus').textContent='نمودار '+(interval==='weekly'?'هفتگی':'روزانه')+' آماده شد · تعداد نقاط: '+fmt(chartPoints.length)+' · نرخ‌ها به‌صورت سالانه‌شده و تجمعی نمایش داده می‌شوند.';
+  }catch(chartError){
+   $('mwrrChart').innerHTML='<div class="empty">ساخت نمودار ناموفق بود.</div>';
+   $('mwrrChartStatus').textContent='محاسبه نرخ کل دوره موفق بود، اما نمودار ساخته نشد: '+String(chartError.message||chartError);
+  }
  }catch(e){$('mwrrStatus').textContent='محاسبه MWRR ناموفق بود: '+e.message;}
- finally{$('calcMwrr').disabled=false;}
+ finally{$('calcMwrr').disabled=false;$('mwrrInterval').disabled=false;}
+};
+$('mwrrInterval').onchange=()=>{
+ if(!$('mwrrMetrics').classList.contains('hidden')&&$('mwrrFromDate').value.trim()&&$('mwrrToDate').value.trim())$('calcMwrr').click();
 };
 renderTrades();$('fDate').value='';algCloudInit();
 </script></body></html>
