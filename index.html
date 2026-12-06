@@ -56,11 +56,18 @@ body{padding-top:76px}
   const status = document.getElementById("tgju-news-status");
   const endpoint = "https://portfolio-price-refresh.rezaabdolahi10.workers.dev/?action=tgju-news";
   let loading = false;
+  let nextTimer = null;
+  let hasNews = false;
 
   function showStatus(message){
     tickerWindow.classList.remove("is-ready");
     track.replaceChildren();
     status.textContent = message;
+  }
+
+  function scheduleNext(delay){
+    if (nextTimer) window.clearTimeout(nextTimer);
+    nextTimer = window.setTimeout(loadNews, delay);
   }
 
   function safeLink(raw){
@@ -96,11 +103,10 @@ body{padding-top:76px}
       baseItems.forEach(node => track.appendChild(node.cloneNode(true)));
     }
 
-    // Half the duplicated strip is always an exact number of identical news sets.
-    // The animation therefore loops seamlessly from left to right with no blank gap.
     const distance = track.scrollWidth / 2;
     track.style.animationDuration = Math.max(35, Math.min(180, distance / 55)) + "s";
     tickerWindow.classList.add("is-ready");
+    hasNews = true;
   }
 
   async function loadNews(){
@@ -119,20 +125,25 @@ body{padding-top:76px}
         : [];
 
       if (!items.length) {
-        showStatus(data.message || "اخبار هنوز در مخزن آماده نشده‌اند.");
+        if (!hasNews) {
+          showStatus(data.message || "آرشیو خبرها هنوز آماده نشده است.");
+        }
+        scheduleNext(data.status === "not-configured" ? 60000 : 15000);
         return;
       }
+
       renderNews(items);
+      scheduleNext(5 * 60 * 1000);
     } catch(error) {
-      // A failure message is fixed in place and never enters the moving ticker.
-      showStatus("فعلاً امکان نمایش اخبار وجود ندارد.");
+      if (!hasNews) showStatus("ارتباط با مخزن اخبار برقرار نشد؛ تلاش دوباره انجام می‌شود…");
+      scheduleNext(30000);
     } finally {
       loading = false;
     }
   }
 
+  showStatus("در حال آماده‌سازی خبرها…");
   loadNews();
-  window.setInterval(loadNews, 5 * 60 * 1000);
 })();
 </script>
 
