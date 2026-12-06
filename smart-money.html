@@ -196,6 +196,24 @@ tbody tr:nth-child(even){background:#fafbfe}
     }
     throw new Error("پردازش بیش از پنج دقیقه طول کشید. دوباره درخواست بده؛ نتیجه ممکن است هنوز در حال آماده‌شدن باشد.");
   }
+  async function checkWorkerHealth(){
+    const url=WORKER_URL+"?action=smart-money-health&_ts="+Date.now();
+    const {response,data}=await requestJson(url,{},9000);
+    if(!response.ok||!data.ok){
+      if(response.status===405||response.status===404)
+        throw new Error("نسخه جدید Worker هنوز Deploy نشده است. ابتدا worker.js را در Cloudflare جایگزین و Deploy کن.");
+      throw new Error(data.error||("بررسی سلامت Worker ناموفق بود؛ HTTP "+response.status));
+    }
+    if(data.build!=="smart-money-async-2026-12-06-r2")
+      throw new Error("نسخه Worker قدیمی است ("+String(data.build||"نامشخص")+"). فایل worker.js جدید را در Cloudflare Deploy کن.");
+    if(!data.githubTokenConfigured)
+      throw new Error("Secret با نام GITHUB_TOKEN در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
+    if(!data.turnstileConfigured)
+      throw new Error("Secret با نام TURNSTILE_SECRET_KEY در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
+    if(!data.allowedOriginConfigured)
+      throw new Error("متغیر ALLOWED_ORIGIN در Cloudflare Worker تنظیم نشده است.");
+    return data;
+  }
   async function load(){
     const symbol=$("symbol").value.trim();
     const threshold=Number($("threshold").value);
@@ -207,6 +225,8 @@ tbody tr:nth-child(even){background:#fafbfe}
     }
     $("refresh").disabled=true;
     try{
+      setStatus("در حال بررسی نسخه و تنظیمات Worker…",false);
+      await checkWorkerHealth();
       setStatus("در حال آماده‌سازی تأیید امنیتی…",false);
       const turnstileToken=await getTurnstileToken();
       setStatus("درخواست در حال ارسال به صف پردازش…",false);
@@ -221,7 +241,7 @@ tbody tr:nth-child(even){background:#fafbfe}
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
         body:JSON.stringify(body)
-      },25000);
+      },22000);
       if(!response.ok||!data.accepted)throw new Error(data.error||data.detail||("HTTP "+response.status));
       setStatus("درخواست ثبت شد؛ پردازش در GitHub Actions آغاز می‌شود…",false);
       const result=await waitForResult(data.requestId);
