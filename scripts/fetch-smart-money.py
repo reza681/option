@@ -102,12 +102,27 @@ def fetch_result(symbol, threshold_toman, window_minutes, request_id):
         try:
             path = "Trade/GetTradeHistory/" + candidate["insCode"] + "/" + candidate["marketDate"] + "/false"
             trade_payload = request_json(path, "tradeHistory", timeout=40)
-            if not isinstance(trade_payload.get("tradeHistory"), list) or not trade_payload.get("tradeHistory"):
-                raise RuntimeError("این کد نماد در تاریخ انتخابی ریزمعامله‌ای ندارد؛ بررسی کد فعال بعدی")
+            history_rows = trade_payload.get("tradeHistory")
+            if not isinstance(history_rows, list) or not history_rows:
+                # The dated endpoint can be empty during the live session.
+                # GetTrade returns the latest session's ticks; dEven is often 0
+                # there, so the quote's marketDate is used below as its date.
+                latest_payload = request_json(
+                    "Trade/GetTrade/" + candidate["insCode"],
+                    "trade",
+                    timeout=35,
+                )
+                latest_rows = latest_payload.get("trade")
+                if not isinstance(latest_rows, list) or not latest_rows:
+                    raise RuntimeError(
+                        "GetTradeHistory و GetTrade هر دو برای کد "
+                        + candidate["insCode"] + " فاقد ریزمعامله بودند"
+                    )
+                trade_payload = {"tradeHistory": latest_rows}
             selected = candidate
             break
         except Exception as error:
-            trade_errors.append(str(error))
+            trade_errors.append(candidate["insCode"] + " (" + candidate["marketDate"] + "): " + str(error))
             time.sleep(0.2)
     if not selected:
         return {**common, "stage": "trade-history",
