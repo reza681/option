@@ -279,7 +279,7 @@ function json(data, status, cors) {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cors },
   });
 }
-async function verifyTurnstile(request, env, token, allowedOrigin) {
+async function verifyTurnstile(request, env, token, allowedOrigin, timeoutMs = 8000) {
   if (!env.TURNSTILE_SECRET_KEY || typeof token !== "string" || !token)
     return { ok: false, error: "Security verification is not configured or token is missing.", status: 400 };
 
@@ -291,7 +291,10 @@ async function verifyTurnstile(request, env, token, allowedOrigin) {
       response: token,
       remoteip: request.headers.get("CF-Connecting-IP") || "",
     }),
+    signal: AbortSignal.timeout(timeoutMs),
   });
+  if (!verification.ok)
+    throw new Error("Turnstile siteverify HTTP " + verification.status);
   const verdict = await verification.json().catch(() => ({}));
   let expectedHostname = "";
   try { expectedHostname = new URL(allowedOrigin).hostname; } catch {}
@@ -771,6 +774,17 @@ export default {
     if (!allowedOrigin || origin !== allowedOrigin) return json({ error: "Origin is not allowed." }, 403, cors);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
+    if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "smart-money-health") {
+      return json({
+        ok: true,
+        service: "smart-money",
+        build: "smart-money-async-2026-12-06-r2",
+        githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
+        turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
+        allowedOriginConfigured: !!allowedOrigin,
+      }, 200, cors);
+    }
+
     if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "smart-money-result") {
       const url = new URL(request.url);
       const requestId = String(url.searchParams.get("id") || "");
@@ -849,8 +863,19 @@ export default {
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
 
     if (body?.action === "smart-money-trades") {
-      const security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin);
-      if (!security.ok) return json({ error: security.error }, security.status, cors);
+      let security;
+      try {
+        security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin, 8000);
+      } catch (error) {
+        console.error("Smart-money Turnstile verification timeout/failure:", error);
+        return json({
+          error: "تأیید امنیتی از سمت Cloudflare پاسخ نداد؛ دوباره تلاش کن.",
+          stage: "turnstile",
+          detail: String(error && error.message || error).slice(0, 180),
+        }, 504, cors);
+      }
+      if (!security.ok) return json({ error: security.error, stage: "turnstile" }, security.status, cors);
+
       const symbol = String(body?.symbol || "").trim().slice(0, 60);
       const thresholdToman = Number(body?.thresholdToman || 200000000);
       const windowMinutes = Number(body?.windowMinutes || 0);
@@ -859,35 +884,50 @@ export default {
         return json({ error: "آستانه ارزش معامله نامعتبر است." }, 400, cors);
       if (![0, 5, 15, 30, 60].includes(windowMinutes))
         return json({ error: "بازه زمانی انتخابی معتبر نیست." }, 400, cors);
+
       const token = String(env.GITHUB_TOKEN || "").trim();
       if (token.length < 20 || token.length > 500)
         return json({ error: "GITHUB_TOKEN در تنظیمات Worker موجود یا معتبر نیست." }, 500, cors);
+
       const requestId = crypto.randomUUID();
       const dispatchUrl = "https://api.github.com/repos/reza681/option/actions/workflows/smart-money.yml/dispatches";
-      const upstream = await fetch(dispatchUrl, {
-        method: "POST",
-        headers: {
-          "Accept": "application/vnd.github+json",
-          "Authorization": "Bearer " + token,
-          "X-GitHub-Api-Version": "2022-11-28",
-          "Content-Type": "application/json",
-          "User-Agent": "portfolio-smart-money-worker",
-        },
-        body: JSON.stringify({
-          ref: "main",
-          inputs: {
-            symbol,
-            threshold_toman: String(Math.round(thresholdToman)),
-            window_minutes: String(windowMinutes),
-            request_id: requestId,
+      let upstream;
+      try {
+        upstream = await fetch(dispatchUrl, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + token,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+            "User-Agent": "portfolio-smart-money-worker",
           },
-        }),
-      });
+          body: JSON.stringify({
+            ref: "main",
+            inputs: {
+              symbol,
+              threshold_toman: String(Math.round(thresholdToman)),
+              window_minutes: String(windowMinutes),
+              request_id: requestId,
+            },
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+      } catch (error) {
+        console.error("Smart-money GitHub dispatch timeout/failure:", error);
+        return json({
+          error: "ارتباط Worker با GitHub برای شروع پردازش برقرار نشد.",
+          stage: "github-dispatch",
+          detail: String(error && error.message || error).slice(0, 180),
+        }, 504, cors);
+      }
+
       if (upstream.status !== 204) {
         const detail = await upstream.text().catch(() => "");
         console.error("GitHub smart-money workflow dispatch failed:", upstream.status, detail.slice(0, 500));
         return json({
           error: "شروع پردازش در GitHub Actions ناموفق بود.",
+          stage: "github-dispatch",
           detail: "HTTP " + upstream.status + " " + detail.slice(0, 220),
         }, 502, cors);
       }
