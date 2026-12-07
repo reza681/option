@@ -4,60 +4,57 @@
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
-      "ok": true,
+      "ok": false,
       "price": 4335000,
       "change": -9898,
       "changePercent": -0.00227807419184524,
       "endDateTime": "2026-12-07T17:59:49+03:30",
       "fetchedAt": "2026-12-07T14:31:48.933Z",
-      "checkedAt": "2026-12-07T15:34:49.013Z",
-      "error": null
+      "checkedAt": "2026-12-07T15:35:48.767Z",
+      "error": "The operation was aborted due to timeout"
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
-      "ok": true,
+      "ok": false,
       "price": 34370020,
       "change": 289761,
       "changePercent": 0.008502312144986927,
       "endDateTime": "2026-12-07T17:59:59+03:30",
       "fetchedAt": "2026-12-07T14:31:48.933Z",
-      "checkedAt": "2026-12-07T15:34:49.013Z",
-      "error": null
+      "checkedAt": "2026-12-07T15:35:48.767Z",
+      "error": "The operation was aborted due to timeout"
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
-      "ok": true,
+      "ok": false,
       "price": 1057080,
       "change": -17649,
       "changePercent": -0.016421814243404616,
       "endDateTime": "2026-12-07T17:59:59+03:30",
       "fetchedAt": "2026-12-07T14:31:48.933Z",
-      "checkedAt": "2026-12-07T15:34:49.013Z",
-      "error": null
+      "checkedAt": "2026-12-07T15:35:48.767Z",
+      "error": "The operation was aborted due to timeout"
     }
   },
-  "lastCheckedAt": "2026-12-07T15:34:49.013Z",
-  "lastCheckOk": true,
+  "lastCheckedAt": "2026-12-07T15:35:48.767Z",
+  "lastCheckOk": false,
   "lastCheckResults": [
     {
       "key": "silver",
-      "ok": true,
-      "price": 4335000,
-      "changed": false
+      "ok": false,
+      "error": "The operation was aborted due to timeout"
     },
     {
       "key": "gold",
-      "ok": true,
-      "price": 34370020,
-      "changed": false
+      "ok": false,
+      "error": "The operation was aborted due to timeout"
     },
     {
       "key": "bitumen",
-      "ok": true,
-      "price": 1057080,
-      "changed": false
+      "ok": false,
+      "error": "The operation was aborted due to timeout"
     }
   ]
 }
