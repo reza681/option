@@ -4,14 +4,14 @@
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
-      "ok": false,
+      "ok": true,
       "price": 4335000,
       "change": -9898,
       "changePercent": -0.00227807419184524,
       "endDateTime": "2026-12-07T17:59:49+03:30",
       "fetchedAt": "2026-12-07T14:31:48.933Z",
-      "checkedAt": "2026-12-07T14:53:48.803Z",
-      "error": "The operation was aborted due to timeout"
+      "checkedAt": "2026-12-07T14:54:48.966Z",
+      "error": null
     },
     "gold": {
       "id": "27501",
@@ -22,7 +22,7 @@
       "changePercent": 0.008502312144986927,
       "endDateTime": "2026-12-07T17:59:59+03:30",
       "fetchedAt": "2026-12-07T14:31:48.933Z",
-      "checkedAt": "2026-12-07T14:53:48.803Z",
+      "checkedAt": "2026-12-07T14:54:48.966Z",
       "error": null
     },
     "bitumen": {
@@ -34,17 +34,18 @@
       "changePercent": -0.016421814243404616,
       "endDateTime": "2026-12-07T17:59:59+03:30",
       "fetchedAt": "2026-12-07T14:31:48.933Z",
-      "checkedAt": "2026-12-07T14:53:48.803Z",
+      "checkedAt": "2026-12-07T14:54:48.966Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-07T14:53:48.803Z",
-  "lastCheckOk": false,
+  "lastCheckedAt": "2026-12-07T14:54:48.966Z",
+  "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
-      "ok": false,
-      "error": "The operation was aborted due to timeout"
+      "ok": true,
+      "price": 4335000,
+      "changed": false
     },
     {
       "key": "gold",
