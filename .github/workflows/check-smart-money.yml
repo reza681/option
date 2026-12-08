@@ -11,6 +11,10 @@ on:
       - '.github/workflows/check-smart-money.yml'
   workflow_dispatch:
 
+concurrency:
+  group: smart-money-validation
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
