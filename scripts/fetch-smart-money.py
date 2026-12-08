@@ -271,6 +271,7 @@ def fetch_market_result(request_id):
 
         signals = []
         missing_market_symbols = 0
+        missing_price_symbols = 0
         for client in client_rows:
             if not isinstance(client, dict):
                 continue
@@ -285,6 +286,9 @@ def fetch_market_result(request_id):
             buy_count = as_int(first_value(client, "buy_CountI", "buy_I_Count", "buyCountI", default=0))
             sell_count = as_int(first_value(client, "sell_CountI", "sell_I_Count", "sellCountI", default=0))
             price_irr = as_float(quote.get("priceIRR"))
+            if price_irr <= 0:
+                missing_price_symbols += 1
+                continue
 
             # Prefer explicit values if TSETMC supplies them; otherwise estimate value
             # from real-person volume multiplied by the current/closing price.
@@ -382,6 +386,7 @@ def fetch_market_result(request_id):
             "totalInstruments": len(market_by_code),
             "matchedInstruments": len(signals),
             "missingMarketSymbols": missing_market_symbols,
+            "missingPriceSymbols": missing_price_symbols,
             "inflowCount": len(inflows),
             "outflowCount": len(outflows),
             "neutralCount": len(neutrals),
