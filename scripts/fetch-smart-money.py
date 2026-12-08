@@ -428,7 +428,7 @@ def fetch_market_result(request_id):
 
 
 def main():
-    mode = str(os.getenv("INPUT_MODE", "symbol")).strip().lower()
+    mode = str(os.getenv("INPUT_MODE") or "symbol").strip().lower()
     symbol = str(os.getenv("INPUT_SYMBOL", "")).strip()[:60]
     threshold = int(os.getenv("INPUT_THRESHOLD_TOMAN", "200000000"))
     window = int(os.getenv("INPUT_WINDOW_MINUTES", "0"))
