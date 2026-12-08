@@ -981,8 +981,8 @@ async function publishSmartMoneySnapshotToGitHub(snapshot, env) {
   // Create a fresh root commit each time, so the data branch contains only the
   // latest snapshot instead of accumulating a 400 KB file every five minutes.
   const blob = await call(api + "/git/blobs", "POST", {
-    content: utf8ToBase64(serialized),
-    encoding: "base64",
+    content: serialized,
+    encoding: "utf-8",
   });
   const tree = await call(api + "/git/trees", "POST", {
     tree: [{
@@ -1113,7 +1113,7 @@ export default {
           status: 200,
           headers: {
             "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "no-store",
+            "Cache-Control": "public, max-age=30",
             ...cors,
           },
         });
