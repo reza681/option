@@ -3,9 +3,17 @@ name: Fetch smart money trades
 on:
   workflow_dispatch:
     inputs:
-      symbol:
-        description: TSETMC symbol
+      mode:
+        description: Fetch one symbol's large trades or the whole market's real-money flow
         required: true
+        default: "symbol"
+        type: choice
+        options:
+          - "symbol"
+          - "market"
+      symbol:
+        description: TSETMC symbol (used in symbol mode)
+        required: false
         type: string
       threshold_toman:
         description: Minimum trade value in toman
@@ -53,6 +61,7 @@ jobs:
 
       - name: Fetch TSETMC trades
         env:
+          INPUT_MODE: ${{ inputs.mode }}
           INPUT_SYMBOL: ${{ inputs.symbol }}
           INPUT_THRESHOLD_TOMAN: ${{ inputs.threshold_toman }}
           INPUT_WINDOW_MINUTES: ${{ inputs.window_minutes }}
