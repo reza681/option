@@ -25,8 +25,9 @@
 توکن Fine-grained فعلی را در GitHub ویرایش کنید (یا در صورت امکان ویرایش نبود، یک توکن جایگزین بسازید):
 - Resource owner: `reza681`
 - Repository access: **Only select repositories** و هر دو مخزن `option` و `option1` را انتخاب کنید.
-- Repository permissions → **Actions: Read and write** برای اجرای workflow قیمت‌ها.
-- Repository permissions → **Contents: Read and write** برای نوشتن فایل‌های `option1/data.json` و `option1/portfolio.json`.
+- Repository permissions → **Actions: Read and write** برای اجرای workflowهای قدیمی و قیمت‌ها.
+- Repository permissions → **Contents: Read and write** روی مخزن `option` برای انتشار snapshot پول هوشمند در شاخهٔ `smart-money-data`.
+- Repository permissions → **Contents: Read and write** روی مخزن `option1` برای نوشتن فایل‌های `option1/data.json` و `option1/portfolio.json`.
 - تاریخ انقضا داشته باشد.
 
 پس از ذخیره تغییرات توکن، Secret موجود `GITHUB_TOKEN` را در تنظیمات Worker با مقدار توکن به‌روز جایگزین کنید. توکن را در HTML، چت یا مرورگر کاربران قرار ندهید. توکنی که قبلاً در چت افشا شده را لغو کنید و دیگر استفاده نکنید.
@@ -174,7 +175,10 @@ CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلی
 2. خود Worker دو دادهٔ `ClosingPrice/GetMarketWatch` و `ClientType/GetClientTypeAll` را از TSETMC می‌گیرد، جریان خالص حقیقی و قدرت خریدار را محاسبه می‌کند و snapshot فشرده را ذخیره می‌کند.
 3. ذخیره‌سازی از همان KV موجود با Binding به نام دقیق `TGJU_NEWS_KV` استفاده می‌کند؛ کلید دادهٔ پول هوشمند مستقل از کلید اخبار است و با آن تداخل ندارد.
 4. صفحهٔ پول هوشمند فقط snapshot آماده را از Worker می‌خواند؛ خواندن نتیجه دیگر Turnstile یا اجرای Workflow برای هر بازدیدکننده لازم ندارد. صفحه هر ۶۰ ثانیه بررسی می‌کند که نسخهٔ جدید آمده باشد.
-5. Workflow با نام `Mirror Cloudflare smart-money snapshot` هر ۵ دقیقه snapshot آماده را از Cloudflare می‌گیرد و آخرین نسخه را در شاخهٔ مستقل `smart-money-data` مخزن GitHub نگه می‌دارد. این شاخه فقط آخرین فایل `smart-money-latest.json` را نگه می‌دارد تا تاریخچهٔ فایل‌های حجیم در شاخهٔ اصلی انباشته نشود.
+5. خود Worker پس از محاسبه، snapshot را مستقیماً با GitHub API در شاخهٔ مستقل `smart-money-data` منتشر می‌کند. در هر نوبت یک commit ریشهٔ تازه ساخته و شاخه با آن جایگزین می‌شود؛ بنابراین فایل‌های حجیم هر پنج دقیقه به تاریخچهٔ اصلی مخزن اضافه نمی‌شوند و GitHub Actions برای خواندن Worker لازم نیست.
+
+### مجوز لازم برای آینهٔ GitHub
+در Fine-grained Personal Access Token که در Secret با نام `GITHUB_TOKEN` قرار دارد، علاوه بر مجوزهای قبلی، برای مخزن `reza681/option` نیز **Repository permissions → Contents: Read and write** را فعال کنید. سطح دسترسی مخزن را به `option` و `option1` محدود نگه دارید. اگر همان Token را ویرایش می‌کنید، مقدار Secret در Cloudflare تغییر نمی‌کند؛ اگر Token جدید می‌سازید، مقدار Secret `GITHUB_TOKEN` را هم با آن جایگزین کنید. بدون این مجوز، سایت همچنان از KV داده می‌گیرد، اما شاخهٔ GitHub به‌روزرسانی نمی‌شود.
 
 ### انتشار یک‌بارهٔ Worker جدید
 ثبت `worker.js` در GitHub به‌تنهایی کد فعال Cloudflare را تغییر نمی‌دهد. برای فعال شدن معماری جدید، یک‌بار:
