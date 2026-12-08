@@ -916,6 +916,19 @@ async function buildSmartMoneyMarketSnapshot() {
     throw new Error("TSETMC matched fewer than 500 usable symbols; previous snapshot retained");
   signals.sort((a, b) => Math.abs(b.netFlowToman) - Math.abs(a.netFlowToman));
   let marketDate = [...marketDates, ...clientDates].sort().pop() || "";
+  const inflows = signals.filter(row => row.direction === "inflow");
+  const outflows = signals.filter(row => row.direction === "outflow");
+  const neutrals = signals.filter(row => row.direction === "neutral");
+  const calculationMs = performance.now() - calculationStarted;
+  const cpuEstimateMs = metrics.jsonParseMs + calculationMs;
+  console.log("Smart-money CPU-stage timing", JSON.stringify({
+    jsonParseMs: Math.round(metrics.jsonParseMs * 100) / 100,
+    calculationMs: Math.round(calculationMs * 100) / 100,
+    combinedEstimateMs: Math.round(cpuEstimateMs * 100) / 100,
+    marketRows: marketRows.length,
+    clientRows: clientRows.length,
+    signals: signals.length,
+  }));
   if (!marketDate) {
     try {
       const firstCode = marketByCode.keys().next().value;
@@ -931,19 +944,6 @@ async function buildSmartMoneyMarketSnapshot() {
       console.warn("Smart-money market date fallback failed:", String(error && error.message || error));
     }
   }
-  const inflows = signals.filter(row => row.direction === "inflow");
-  const outflows = signals.filter(row => row.direction === "outflow");
-  const neutrals = signals.filter(row => row.direction === "neutral");
-  const calculationMs = performance.now() - calculationStarted;
-  const cpuEstimateMs = metrics.jsonParseMs + calculationMs;
-  console.log("Smart-money CPU-stage timing", JSON.stringify({
-    jsonParseMs: Math.round(metrics.jsonParseMs * 100) / 100,
-    calculationMs: Math.round(calculationMs * 100) / 100,
-    combinedEstimateMs: Math.round(cpuEstimateMs * 100) / 100,
-    marketRows: marketRows.length,
-    clientRows: clientRows.length,
-    signals: signals.length,
-  }));
   return {
     ok: true,
     mode: "market",
