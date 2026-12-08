@@ -6,9 +6,11 @@ on:
     paths:
       - 'worker.js'
       - 'smart-money.html'
+      - 'smart-money-20261206.html'
       - 'scripts/fetch-smart-money.py'
       - '.github/workflows/smart-money.yml'
       - '.github/workflows/check-smart-money.yml'
+      - '.github/workflows/sync-smart-money-snapshot.yml'
   workflow_dispatch:
 
 concurrency:
@@ -46,13 +48,17 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          html = Path("smart-money.html").read_text(encoding="utf-8")
-          match = re.search(r"<script>([\s\S]*?)</script>", html)
-          if not match:
-              raise SystemExit("No dashboard script found")
-          Path("/tmp/smart-money-dashboard.js").write_text(match.group(1), encoding="utf-8")
+          for name in ("smart-money.html", "smart-money-20261206.html"):
+              html = Path(name).read_text(encoding="utf-8")
+              match = re.search(r"<script>([\\s\\S]*?)</script>", html)
+              if not match:
+                  raise SystemExit(f"No dashboard script found in {name}")
+              target = Path("/tmp") / (name + ".js")
+              target.write_text(match.group(1), encoding="utf-8")
+              print("Prepared", target)
           PY
-          node --check /tmp/smart-money-dashboard.js
+          node --check /tmp/smart-money.html.js
+          node --check /tmp/smart-money-20261206.html.js          node --check /tmp/smart-money-dashboard.js
 
       - name: Probe TSETMC connectivity from GitHub runner
         continue-on-error: true
@@ -172,38 +178,37 @@ jobs:
           from pathlib import Path
           worker = Path("worker.js").read_text(encoding="utf-8")
           workflow = Path(".github/workflows/smart-money.yml").read_text(encoding="utf-8")
+          mirror = Path(".github/workflows/sync-smart-money-snapshot.yml").read_text(encoding="utf-8")
           script = Path("scripts/fetch-smart-money.py").read_text(encoding="utf-8")
-          dashboard = Path("smart-money.html").read_text(encoding="utf-8")
+          for dashboard_name in ("smart-money.html", "smart-money-20261206.html"):
+              dashboard = Path(dashboard_name).read_text(encoding="utf-8")
+              assert 'action=smart-money-market-latest' in dashboard, f"{dashboard_name} does not read the Cloudflare snapshot"
+              assert 'setInterval(()=>load(true),60000)' in dashboard, f"{dashboard_name} does not poll the prepared snapshot"
+              assert 'getTurnstileToken' not in dashboard, f"{dashboard_name} still starts a manual scan"
+              assert 'smart-money-trades' not in dashboard, f"{dashboard_name} still dispatches GitHub Actions for each visitor"
+              assert '"Cache-Control":"no-cache"' not in dashboard, f"{dashboard_name} adds an unnecessary CORS preflight header"
           for value in ("mode", "symbol", "threshold_toman", "window_minutes", "request_id"):
-              assert value in workflow, f"Missing workflow input: {value}"
+              assert value in workflow, f"Missing legacy workflow input: {value}"
           for value in ("INPUT_MODE", "INPUT_SYMBOL", "INPUT_THRESHOLD_TOMAN", "INPUT_WINDOW_MINUTES", "INPUT_REQUEST_ID"):
               assert value in script, f"Missing Python environment input: {value}"
-          assert 'actions/workflows/smart-money.yml/dispatches' in worker
-          assert 'action") === "smart-money-result"' in worker
-          assert 'smart-money-results/' in worker
-          assert 'smart-money-health' in worker
-          assert 'AbortSignal.timeout(timeoutMs)' in worker
-          assert 'allowedOrigin, 8000' in worker
-          assert 'AbortSignal.timeout(10000)' in worker
-          assert 'smart-money-market-scan-2026-12-08-r1' in worker
-          assert 'smart-money-market-scan-2026-12-08-r1' in Path("smart-money.html").read_text(encoding="utf-8")
-          assert 'smart-money-market' in worker
-          assert 'GetMarketWatch' in script
-          assert 'GetClientTypeAll' in script
-          assert 'خروج پول حقیقی' in script
-          assert 'action=smart-money-result&id=' in dashboard
-          assert 'response.text()' in dashboard
-          assert 'JSON.parse(raw)' in dashboard
-          assert 'raw.githubusercontent.com/reza681/option/main/smart-money-results/' not in dashboard
-          assert '"Cache-Control":"no-cache"' not in dashboard
-          assert 'signals.append' in script
+          assert 'buildSmartMoneyMarketSnapshot' in worker
+          assert 'fetchSmartMoneyTsetmcJson' in worker
+          assert 'GetMarketWatch' in worker
+          assert 'GetClientTypeAll' in worker
+          assert 'SMART_MONEY_MARKET_KV_KEY' in worker
+          assert 'smart-money-market-latest' in worker
+          assert 'smart-money-cloudflare-cron-2026-12-08-r1' in worker
+          assert 'smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV' in worker
+          assert 'scheduledMinute % 5 === 0' in worker
+          assert 'refreshAndStoreSmartMoneyMarket(env)' in worker
+          assert 'خروج پول حقیقی' in worker
           assert '"netFlowToman": round(net_value_toman)' in script
           assert '"lva"' in script
           assert '"lvc"' in script
           assert 'candidate_price > 0' in script
-          assert 'required: false' in workflow
-          assert '__MARKET__' in script
-          assert 'smart-money-async-2026-12-06-r2' in dashboard
-          assert 'action:"smart-money-trades",symbol:"__MARKET__"' in dashboard
-          print("Smart money request/response contract passed.")
+          assert 'schedule:' in mirror and 'cron: "*/5 * * * *"' in mirror
+          assert 'action": "smart-money-market-latest"' in mirror
+          assert 'smart-money-data' in mirror
+          assert 'git push --force origin HEAD:smart-money-data' in mirror
+          print("Cloudflare five-minute scan, browser snapshot read and GitHub mirror contract passed.")
           PY
