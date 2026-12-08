@@ -157,9 +157,13 @@ jobs:
           print("Matched symbols:", result.get("matchedInstruments"))
           print("Inflow:", result.get("inflowCount"), "Outflow:", result.get("outflowCount"))
           print("Sample symbols:", [row.get("symbol") for row in result.get("signals", [])[:10]])
-          print("Diagnostics:", json.dumps(result.get("diagnostics", {}), ensure_ascii=False)[:5000])
+          assert len(result.get("signals", [])) >= 500, "Too few matched instruments in the market scan"
+          assert len(result.get("marketDate", "")) == 8 and result["marketDate"].isdigit(), "Market date is missing or malformed"
+          assert result.get("inflowCount", 0) > 0, "No real-person inflow signals were parsed"
+          assert result.get("outflowCount", 0) > 0, "No real-person outflow signals were parsed"
+          assert all(not str(row.get("symbol", "")).isdigit() for row in result.get("signals", [])), "Instrument codes were shown instead of symbols"
           if result.get("signals"):
-              print("First parsed flow row:", json.dumps(result["signals"][0], ensure_ascii=False))
+              print("Largest net-flow row:", json.dumps(result["signals"][0], ensure_ascii=False))
           PY
 
       - name: Check workflow and Worker contract
