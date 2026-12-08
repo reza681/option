@@ -770,7 +770,7 @@ function smartMoneyDate(value) {
   return /^\d{8}$/.test(digits) && Number(digits) >= 19000101 && Number(digits) <= 29991231
     ? digits : "";
 }
-async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000) {
+async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000, metrics = null) {
   const hosts = ["https://cdn.tsetmc.com/api/", "https://cdn10.tsetmc.com/api/"];
   const failures = [];
   for (const host of hosts) {
@@ -788,7 +788,9 @@ async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000) {
           signal: AbortSignal.timeout(timeoutMs),
         });
         if (!response.ok) throw new Error("TSETMC HTTP " + response.status);
+        const parseStarted = performance.now();
         const payload = await response.json();
+        if (metrics) metrics.jsonParseMs += performance.now() - parseStarted;
         if (!payload || payload[expectedKey] === undefined || payload[expectedKey] === null)
           throw new Error("TSETMC response key missing: " + expectedKey);
         return payload;
@@ -801,15 +803,17 @@ async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000) {
   throw new Error("TSETMC request failed: " + failures.join(" | ").slice(-900));
 }
 async function buildSmartMoneyMarketSnapshot() {
+  const metrics = { jsonParseMs: 0 };
   const marketPath = "ClosingPrice/GetMarketWatch?market=0&industrialGroup=" +
     "&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3" +
     "&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6" +
     "&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9" +
     "&showTraded=false&withBestLimits=false&hEven=0&RefID=0";
   const [marketPayload, clientPayload] = await Promise.all([
-    fetchSmartMoneyTsetmcJson(marketPath, "marketwatch", 30000),
-    fetchSmartMoneyTsetmcJson("ClientType/GetClientTypeAll", "clientTypeAllDto", 30000),
+    fetchSmartMoneyTsetmcJson(marketPath, "marketwatch", 30000, metrics),
+    fetchSmartMoneyTsetmcJson("ClientType/GetClientTypeAll", "clientTypeAllDto", 30000, metrics),
   ]);
+  const calculationStarted = performance.now();
   const marketRows = marketPayload.marketwatch;
   const clientRows = clientPayload.clientTypeAllDto;
   if (!Array.isArray(marketRows) || marketRows.length < 500)
@@ -916,7 +920,7 @@ async function buildSmartMoneyMarketSnapshot() {
       if (firstCode) {
         const quotePayload = await fetchSmartMoneyTsetmcJson(
           "ClosingPrice/GetClosingPriceInfo/" + encodeURIComponent(firstCode),
-          "closingPriceInfo", 15000
+          "closingPriceInfo", 15000, metrics
         );
         const info = quotePayload.closingPriceInfo || {};
         marketDate = smartMoneyDate(smartMoneyFirst(info, ["dEven", "deven", "recDate"], ""));
@@ -928,11 +932,22 @@ async function buildSmartMoneyMarketSnapshot() {
   const inflows = signals.filter(row => row.direction === "inflow");
   const outflows = signals.filter(row => row.direction === "outflow");
   const neutrals = signals.filter(row => row.direction === "neutral");
+  const calculationMs = performance.now() - calculationStarted;
+  const cpuEstimateMs = metrics.jsonParseMs + calculationMs;
+  console.log("Smart-money CPU-stage timing", JSON.stringify({
+    jsonParseMs: Math.round(metrics.jsonParseMs * 100) / 100,
+    calculationMs: Math.round(calculationMs * 100) / 100,
+    combinedEstimateMs: Math.round(cpuEstimateMs * 100) / 100,
+    marketRows: marketRows.length,
+    clientRows: clientRows.length,
+    signals: signals.length,
+  }));
   return {
     ok: true,
     mode: "market",
     source: SMART_MONEY_MARKET_SOURCE,
     fetchedAt: new Date().toISOString(),
+    cpuEstimateMs: Math.round(cpuEstimateMs * 100) / 100,
     marketDate: marketDate || "نامشخص",
     totalInstruments: marketByCode.size,
     matchedInstruments: signals.length,
@@ -1090,12 +1105,12 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-cloudflare-cron-2026-12-08-r1",
+        build: "smart-money-cloudflare-cron-2026-12-08-r2",
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,
         smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV,
-        smartMoneyGitHubMirrorConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
+        smartMoneyGitHubTokenPresent: String(env.GITHUB_TOKEN || "").trim().length >= 20,
       }, 200, cors);
     }
 
