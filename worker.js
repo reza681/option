@@ -788,8 +788,10 @@ async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000, m
           signal: AbortSignal.timeout(timeoutMs),
         });
         if (!response.ok) throw new Error("TSETMC HTTP " + response.status);
+        const responseBytes = await response.arrayBuffer();
         const parseStarted = performance.now();
-        const payload = await response.json();
+        const responseText = new TextDecoder().decode(responseBytes);
+        const payload = JSON.parse(responseText);
         if (metrics) metrics.jsonParseMs += performance.now() - parseStarted;
         if (!payload || payload[expectedKey] === undefined || payload[expectedKey] === null)
           throw new Error("TSETMC response key missing: " + expectedKey);
