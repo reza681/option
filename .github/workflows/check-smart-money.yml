@@ -50,7 +50,7 @@ jobs:
           import re
           for name in ("smart-money.html", "smart-money-20261206.html"):
               html = Path(name).read_text(encoding="utf-8")
-              match = re.search(r"<script>([\\s\\S]*?)</script>", html)
+              match = re.search(r"<script>([\s\S]*?)</script>", html)
               if not match:
                   raise SystemExit(f"No dashboard script found in {name}")
               target = Path("/tmp") / (name + ".js")
@@ -58,7 +58,7 @@ jobs:
               print("Prepared", target)
           PY
           node --check /tmp/smart-money.html.js
-          node --check /tmp/smart-money-20261206.html.js          node --check /tmp/smart-money-dashboard.js
+          node --check /tmp/smart-money-20261206.html.js
 
       - name: Probe TSETMC connectivity from GitHub runner
         continue-on-error: true
