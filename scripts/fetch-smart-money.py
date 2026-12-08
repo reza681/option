@@ -225,24 +225,6 @@ def fetch_market_result(request_id):
         if not isinstance(client_rows, list) or not client_rows:
             raise RuntimeError("آمار خرید و فروش حقیقی/حقوقی از TSETMC خالی برگشت")
 
-        # Diagnostic schema trace: TSETMC sometimes changes field casing / nesting.
-        sample_market = next((row for row in market_rows if isinstance(row, dict)), {})
-        sample_client = next((row for row in client_rows if isinstance(row, dict)), {})
-        nested_sample = nested_instrument(sample_market)
-        market_probe_keys = ("insCode", "inscode", "lVal18AFC", "lVal18", "lVal30", "pDrCotVal", "pl", "pClosing", "pc", "dEven", "recDate")
-        client_probe_keys = ("insCode", "inscode", "dEven", "buy_I_Volume", "sell_I_Volume", "buy_CountI", "sell_CountI", "buy_I_Value", "sell_I_Value")
-        print("TSETMC market-watch schema:", json.dumps({
-            "keys": sorted(sample_market.keys()),
-            "values": {key: sample_market.get(key) for key in market_probe_keys if key in sample_market},
-            "nestedKeys": sorted(nested_sample.keys()) if isinstance(nested_sample, dict) else [],
-            "nestedValues": {key: nested_sample.get(key) for key in market_probe_keys if key in nested_sample},
-        }, ensure_ascii=False, default=str)[:2500], flush=True)
-        print("TSETMC client-type schema:", json.dumps({
-            "keys": sorted(sample_client.keys()),
-            "values": {key: sample_client.get(key) for key in client_probe_keys if key in sample_client},
-            "buySellValues": {key: value for key, value in sample_client.items() if any(part in str(key).lower() for part in ("buy", "sell"))},
-        }, ensure_ascii=False, default=str)[:2500], flush=True)
-
         market_by_code = {}
         market_dates = []
         for raw in market_rows:
@@ -256,10 +238,12 @@ def fetch_market_result(request_id):
                                      default=first_value(nested, "lva", "lVal18AFC", "l18", "lVal18", "symbol", default="")) or "").strip()
             company = str(first_value(raw, "lvc", "lVal30", "l30", "name", "companyName",
                                       default=first_value(nested, "lvc", "lVal30", "l30", "name", default="")) or "").strip()
+            if not symbol:
+                continue
             # pDrCotVal can be zero while pClosing is available; use the first positive price.
             price = 0.0
             for price_row in (raw, nested):
-                for price_key in ("pDrCotVal", "pClosing", "pl", "pc", "pcl", "pmo", "pmd"):
+                for price_key in ("pDrCotVal", "pClosing", "pcl", "py", "pf"):
                     candidate_price = as_float(price_row.get(price_key))
                     if candidate_price > 0:
                         price = candidate_price
@@ -393,14 +377,6 @@ def fetch_market_result(request_id):
             **common,
             "ok": True,
             "stage": "complete",
-            "diagnostics": {
-                "marketWatchKeys": list(market_rows[0].keys()) if market_rows and isinstance(market_rows[0], dict) else [],
-                "marketWatchSample": market_rows[0] if market_rows and isinstance(market_rows[0], dict) else {},
-                "clientTypeKeys": list(client_rows[0].keys()) if client_rows and isinstance(client_rows[0], dict) else [],
-                "clientTypeSample": client_rows[0] if client_rows and isinstance(client_rows[0], dict) else {},
-                "clientNonZeroCount": sum(1 for row in client_rows if isinstance(row, dict) and any(as_float(row.get(k)) for k in ("buy_I_Volume","sell_I_Volume","buyIVolume","sellIVolume"))),
-                "dateCandidates": market_dates[:5],
-            },
             "source": "TSETMC ClientType/GetClientTypeAll + ClosingPrice/GetMarketWatch",
             "marketDate": market_date,
             "totalInstruments": len(market_by_code),
