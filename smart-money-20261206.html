@@ -281,29 +281,62 @@ tbody tr:hover{background:#f2f6ff}
   }
   async function waitForResult(requestId){
     const deadline=Date.now()+5*60*1000;
-    let attempts=0,timeouts=0;
+    let attempts=0,timeouts=0,parseFailures=0,serverFailures=0;
+    const resultUrl="https://raw.githubusercontent.com/reza681/option/main/smart-money-results/"+encodeURIComponent(requestId)+".json";
     while(Date.now()<deadline){
       await sleep(4000);attempts++;
-      showStatus("در حال دریافت فهرست نمادها و آمار حقیقی/حقوقی از TSETMC… ("+fmt(attempts)+")",false);
-      const url=WORKER_URL+"?"+new URLSearchParams({action:"smart-money-result",id:requestId}).toString();
-      let response,data;
+      showStatus("در حال دریافت فهرست نمادها و آمار حقیقی/حقوقی از مخزن GitHub… ("+fmt(attempts)+")",false);
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),20000);
       try{
-        ({response,data}=await requestJson(url,{},15000));timeouts=0;
+        const response=await fetch(resultUrl+"?ts="+Date.now(),{
+          cache:"no-store",
+          headers:{"Accept":"application/json","Cache-Control":"no-cache"},
+          signal:controller.signal
+        });
+        if(response.status===404)continue;
+        if(!response.ok){
+          if(response.status>=500||response.status===429){
+            serverFailures++;
+            if(serverFailures<=8)continue;
+          }
+          throw new Error("خواندن فایل نتیجه از GitHub ناموفق بود؛ HTTP "+response.status);
+        }
+        const raw=await response.text();
+        if(!raw.trim()){
+          parseFailures++;
+          if(parseFailures<=8)continue;
+          throw new Error("فایل نتیجه از GitHub خالی برگشت؛ لطفاً یک بار دیگر اسکن را اجرا کن.");
+        }
+        let data;
+        try{
+          data=JSON.parse(raw);
+          parseFailures=0;
+          serverFailures=0;
+        }catch(parseError){
+          parseFailures++;
+          if(parseFailures<=8)continue;
+          throw new Error("فایل نتیجه چند بار ناقص دریافت شد؛ اسکن را دوباره اجرا کن.");
+        }
+        if(data.requestId!==requestId)throw new Error("شناسه نتیجه با درخواست مطابقت ندارد.");
+        if(!data.ok)throw new Error(data.error||"دریافت داده بازار ناموفق بود.");
+        return data;
       }catch(error){
         if(error&&error.name==="AbortError"){
           timeouts++;
-          if(timeouts>=5)throw new Error("Worker در پنج تلاش متوالی برای خواندن نتیجه پاسخ نداد.");
+          if(timeouts>=5)throw new Error("ارتباط با مخزن GitHub در پنج تلاش متوالی قطع شد.");
           continue;
         }
+        if(error instanceof TypeError){
+          timeouts++;
+          if(timeouts<=5)continue;
+        }
         throw error;
+      }finally{
+        clearTimeout(timer);
       }
-      if(response.status===202||data.pending)continue;
-      if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-      if(data.requestId!==requestId)throw new Error("شناسه نتیجه با درخواست مطابقت ندارد.");
-      if(!data.ok)throw new Error(data.error||"دریافت داده بازار ناموفق بود.");
-      return data;
     }
-    throw new Error("پردازش بیش از پنج دقیقه طول کشید؛ نتیجه هنوز منتشر نشده است.");
+    throw new Error("پردازش بیش از پنج دقیقه طول کشید؛ نتیجه هنوز در مخزن منتشر نشده است.");
   }
   async function load(){
     $("refresh").disabled=true;
