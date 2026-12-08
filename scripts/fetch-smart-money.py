@@ -413,6 +413,10 @@ def main():
     request_id = str(os.getenv("INPUT_REQUEST_ID", "")).strip()
     if not re.fullmatch(r"[a-f0-9-]{36}", request_id):
         raise SystemExit("Invalid request_id")
+    if mode == "symbol" and norm(symbol).upper() in ("__MARKET__", "*", "MARKET"):
+        # Backward compatibility: the currently deployed Cloudflare Worker only
+        # dispatches the legacy symbol input, so this sentinel requests a full scan.
+        mode = "market"
     if mode not in ("symbol", "market"):
         raise SystemExit("Invalid mode")
     if mode == "symbol" and not symbol:
