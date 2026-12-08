@@ -3,73 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261206-5">
-<title>پول هوشمند و معاملات درشت | نسخه جدید</title>
+<meta name="theme-color" content="#172554">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261208-1">
+<title>پول هوشمند | ورود و خروج پول حقیقی</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f6fb;--ink:#172238;--muted:#66758b;--line:#e2e8f0;--blue:#315ee8;--green:#16834a;--amber:#a15c07;--red:#bd3445}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif}
-header{background:#172554;color:#fff;padding:18px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+:root{--bg:#f4f6fb;--ink:#172238;--muted:#66758b;--line:#e2e8f0;--blue:#315ee8;--green:#16834a;--red:#bd3445;--amber:#a15c07}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif}
+header{background:#172554;color:#fff;padding:18px max(18px,calc((100% - 1220px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
 header h1{font-size:20px;margin:0}header a{color:#dbeafe;text-decoration:none;font-size:13px}
-main{max-width:1180px;margin:24px auto;padding:0 18px}
+main{max-width:1220px;margin:24px auto;padding:0 18px}
 .intro{color:var(--muted);font-size:13px;line-height:2;margin:0 0 18px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:0 7px 22px #17255408}
 .panel h2{font-size:15px;margin:0 0 14px}
-.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:12px;align-items:end}
+.toolbar{display:grid;grid-template-columns:1fr 1.4fr auto;gap:12px;align-items:end}
 .field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
 .field input,.field select{width:100%;border:1px solid #d5deeb;border-radius:9px;padding:10px;font:inherit;background:#fff;min-width:0}
-.btn{border:0;border-radius:9px;background:var(--blue);color:white;padding:11px 18px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn{border:0;border-radius:9px;background:var(--blue);color:white;padding:11px 20px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 .btn:disabled{opacity:.55;cursor:wait}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .metric{border:1px solid var(--line);background:#f8faff;border-radius:12px;padding:14px;min-width:0}
 .metric small{color:var(--muted);font-size:12px;display:block}
-.metric strong{display:block;font-size:20px;margin-top:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.metric strong{display:block;font-size:19px;margin-top:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .metric .sub{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.8}
-.metric.warn{background:#fffaf0;border-color:#f1dfbd}.metric.warn strong{font-size:16px;color:var(--amber)}
+.metric.in{background:#f0fbf4;border-color:#ccebd8}.metric.in strong{color:var(--green)}
+.metric.out{background:#fff4f4;border-color:#f4d0d4}.metric.out strong{color:var(--red)}
+.metric.net strong{font-size:16px}
 .status{font-size:12px;line-height:1.9;color:var(--muted);margin-top:10px}
-.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
-th,td{padding:10px;border-bottom:1px solid #edf0f5;text-align:center}
-th{background:#f7f9fc;color:#526078;position:sticky;top:0}
+.table-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.table-head h2{margin:0}
+.tablewrap{overflow:auto;border:1px solid #edf0f5;border-radius:10px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+th,td{padding:10px 11px;border-bottom:1px solid #edf0f5;text-align:center}
+th{background:#f7f9fc;color:#526078;position:sticky;top:0;z-index:1}
 tbody tr:nth-child(even){background:#fafbfe}
-.empty{text-align:center;color:#98a2b3;padding:25px}
-.note{font-size:12px;line-height:2;color:#64748b;margin:10px 0 0}
-.pill{display:inline-block;background:#fff2d9;color:#8a5106;border-radius:20px;padding:3px 8px;font-size:11px}
-@media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){header{align-items:flex-start;flex-direction:column}.controls,.metrics{grid-template-columns:1fr}}
+tbody tr:hover{background:#f2f6ff}
+.symbol-cell{text-align:right;min-width:135px}
+.symbol-cell strong{display:block;font-size:13px}
+.symbol-cell small{display:block;color:var(--muted);font-size:10px;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.direction{display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:4px 9px;font-weight:700;font-size:11px}
+.direction.in{background:#e8f7ed;color:var(--green)}
+.direction.out{background:#fff0f1;color:var(--red)}
+.direction.neutral{background:#f1f5f9;color:#64748b}
+.net-in{color:var(--green);font-weight:700}
+.net-out{color:var(--red);font-weight:700}
+.power-good{color:var(--green);font-weight:700}
+.power-bad{color:var(--red);font-weight:700}
+.empty{text-align:center;color:#98a2b3;padding:28px}
+.note{font-size:11px;line-height:2;color:#64748b;margin:12px 0 0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.in{background:var(--green)}.dot.out{background:var(--red)}.dot.neutral{background:#94a3b8}
+@media(max-width:850px){.metrics{grid-template-columns:1fr 1fr}.toolbar{grid-template-columns:1fr 1fr}.toolbar .btn{grid-column:1/-1}}
+@media(max-width:520px){header{align-items:flex-start;flex-direction:column}.metrics,.toolbar{grid-template-columns:1fr}.table-head{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
-<header><h1>پول هوشمند و معاملات درشت</h1><a href="index.html">← بازگشت به صفحه خانه</a></header>
+<header><h1>پول هوشمند | ورود و خروج پول حقیقی</h1><a href="index.html">← بازگشت به صفحه خانه</a></header>
 <main>
-<p class="intro">بررسی معاملات بزرگ هر نماد بر اساس ریزمعاملات بازار. آستانه پیش‌فرض ۲۰۰ میلیون تومان است و می‌توانی آن را تغییر بدهی.</p>
+<p class="intro">نمای کلی بازار؛ نمادها بر اساس خالص خرید و فروش حقیقی مرتب می‌شوند تا مشخص شود در کدام سهم ورود پول حقیقی و در کدام سهم خروج پول رخ داده است.</p>
+
 <section class="panel">
-<h2>تنظیمات بررسی</h2>
-<div class="controls">
-<div class="field"><label for="symbol">نماد</label><input id="symbol" value="خودرو" maxlength="40" autocomplete="off" placeholder="مثلاً خودرو"></div>
-<div class="field"><label for="threshold">حداقل ارزش هر معامله (تومان)</label><input id="threshold" type="number" min="1000000" step="10000000" value="200000000"></div>
-<div class="field"><label for="period">بازه زمانی</label><select id="period"><option value="0">کل معاملات روز</option><option value="5">۵ دقیقه اخیر</option><option value="15">۱۵ دقیقه اخیر</option><option value="30">۳۰ دقیقه اخیر</option><option value="60">۶۰ دقیقه اخیر</option></select></div>
-<button class="btn" id="refresh">دریافت و محاسبه</button>
+<h2>دریافت اطلاعات بازار</h2>
+<div class="toolbar">
+  <div class="field"><label for="directionFilter">فیلتر جهت جریان پول</label>
+    <select id="directionFilter">
+      <option value="all">همه نمادها؛ ورود و خروج</option>
+      <option value="inflow">فقط ورود پول حقیقی</option>
+      <option value="outflow">فقط خروج پول حقیقی</option>
+      <option value="neutral">بدون جهت / متعادل</option>
+    </select>
+  </div>
+  <div class="field"><label for="symbolSearch">جست‌وجوی نماد یا نام شرکت</label><input id="symbolSearch" autocomplete="off" placeholder="مثلاً خودرو، وبملت، فولاد..."></div>
+  <button class="btn" id="refresh">اسکن کل بازار و بروزرسانی</button>
 </div>
-<div class="status" id="status">برای دریافت اطلاعات، دکمه محاسبه را بزن.</div>
+<div class="status" id="status">برای دریافت آخرین آمار حقیقی/حقوقی نمادهای بازار، دکمه اسکن را بزن.</div>
 </section>
+
 <section class="panel">
-<h2>خلاصه معاملات درشت</h2>
+<h2>خلاصه جریان پول بازار</h2>
 <div class="metrics">
-<div class="metric"><small>تعداد معاملات بالای آستانه</small><strong id="windowCount">—</strong><div class="sub" id="windowLabel">در بازه انتخابی</div></div>
-<div class="metric"><small>ارزش مجموع معاملات درشت</small><strong id="windowValue">—</strong><div class="sub">تومان، در بازه انتخابی</div></div>
-<div class="metric"><small>تعداد معاملات درشت کل روز</small><strong id="sessionCount">—</strong><div class="sub">پس از حذف معاملات ابطال‌شده</div></div>
-<div class="metric warn"><small>سرمایه‌گذاران بزرگ یکتا</small><strong>قابل محاسبه نیست</strong><div class="sub">داده عمومی TSETMC شناسه یکتای خریدار را ارائه نمی‌کند.</div></div>
+  <div class="metric"><small>نمادهای دارای داده</small><strong id="totalCount">—</strong><div class="sub">نمادهای دریافت‌شده از TSETMC</div></div>
+  <div class="metric in"><small>نمادهای دارای ورود پول</small><strong id="inflowCount">—</strong><div class="sub">خرید حقیقی بیشتر از فروش حقیقی</div></div>
+  <div class="metric out"><small>نمادهای دارای خروج پول</small><strong id="outflowCount">—</strong><div class="sub">فروش حقیقی بیشتر از خرید حقیقی</div></div>
+  <div class="metric net"><small>خالص جریان پول حقیقی</small><strong id="netFlow">—</strong><div class="sub" id="marketDate">تاریخ بازار: —</div></div>
 </div>
-<p class="note"><span class="pill">محدودیت داده</span> ریزمعامله قیمت و حجم را نشان می‌دهد، اما شناسه خریدار و فروشنده و سمت آغازگر معامله را در اختیار این گزارش نمی‌گذارد؛ بنابراین تعداد اشخاص یکتا یا تفکیک قطعی خرید و فروش از این منبع ساخته نمی‌شود.</p>
 </section>
+
 <section class="panel">
-<h2>فهرست معاملات بالاتر از آستانه</h2>
+<div class="table-head">
+  <h2>فهرست نمادها و جهت جریان پول</h2>
+  <div class="legend">
+    <span><i class="dot in"></i> ورود پول</span>
+    <span><i class="dot out"></i> خروج پول</span>
+    <span><i class="dot neutral"></i> متعادل</span>
+  </div>
+</div>
 <div class="tablewrap">
-<table><thead><tr><th>ردیف</th><th>زمان</th><th>قیمت (تومان)</th><th>حجم</th><th>ارزش معامله (تومان)</th><th>جهت معامله</th></tr></thead>
-<tbody id="tradeRows"><tr><td class="empty" colspan="6">هنوز داده‌ای دریافت نشده است.</td></tr></tbody></table>
+<table>
+<thead><tr>
+  <th>ردیف</th><th>نماد / شرکت</th><th>جهت جریان پول</th><th>خالص پول حقیقی (تومان)</th><th>قدرت خریدار حقیقی</th><th>تعداد خریدار</th><th>تعداد فروشنده</th><th>درصد خالص از معاملات حقیقی</th>
+</tr></thead>
+<tbody id="rows"><tr><td class="empty" colspan="8">هنوز داده‌ای دریافت نشده است.</td></tr></tbody>
+</table>
 </div>
 <div class="status" id="tableStatus"></div>
+<p class="note">روش محاسبه: جهت جریان بر اساس ارزش خرید حقیقی منهای ارزش فروش حقیقی است. قدرت خریدار از تقسیم میانگین حجم خرید هر کد حقیقی بر میانگین حجم فروش هر کد حقیقی به‌دست می‌آید؛ بالاتر از ۱ یعنی سرانه خرید بیشتر است. در صورت نبود ارزش مستقیم در داده TSETMC، ارزش معاملات با ضرب حجم حقیقی در آخرین قیمت/قیمت پایانی برآورد می‌شود. این آمار جریان خالص حقیقی‌ها را نشان می‌دهد و هویت اشخاص یا نیت سرمایه‌گذار را مشخص نمی‌کند.</p>
 </section>
 </main>
 <script>
@@ -78,49 +120,100 @@ tbody tr:nth-child(even){background:#fafbfe}
   const TURNSTILE_SITE_KEY="0x4AAAAAAGZ0_wpfO4TQasqb";
   const $=id=>document.getElementById(id);
   const numberFormat=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0});
-  const priceFormat=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1});
+  const decimalFormat=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:2});
+  let currentData=null;
+
   function fmt(value){return numberFormat.format(Math.round(Number(value)||0));}
-  function fmtPrice(value){return priceFormat.format(Number(value)||0);}
-  function setStatus(message,isError){
+  function fmtDecimal(value){return decimalFormat.format(Number(value)||0);}
+  function formatMoney(value){
+    const n=Number(value)||0, a=Math.abs(n);
+    const sign=n<0?"−":"";
+    if(a>=1e12)return sign+fmtDecimal(a/1e12)+" هزار میلیارد";
+    if(a>=1e9)return sign+fmtDecimal(a/1e9)+" میلیارد";
+    if(a>=1e6)return sign+fmtDecimal(a/1e6)+" میلیون";
+    return sign+fmt(a)+" تومان";
+  }
+  function showStatus(message,isError){
     $("status").textContent=message;
     $("status").style.color=isError?"#bd3445":"#66758b";
   }
-  function addCell(row,value){
+  function addCell(row,value,className){
     const cell=document.createElement("td");
+    if(className)cell.className=className;
     cell.textContent=value;
     row.appendChild(cell);
+    return cell;
   }
-  function render(data){
-    const windowData=data.window||{};
-    const sessionData=data.session||{};
-    $("windowCount").textContent=fmt(windowData.count);
-    $("windowValue").textContent=fmt(windowData.valueToman);
-    $("sessionCount").textContent=fmt(sessionData.count);
-    const period=Number($("period").value);
-    $("windowLabel").textContent=period?("در "+fmt(period)+" دقیقه اخیر"):"در کل جلسه معاملاتی";
-    const tbody=$("tradeRows");
+  function dateLabel(raw){
+    const value=String(raw||"");
+    return /^\d{8}$/.test(value)?value.slice(0,4)+"/"+value.slice(4,6)+"/"+value.slice(6,8):value||"نامشخص";
+  }
+  function getDirectionBadge(item){
+    const direction=item.direction||"neutral";
+    const label=item.directionLabel||(direction==="inflow"?"ورود پول حقیقی":direction==="outflow"?"خروج پول حقیقی":"متعادل");
+    const cls=direction==="inflow"?"in":direction==="outflow"?"out":"neutral";
+    return {label,cls};
+  }
+  function renderTable(){
+    const data=currentData;
+    const tbody=$("rows");
     tbody.replaceChildren();
-    const trades=Array.isArray(data.largeTrades)?data.largeTrades:[];
-    if(!trades.length){
+    if(!data||!Array.isArray(data.signals)){
       const tr=document.createElement("tr"),td=document.createElement("td");
-      td.colSpan=6;
-      td.className="empty";
-      td.textContent="در این بازه معامله‌ای بالاتر از آستانه انتخابی پیدا نشد.";
-      tr.appendChild(td);
-      tbody.appendChild(tr);
+      td.colSpan=8;td.className="empty";td.textContent="ابتدا اطلاعات بازار را دریافت کن.";
+      tr.appendChild(td);tbody.appendChild(tr);return;
+    }
+    const selected=$("directionFilter").value;
+    const query=$("symbolSearch").value.trim().toLocaleLowerCase("fa");
+    let list=data.signals.filter(item=>{
+      if(selected!=="all"&&item.direction!==selected)return false;
+      const text=(String(item.symbol||"")+" "+String(item.name||"")).toLocaleLowerCase("fa");
+      return !query||text.includes(query);
+    });
+    list.sort((a,b)=>Math.abs(Number(b.netFlowToman)||0)-Math.abs(Number(a.netFlowToman)||0));
+    if(!list.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=8;td.className="empty";td.textContent="با این فیلتر نمادی پیدا نشد.";
+      tr.appendChild(td);tbody.appendChild(tr);
     }else{
-      trades.forEach((trade,index)=>{
+      list.forEach((item,index)=>{
         const tr=document.createElement("tr");
         addCell(tr,fmt(index+1));
-        addCell(tr,String(trade.time||"—"));
-        addCell(tr,fmtPrice(Number(trade.priceIRR)/10));
-        addCell(tr,fmt(trade.volume));
-        addCell(tr,fmt(trade.valueToman));
-        addCell(tr,"نامشخص");
+        const symbolCell=document.createElement("td");symbolCell.className="symbol-cell";
+        const symbol=document.createElement("strong");symbol.textContent=item.symbol||"—";
+        const name=document.createElement("small");name.textContent=item.name||"";
+        symbolCell.append(symbol,name);tr.appendChild(symbolCell);
+        const dir=getDirectionBadge(item);
+        const dirCell=document.createElement("td");
+        const badge=document.createElement("span");badge.className="direction "+dir.cls;badge.textContent=dir.label;
+        dirCell.appendChild(badge);tr.appendChild(dirCell);
+        const net=Number(item.netFlowToman)||0;
+        addCell(tr,(net>0?"+":net<0?"−":"")+formatMoney(Math.abs(net)),net>0?"net-in":net<0?"net-out":"");
+        const power=Number(item.buyerPower);
+        let powerLabel="—",powerClass="";
+        if(Number.isFinite(power)&&power>0){
+          powerLabel=fmtDecimal(power)+" ×";
+          powerClass=power>1?"power-good":power<1?"power-bad":"";
+        }
+        addCell(tr,powerLabel,powerClass);
+        addCell(tr,fmt(item.buyCount));
+        addCell(tr,fmt(item.sellCount));
+        addCell(tr,(Number(item.flowPercent)>0?"+":"")+fmtDecimal(item.flowPercent)+"٪");
         tbody.appendChild(tr);
       });
     }
-    $("tableStatus").textContent="نماد: "+data.symbol+" | تاریخ بازار: "+(data.marketDate||"—")+" | تعداد کل ریزمعاملات معتبر: "+fmt(data.totalTrades)+" | منبع: TSETMC";
+    $("tableStatus").textContent="نمایش "+fmt(list.length)+" نماد از "+fmt(data.matchedInstruments||data.signals.length)+" نماد دارای آمار حقیقی/حقوقی | منبع: TSETMC";
+  }
+  function render(data){
+    currentData=data;
+    $("totalCount").textContent=fmt(data.matchedInstruments||0);
+    $("inflowCount").textContent=fmt(data.inflowCount||0);
+    $("outflowCount").textContent=fmt(data.outflowCount||0);
+    const net=Number(data.totalNetFlowToman)||0;
+    $("netFlow").textContent=(net>0?"+":net<0?"−":"")+formatMoney(Math.abs(net));
+    $("netFlow").style.color=net>0?"#16834a":net<0?"#bd3445":"#172238";
+    $("marketDate").textContent="تاریخ بازار: "+dateLabel(data.marketDate);
+    renderTable();
   }
   function loadTurnstile(){
     if(window.turnstile)return Promise.resolve();
@@ -128,8 +221,7 @@ tbody tr:nth-child(even){background:#fafbfe}
       window.__smartMoneyTurnstileLoading=new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        script.async=true;
-        script.defer=true;
+        script.async=true;script.defer=true;
         script.onload=resolve;
         script.onerror=()=>reject(new Error("بارگذاری تأیید امنیتی Cloudflare ناموفق بود."));
         document.head.appendChild(script);
@@ -142,24 +234,19 @@ tbody tr:nth-child(even){background:#fafbfe}
     return new Promise((resolve,reject)=>{
       const overlay=document.createElement("div");
       overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:#0006;display:flex;align-items:center;justify-content:center;padding:16px";
-      const panel=document.createElement("div");
-      panel.style.cssText="background:#fff;color:#172238;padding:20px;border-radius:14px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 40px #0004";
+      const box=document.createElement("div");
+      box.style.cssText="background:#fff;color:#172238;padding:20px;border-radius:14px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 40px #0004";
       const title=document.createElement("div");
-      title.textContent="برای دریافت اطلاعات بازار، تأیید امنیتی Cloudflare را انجام بده.";
+      title.textContent="برای دریافت آمار بازار، تأیید امنیتی Cloudflare را انجام بده.";
       title.style.cssText="font:13px Vazirmatn,Tahoma,sans-serif;line-height:1.9;margin-bottom:12px";
-      const mount=document.createElement("div");
-      panel.append(title,mount);
-      overlay.appendChild(panel);
-      document.body.appendChild(overlay);
+      const mount=document.createElement("div");box.append(title,mount);overlay.appendChild(box);document.body.appendChild(overlay);
       let widget,finished=false;
       const timer=setTimeout(()=>done(reject,new Error("مهلت تأیید امنیتی تمام شد؛ دوباره تلاش کن.")),90000);
       function done(fn,value){
         if(finished)return;
-        finished=true;
-        clearTimeout(timer);
+        finished=true;clearTimeout(timer);
         try{if(widget!==undefined)window.turnstile.remove(widget)}catch(e){}
-        overlay.remove();
-        fn(value);
+        overlay.remove();fn(value);
       }
       try{
         widget=window.turnstile.render(mount,{
@@ -180,24 +267,31 @@ tbody tr:nth-child(even){background:#fafbfe}
       return {response,data};
     }finally{clearTimeout(timer)}
   }
-  function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+  function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+  async function checkWorkerHealth(){
+    const url=WORKER_URL+"?action=smart-money-health&_ts="+Date.now();
+    const {response,data}=await requestJson(url,{},15000);
+    if(!response.ok||!data.ok)throw new Error(data.error||("بررسی سلامت Worker ناموفق بود؛ HTTP "+response.status));
+    if(data.build!=="smart-money-market-scan-2026-12-08-r1")
+      throw new Error("نسخه جدید Worker هنوز Deploy نشده است. ابتدا worker.js به‌روزشده را در Cloudflare جایگزین و Deploy کن. نسخه فعلی: "+String(data.build||"نامشخص"));
+    if(!data.githubTokenConfigured)throw new Error("Secret با نام GITHUB_TOKEN در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
+    if(!data.turnstileConfigured)throw new Error("Secret با نام TURNSTILE_SECRET_KEY در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
+    if(!data.allowedOriginConfigured)throw new Error("متغیر ALLOWED_ORIGIN در Cloudflare Worker تنظیم نشده است.");
+  }
   async function waitForResult(requestId){
     const deadline=Date.now()+5*60*1000;
-    let attempts=0, timeouts=0;
+    let attempts=0,timeouts=0;
     while(Date.now()<deadline){
-      await sleep(4000);
-      attempts++;
-      setStatus("در حال دریافت داده از TSETMC در GitHub Actions… ("+fmt(attempts)+")",false);
+      await sleep(4000);attempts++;
+      showStatus("در حال دریافت فهرست نمادها و آمار حقیقی/حقوقی از TSETMC… ("+fmt(attempts)+")",false);
       const url=WORKER_URL+"?"+new URLSearchParams({action:"smart-money-result",id:requestId}).toString();
       let response,data;
       try{
-        ({response,data}=await requestJson(url,{},15000));
-        timeouts=0;
+        ({response,data}=await requestJson(url,{},15000));timeouts=0;
       }catch(error){
         if(error&&error.name==="AbortError"){
           timeouts++;
-          setStatus("پاسخ نتیجه از Worker با تأخیر مواجه شد؛ در حال تلاش مجدد ("+fmt(timeouts)+")…",false);
-          if(timeouts>=5)throw new Error("Worker در پنج تلاش متوالی برای خواندن نتیجه پاسخ نداد. درخواست پردازش ثبت شده؛ وضعیت اتصال Worker یا انتشار نتیجه در GitHub باید بررسی شود.");
+          if(timeouts>=5)throw new Error("Worker در پنج تلاش متوالی برای خواندن نتیجه پاسخ نداد.");
           continue;
         }
         throw error;
@@ -205,75 +299,38 @@ tbody tr:nth-child(even){background:#fafbfe}
       if(response.status===202||data.pending)continue;
       if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
       if(data.requestId!==requestId)throw new Error("شناسه نتیجه با درخواست مطابقت ندارد.");
-      if(!data.ok)throw new Error(data.error||"دریافت اطلاعات بازار ناموفق بود.");
+      if(!data.ok)throw new Error(data.error||"دریافت داده بازار ناموفق بود.");
       return data;
     }
-    throw new Error("پردازش بیش از پنج دقیقه طول کشید. درخواست ثبت شده، اما نتیجه هنوز منتشر نشده است.");
-  }
-  async function checkWorkerHealth(){
-    const url=WORKER_URL+"?action=smart-money-health&_ts="+Date.now();
-    const {response,data}=await requestJson(url,{},15000);
-    if(!response.ok||!data.ok){
-      if(response.status===405||response.status===404)
-        throw new Error("نسخه جدید Worker هنوز Deploy نشده است. ابتدا worker.js را در Cloudflare جایگزین و Deploy کن.");
-      throw new Error(data.error||("بررسی سلامت Worker ناموفق بود؛ HTTP "+response.status));
-    }
-    if(data.build!=="smart-money-async-2026-12-06-r2")
-      throw new Error("نسخه Worker قدیمی است ("+String(data.build||"نامشخص")+"). فایل worker.js جدید را در Cloudflare Deploy کن.");
-    if(!data.githubTokenConfigured)
-      throw new Error("Secret با نام GITHUB_TOKEN در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
-    if(!data.turnstileConfigured)
-      throw new Error("Secret با نام TURNSTILE_SECRET_KEY در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
-    if(!data.allowedOriginConfigured)
-      throw new Error("متغیر ALLOWED_ORIGIN در Cloudflare Worker تنظیم نشده است.");
-    return data;
+    throw new Error("پردازش بیش از پنج دقیقه طول کشید؛ نتیجه هنوز منتشر نشده است.");
   }
   async function load(){
-    let requestPhase="بررسی سلامت Worker";
-    const symbol=$("symbol").value.trim();
-    const threshold=Number($("threshold").value);
-    const period=Number($("period").value);
-    if(!symbol){setStatus("نام نماد را وارد کن.",true);return;}
-    if(!Number.isSafeInteger(threshold)||threshold<1000000||threshold>1000000000000){
-      setStatus("آستانه باید حداقل یک میلیون و حداکثر یک‌هزار میلیارد تومان باشد.",true);
-      return;
-    }
     $("refresh").disabled=true;
     try{
-      setStatus("در حال بررسی نسخه و تنظیمات Worker…",false);
+      showStatus("در حال بررسی نسخه و تنظیمات Worker…",false);
       await checkWorkerHealth();
-      setStatus("در حال آماده‌سازی تأیید امنیتی…",false);
-      requestPhase="تأیید امنیتی Cloudflare";
-      const turnstileToken=await getTurnstileToken();
-      setStatus("درخواست در حال ارسال به صف پردازش…",false);
-      requestPhase="ارسال درخواست اولیه به Worker";
-      const body={
-        action:"smart-money-trades",
-        symbol,
-        thresholdToman:Math.round(threshold),
-        windowMinutes:period,
-        turnstileToken
-      };
+      showStatus("در حال آماده‌سازی تأیید امنیتی…",false);
+      const token=await getTurnstileToken();
+      showStatus("درخواست اسکن کل بازار در حال ارسال است…",false);
+      const body={action:"smart-money-market",thresholdToman:200000000,windowMinutes:0,turnstileToken:token};
       const {response,data}=await requestJson(WORKER_URL,{
         method:"POST",
         headers:{"Content-Type":"application/json","Accept":"application/json"},
         body:JSON.stringify(body)
       },30000);
       if(!response.ok||!data.accepted)throw new Error(data.error||data.detail||("HTTP "+response.status));
-      setStatus("درخواست ثبت شد؛ پردازش در GitHub Actions آغاز می‌شود…",false);
-      requestPhase="خواندن نتیجه از Worker";
+      showStatus("درخواست ثبت شد؛ پردازش کل بازار در GitHub Actions آغاز شد…",false);
       const result=await waitForResult(data.requestId);
       render(result);
-      setStatus("دریافت موفق در "+new Date(result.fetchedAt).toLocaleTimeString("fa-IR")+"؛ داده‌ها مربوط به آخرین جلسه معاملاتی در دسترس TSETMC هستند.",false);
+      showStatus("بروزرسانی موفق در "+new Date(result.fetchedAt).toLocaleTimeString("fa-IR")+" | تاریخ آخرین داده بازار: "+dateLabel(result.marketDate),false);
     }catch(error){
-      const message=error&&error.name==="AbortError"?
-        "پاسخ در مهلت مقرر دریافت نشد؛ مرحله: "+requestPhase+".":
-        String(error&&error.message||error);
-      setStatus("خطا در دریافت اطلاعات: "+message,true);
+      const message=error&&error.name==="AbortError"?"پاسخ در مهلت مقرر دریافت نشد.":String(error&&error.message||error);
+      showStatus("خطا در دریافت اطلاعات: "+message,true);
     }finally{$("refresh").disabled=false;}
   }
   $("refresh").addEventListener("click",load);
-  $("symbol").addEventListener("keydown",event=>{if(event.key==="Enter")load();});
+  $("directionFilter").addEventListener("change",renderTable);
+  $("symbolSearch").addEventListener("input",renderTable);
 })();
 </script>
 </body>
