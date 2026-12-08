@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "requestId": "78ff1bde-da6f-44aa-a6f8-9126e457cd02",
+  "symbol": "خودرو",
+  "thresholdToman": 200000000,
+  "windowMinutes": 0,
+  "fetchedAt": "2026-12-08T05:59:48.054174+00:00",
+  "stage": "trade-history",
+  "error": "تاریخ بازار دریافت شد، اما ریزمعاملات دریافت نشد: 65883838195688438 (20261208): GetTradeHistory و GetTrade هر دو ریزمعامله‌ای برنگرداندند"
+}
