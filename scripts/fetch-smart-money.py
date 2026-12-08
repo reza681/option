@@ -372,6 +372,20 @@ def fetch_market_result(request_id):
         ]
         client_dates = [value for value in client_dates if re.fullmatch(r"\d{8}", value)]
         market_date = max(market_dates + client_dates) if (market_dates or client_dates) else "نامشخص"
+        if market_date == "نامشخص" and signals:
+            # Bulk market-watch rows may carry dEven=0 outside the live quote stream.
+            # Resolve the current session date once through the single-instrument quote endpoint.
+            try:
+                latest_quote_payload = request_json(
+                    "ClosingPrice/GetClosingPriceInfo/" + urllib.parse.quote(signals[0]["insCode"], safe=""),
+                    "closingPriceInfo", timeout=20
+                )
+                latest_quote = latest_quote_payload.get("closingPriceInfo") or {}
+                date_number = as_int(first_value(latest_quote, "dEven", "deven", "recDate", default=0))
+                if 19000101 <= date_number <= 29991231:
+                    market_date = str(date_number)
+            except Exception as date_error:
+                print("Could not resolve market date from single quote:", str(date_error), flush=True)
         inflows = [row for row in signals if row["direction"] == "inflow"]
         outflows = [row for row in signals if row["direction"] == "outflow"]
         neutrals = [row for row in signals if row["direction"] == "neutral"]
