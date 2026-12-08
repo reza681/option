@@ -334,23 +334,15 @@ def fetch_market_result(request_id):
                 continue
 
             signals.append({
-                "insCode": code,
                 "symbol": quote["symbol"],
                 "name": quote["name"],
-                "priceIRR": round(price_irr),
-                "buyVolume": round(buy_volume),
-                "sellVolume": round(sell_volume),
                 "buyCount": buy_count,
                 "sellCount": sell_count,
-                "buyValueToman": round(buy_value_toman),
-                "sellValueToman": round(sell_value_toman),
                 "netFlowToman": round(net_value_toman),
                 "flowPercent": round(flow_percent, 2),
                 "buyerPower": round(buyer_power, 3) if buyer_power is not None and math.isfinite(buyer_power) else None,
-                "powerLabel": power_label,
                 "direction": direction,
                 "directionLabel": direction_label,
-                "flow": quote["flow"],
             })
 
         signals.sort(key=lambda item: abs(item["netFlowToman"]), reverse=True)
