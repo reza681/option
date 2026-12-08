@@ -36,10 +36,10 @@ jobs:
                   print("TURNSTILE_SECRET_KEY:", data.get("turnstileConfigured"))
                   print("ALLOWED_ORIGIN:", data.get("allowedOriginConfigured"))
                   print("SMART_MONEY_KV:", data.get("smartMoneyStorageConfigured"))
-                  print("SMART_MONEY_GITHUB_MIRROR_TOKEN:", data.get("smartMoneyGitHubMirrorConfigured"))
+                  print("SMART_MONEY_GITHUB_MIRROR_TOKEN:", data.get("smartMoneyGitHubTokenPresent"))
                   if not data.get("ok"):
                       raise SystemExit("Worker health response is not ok")
-                  if data.get("build") != "smart-money-cloudflare-cron-2026-12-08-r1":
+                  if data.get("build") != "smart-money-cloudflare-cron-2026-12-08-r2":
                       print("DEPLOY REQUIRED: publish the current worker.js from the main branch in Cloudflare.")
                       raise SystemExit(0)
                   for name in ("githubTokenConfigured", "turnstileConfigured", "allowedOriginConfigured", "smartMoneyStorageConfigured", "smartMoneyGitHubMirrorConfigured"):
