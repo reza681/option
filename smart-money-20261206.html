@@ -223,9 +223,8 @@ tbody tr:hover{background:#f2f6ff}
     const timer=setTimeout(()=>controller.abort(),18000);
     try{
       if(!silent)showStatus("در حال دریافت آخرین snapshot آماده از Cloudflare…",false);
-      const url=WORKER_URL+"?action=smart-money-market-latest&_ts="+Date.now();
+      const url=WORKER_URL+"?action=smart-money-market-latest";
       const response=await fetch(url,{
-        cache:"no-store",
         headers:{"Accept":"application/json"},
         signal:controller.signal
       });
@@ -269,7 +268,7 @@ tbody tr:hover{background:#f2f6ff}
   $("directionFilter").addEventListener("change",renderTable);
   $("symbolSearch").addEventListener("input",renderTable);
   load(false);
-  setInterval(()=>load(true),60000);
+  setInterval(()=>load(true),300000);
 })();
 </script>
 </body>
