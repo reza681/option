@@ -997,9 +997,10 @@ async function publishSmartMoneySnapshotToGitHub(snapshot, env) {
     tree: tree.sha,
     parents: [],
   });
-  const refUrl = api + "/git/refs/heads/smart-money-data";
+  const refLookupUrl = api + "/git/ref/heads/smart-money-data";
+  const refUpdateUrl = api + "/git/refs/heads/smart-money-data";
   for (let attempt = 0; attempt < 2; attempt++) {
-    const current = await fetch(refUrl, {
+    const current = await fetch(refLookupUrl, {
       headers,
       cf: { cacheTtl: 0 },
       signal: AbortSignal.timeout(10000),
@@ -1018,7 +1019,7 @@ async function publishSmartMoneySnapshotToGitHub(snapshot, env) {
     }
     if (!current.ok)
       throw new Error("GitHub read smart-money-data branch failed: HTTP " + current.status);
-    await call(refUrl, "PATCH", { sha: commit.sha, force: true });
+    await call(refUpdateUrl, "PATCH", { sha: commit.sha, force: true });
     return { branch: "smart-money-data", commit: commit.sha };
   }
   throw new Error("Could not create or update the smart-money-data branch");
