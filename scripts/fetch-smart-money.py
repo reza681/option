@@ -252,15 +252,30 @@ def fetch_market_result(request_id):
             code = str(first_value(raw, "insCode", "inscode", default=first_value(nested, "insCode", "inscode", default="")) or "")
             if not code:
                 continue
-            symbol = str(first_value(raw, "lVal18AFC", "lVal18", "symbol", "symbolName",
-                                     default=first_value(nested, "lVal18AFC", "lVal18", "symbol", default="")) or "").strip()
-            company = str(first_value(raw, "lVal30", "name", "companyName",
-                                      default=first_value(nested, "lVal30", "name", default="")) or "").strip()
-            price = as_float(first_value(raw, "pDrCotVal", "pl", "pClosing", "pc",
-                                         default=first_value(nested, "pDrCotVal", "pl", "pClosing", "pc", default=0)))
-            date_value = str(first_value(raw, "dEven", "recDate",
-                                         default=first_value(nested, "dEven", "recDate", default="")) or "")
-            if re.fullmatch(r"\d{8}", date_value):
+            symbol = str(first_value(raw, "lva", "lVal18AFC", "l18", "lVal18", "symbol", "symbolName",
+                                     default=first_value(nested, "lva", "lVal18AFC", "l18", "lVal18", "symbol", default="")) or "").strip()
+            company = str(first_value(raw, "lvc", "lVal30", "l30", "name", "companyName",
+                                      default=first_value(nested, "lvc", "lVal30", "l30", "name", default="")) or "").strip()
+            # pDrCotVal can be zero while pClosing is available; use the first positive price.
+            price = 0.0
+            for price_row in (raw, nested):
+                for price_key in ("pDrCotVal", "pClosing", "pl", "pc", "pcl", "pmo", "pmd"):
+                    candidate_price = as_float(price_row.get(price_key))
+                    if candidate_price > 0:
+                        price = candidate_price
+                        break
+                if price > 0:
+                    break
+            date_value = ""
+            for date_row in (raw, nested):
+                for date_key in ("dEven", "deven", "recDate", "date"):
+                    date_number = as_int(date_row.get(date_key))
+                    if 19000101 <= date_number <= 29991231:
+                        date_value = str(date_number)
+                        break
+                if date_value:
+                    break
+            if date_value:
                 market_dates.append(date_value)
             market_by_code[code] = {
                 "symbol": symbol or code,
