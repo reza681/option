@@ -1,0 +1,137 @@
+name: Mirror Cloudflare smart-money snapshot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: smart-money-cloudflare-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fetch the precomputed Cloudflare snapshot
+        env:
+          WORKER_URL: https://portfolio-price-refresh.rezaabdolahi10.workers.dev/
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          previous_fetched = None
+          fetch = subprocess.run(
+              ["git", "fetch", "origin", "+refs/heads/smart-money-data:refs/remotes/origin/smart-money-data"],
+              text=True, capture_output=True
+          )
+          if fetch.returncode == 0:
+              old = subprocess.run(
+                  ["git", "show", "origin/smart-money-data:smart-money-latest.json"],
+                  text=True, capture_output=True
+              )
+              if old.returncode == 0:
+                  try:
+                      previous_fetched = json.loads(old.stdout).get("fetchedAt")
+                  except Exception:
+                      previous_fetched = None
+
+          worker = os.environ["WORKER_URL"].rstrip("/") + "/"
+          deadline = time.monotonic() + 210
+          last_error = "Cloudflare has not published the first snapshot yet."
+
+          while time.monotonic() < deadline:
+              url = worker + "?" + urllib.parse.urlencode({
+                  "action": "smart-money-market-latest",
+                  "_ts": str(int(time.time() * 1000)),
+              })
+              request = urllib.request.Request(url, headers={
+                  "Accept": "application/json",
+                  "Origin": "https://reza681.github.io",
+                  "User-Agent": "option-smart-money-mirror/1.0",
+              })
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      payload = json.loads(response.read().decode("utf-8"))
+                      status = response.status
+              except urllib.error.HTTPError as error:
+                  status = error.code
+                  try:
+                      payload = json.loads(error.read().decode("utf-8", "replace"))
+                  except Exception:
+                      payload = {}
+                  last_error = payload.get("error") or ("Cloudflare HTTP " + str(status))
+              except Exception as error:
+                  status, payload = 0, {}
+                  last_error = repr(error)
+
+              if status == 202 or payload.get("pending"):
+                  last_error = payload.get("error") or "Waiting for the first Cloudflare snapshot."
+              elif status == 200 and payload.get("ok"):
+                  signals = payload.get("signals")
+                  market_date = str(payload.get("marketDate") or "")
+                  fetched_at = str(payload.get("fetchedAt") or "")
+                  try:
+                      parsed = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
+                      age = (datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds()
+                  except Exception:
+                      age = 10**9
+                  newer = not previous_fetched or fetched_at > previous_fetched
+                  valid = (
+                      isinstance(signals, list) and len(signals) >= 500
+                      and len(market_date) == 8 and market_date.isdigit()
+                      and age <= 600
+                  )
+                  if valid and newer:
+                      output = Path(os.environ["RUNNER_TEMP"]) / "smart-money-latest.json"
+                      output.write_text(
+                          json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+                          encoding="utf-8"
+                      )
+                      print("Cloudflare snapshot received.")
+                      print("Fetched at:", fetched_at)
+                      print("Market date:", market_date)
+                      print("Symbols:", len(signals))
+                      print("Inflow:", payload.get("inflowCount"), "Outflow:", payload.get("outflowCount"))
+                      print("Compact snapshot bytes:", output.stat().st_size)
+                      break
+                  if not valid:
+                      last_error = "Cloudflare snapshot is incomplete or older than 10 minutes."
+                  else:
+                      last_error = "Waiting for the next five-minute Cloudflare refresh."
+              else:
+                  last_error = payload.get("error") or ("Unexpected Cloudflare response HTTP " + str(status))
+
+              time.sleep(12)
+          else:
+              raise SystemExit("No fresh Cloudflare snapshot received: " + last_error)
+          PY
+
+      - name: Replace the single snapshot on the smart-money-data branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/smart-money-branch"
+          cp "$RUNNER_TEMP/smart-money-latest.json" "$RUNNER_TEMP/smart-money-branch/smart-money-latest.json"
+          git checkout --orphan smart-money-data
+          git rm -rf . >/dev/null 2>&1 || true
+          cp "$RUNNER_TEMP/smart-money-branch/smart-money-latest.json" ./smart-money-latest.json
+          git add smart-money-latest.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data: mirror latest Cloudflare smart-money snapshot"
+          git push --force origin HEAD:smart-money-data
