@@ -191,6 +191,12 @@ jobs:
           assert 'GetMarketWatch' in script
           assert 'GetClientTypeAll' in script
           assert 'خروج پول حقیقی' in script
+          assert 'smart-money-results/' in dashboard
+          assert 'raw.githubusercontent.com/reza681/option/main/smart-money-results/' in dashboard
+          assert 'response.text()' in dashboard
+          assert 'JSON.parse(raw)' in dashboard
+          assert 'signals.append' in script
+          assert '"netFlowToman": round(net_value_toman)' in script
           assert '"lva"' in script
           assert '"lvc"' in script
           assert 'candidate_price > 0' in script
