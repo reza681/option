@@ -215,9 +215,11 @@ tbody tr:hover{background:#f2f6ff}
     $("marketDate").textContent="تاریخ بازار: "+dateLabel(data.marketDate);
     renderTable();
   }
+  let loadingSnapshot=false;
   async function load(silent=false){
-    if($("refresh").disabled)return;
-    if(!silent)$("refresh").disabled=true;
+    if(loadingSnapshot)return;
+    loadingSnapshot=true;
+    $("refresh").disabled=true;
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),18000);
     try{
@@ -260,7 +262,8 @@ tbody tr:hover{background:#f2f6ff}
       }
     }finally{
       clearTimeout(timer);
-      if(!silent)$("refresh").disabled=false;
+      loadingSnapshot=false;
+      $("refresh").disabled=false;
     }
   }
   $("refresh").addEventListener("click",()=>load(false));
