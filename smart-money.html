@@ -265,6 +265,9 @@ tbody tr:hover{background:#f2f6ff}
       const response=await fetch(url,{...options,cache:"no-store",signal:controller.signal});
       const data=await response.json().catch(()=>({}));
       return {response,data};
+    }catch(error){
+      if(error instanceof TypeError)throw new Error("ارتباط مرورگر با Worker برقرار نشد؛ شبکه یا محدودیت CORS را بررسی کن.");
+      throw error;
     }finally{clearTimeout(timer)}
   }
   function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
@@ -281,70 +284,75 @@ tbody tr:hover{background:#f2f6ff}
   }
   async function waitForResult(requestId){
     const deadline=Date.now()+5*60*1000;
-    let attempts=0,timeouts=0,parseFailures=0,serverFailures=0;
-    const resultUrl="https://raw.githubusercontent.com/reza681/option/main/smart-money-results/"+encodeURIComponent(requestId)+".json";
+    let attempts=0,networkFailures=0,parseFailures=0,serverFailures=0,timeouts=0;
+    const resultUrl=WORKER_URL+"?action=smart-money-result&id="+encodeURIComponent(requestId);
     while(Date.now()<deadline){
-      await sleep(4000);attempts++;
-      showStatus("در حال دریافت فهرست نمادها و آمار حقیقی/حقوقی از مخزن GitHub… ("+fmt(attempts)+")",false);
+      await sleep(3500);
+      attempts++;
+      showStatus("در حال دریافت نتیجه اسکن از مسیر امن Worker… ("+fmt(attempts)+")",false);
       const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),20000);
+      const timer=setTimeout(()=>controller.abort(),16000);
       try{
-        const response=await fetch(resultUrl+"?ts="+Date.now(),{
+        const response=await fetch(resultUrl+"&_ts="+Date.now(),{
           cache:"no-store",
           headers:{"Accept":"application/json","Cache-Control":"no-cache"},
           signal:controller.signal
         });
-        if(response.status===404)continue;
-        if(!response.ok){
-          if(response.status>=500||response.status===429){
-            serverFailures++;
-            if(serverFailures<=8)continue;
-          }
-          throw new Error("خواندن فایل نتیجه از GitHub ناموفق بود؛ HTTP "+response.status);
-        }
         const raw=await response.text();
-        if(!raw.trim()){
-          parseFailures++;
-          if(parseFailures<=8)continue;
-          throw new Error("فایل نتیجه از GitHub خالی برگشت؛ لطفاً یک بار دیگر اسکن را اجرا کن.");
-        }
         let data;
         try{
           data=JSON.parse(raw);
           parseFailures=0;
-          serverFailures=0;
         }catch(parseError){
           parseFailures++;
           if(parseFailures<=8)continue;
-          throw new Error("فایل نتیجه چند بار ناقص دریافت شد؛ اسکن را دوباره اجرا کن.");
+          throw new Error("پاسخ Worker چند بار ناقص یا غیرقابل‌خواندن بود؛ اسکن را دوباره اجرا کن.");
+        }
+        if(response.status===202&&data.pending)continue;
+        if(response.status===404||response.status===429||response.status>=500){
+          serverFailures++;
+          if(serverFailures<=10)continue;
+          throw new Error(data.error||("دریافت نتیجه از Worker ناموفق بود؛ HTTP "+response.status));
+        }
+        if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+        if(!data.ok){
+          const detail=String(data.error||"");
+          if(/Unexpected end|JSON|خواندن نتیجه|fetch failed/i.test(detail)){
+            serverFailures++;
+            if(serverFailures<=10)continue;
+          }
+          throw new Error(detail||"دریافت داده بازار ناموفق بود.");
         }
         if(data.requestId!==requestId)throw new Error("شناسه نتیجه با درخواست مطابقت ندارد.");
-        if(!data.ok)throw new Error(data.error||"دریافت داده بازار ناموفق بود.");
         return data;
       }catch(error){
         if(error&&error.name==="AbortError"){
           timeouts++;
-          if(timeouts>=5)throw new Error("ارتباط با مخزن GitHub در پنج تلاش متوالی قطع شد.");
+          if(timeouts>=5)throw new Error("پاسخ Worker در پنج تلاش متوالی به مهلت مقرر نرسید.");
           continue;
         }
         if(error instanceof TypeError){
-          timeouts++;
-          if(timeouts<=5)continue;
+          networkFailures++;
+          if(networkFailures<=5)continue;
+          throw new Error("ارتباط مرورگر با Worker برقرار نشد؛ اتصال شبکه یا محدودیت مرورگر مانع دریافت نتیجه شده است.");
         }
         throw error;
       }finally{
         clearTimeout(timer);
       }
     }
-    throw new Error("پردازش بیش از پنج دقیقه طول کشید؛ نتیجه هنوز در مخزن منتشر نشده است.");
+    throw new Error("پردازش بیش از پنج دقیقه طول کشید؛ نتیجه هنوز در GitHub منتشر نشده است.");
   }
   async function load(){
     $("refresh").disabled=true;
+    let stage="بررسی اتصال Worker";
     try{
       showStatus("در حال بررسی نسخه و تنظیمات Worker…",false);
       await checkWorkerHealth();
+      stage="تأیید امنیتی";
       showStatus("در حال آماده‌سازی تأیید امنیتی…",false);
       const token=await getTurnstileToken();
+      stage="ارسال درخواست اسکن";
       showStatus("درخواست اسکن کل بازار در حال ارسال است…",false);
       const body={action:"smart-money-trades",symbol:"__MARKET__",thresholdToman:200000000,windowMinutes:0,turnstileToken:token};
       const {response,data}=await requestJson(WORKER_URL,{
@@ -353,13 +361,14 @@ tbody tr:hover{background:#f2f6ff}
         body:JSON.stringify(body)
       },30000);
       if(!response.ok||!data.accepted)throw new Error(data.error||data.detail||("HTTP "+response.status));
+      stage="دریافت نتیجه اسکن";
       showStatus("درخواست ثبت شد؛ پردازش کل بازار در GitHub Actions آغاز شد…",false);
       const result=await waitForResult(data.requestId);
       render(result);
       showStatus("بروزرسانی موفق در "+new Date(result.fetchedAt).toLocaleTimeString("fa-IR")+" | تاریخ آخرین داده بازار: "+dateLabel(result.marketDate),false);
     }catch(error){
       const message=error&&error.name==="AbortError"?"پاسخ در مهلت مقرر دریافت نشد.":String(error&&error.message||error);
-      showStatus("خطا در دریافت اطلاعات: "+message,true);
+      showStatus("خطا در مرحله «"+stage+"»: "+message,true);
     }finally{$("refresh").disabled=false;}
   }
   $("refresh").addEventListener("click",load);
