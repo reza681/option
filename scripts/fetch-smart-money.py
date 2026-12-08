@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "smart-money-results"
-HOSTS = ["https://cdn.tsetmc.com/api/", "https://cdn10.tsetmc.com/api/"]
+HOSTS = ["https://cdn.tsetmc.com/api/"]
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36",
     "Accept": "application/json, text/plain, */*",
@@ -214,13 +214,13 @@ def fetch_market_result(request_id):
             "&showTraded=false&withBestLimits=false&hEven=0&RefID=0"
         )
         print("Fetching TSETMC market watch...", flush=True)
-        market_payload = request_json(market_path, "marketwatch", timeout=60)
+        market_payload = request_json(market_path, "marketwatch", timeout=35)
         market_rows = market_payload.get("marketwatch") or []
         if not isinstance(market_rows, list) or not market_rows:
             raise RuntimeError("فهرست نمادهای بازار از TSETMC خالی برگشت")
 
         print("Fetching all TSETMC client-type records...", flush=True)
-        client_payload = request_json("ClientType/GetClientTypeAll", "clientTypeAllDto", timeout=60)
+        client_payload = request_json("ClientType/GetClientTypeAll", "clientTypeAllDto", timeout=35)
         client_rows = client_payload.get("clientTypeAllDto") or []
         if not isinstance(client_rows, list) or not client_rows:
             raise RuntimeError("آمار خرید و فروش حقیقی/حقوقی از TSETMC خالی برگشت")
