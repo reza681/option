@@ -10,7 +10,6 @@ on:
       - 'scripts/fetch-smart-money.py'
       - '.github/workflows/smart-money.yml'
       - '.github/workflows/check-smart-money.yml'
-      - '.github/workflows/sync-smart-money-snapshot.yml'
       - '.github/workflows/worker-health.yml'
   workflow_dispatch:
 
@@ -179,7 +178,6 @@ jobs:
           from pathlib import Path
           worker = Path("worker.js").read_text(encoding="utf-8")
           workflow = Path(".github/workflows/smart-money.yml").read_text(encoding="utf-8")
-          mirror = Path(".github/workflows/sync-smart-money-snapshot.yml").read_text(encoding="utf-8")
           health = Path(".github/workflows/worker-health.yml").read_text(encoding="utf-8")
           script = Path("scripts/fetch-smart-money.py").read_text(encoding="utf-8")
           for dashboard_name in ("smart-money.html", "smart-money-20261206.html"):
@@ -203,6 +201,14 @@ jobs:
           assert 'smart-money-cloudflare-cron-2026-12-08-r1' in health
           assert 'smartMoneyStorageConfigured' in health
           assert 'smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV' in worker
+          assert 'smartMoneyGitHubMirrorConfigured' in worker
+          assert 'publishSmartMoneySnapshotToGitHub' in worker
+          assert 'git/blobs' in worker
+          assert 'git/trees' in worker
+          assert 'git/commits' in worker
+          assert 'parents: []' in worker
+          assert 'force: true' in worker
+          assert 'smart-money-data' in worker
           assert 'scheduledMinute % 5 === 0' in worker
           assert 'refreshAndStoreSmartMoneyMarket(env)' in worker
           assert 'خروج پول حقیقی' in worker
@@ -210,9 +216,5 @@ jobs:
           assert '"lva"' in script
           assert '"lvc"' in script
           assert 'candidate_price > 0' in script
-          assert 'schedule:' in mirror and 'cron: "*/5 * * * *"' in mirror
-          assert 'action": "smart-money-market-latest"' in mirror
-          assert 'smart-money-data' in mirror
-          assert 'git push --force origin HEAD:smart-money-data' in mirror
-          print("Cloudflare five-minute scan, browser snapshot read and GitHub mirror contract passed.")
+          print("Cloudflare five-minute scan, browser snapshot read and direct GitHub mirror contract passed.")
           PY
