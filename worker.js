@@ -955,6 +955,75 @@ async function buildSmartMoneyMarketSnapshot() {
     },
   };
 }
+async function publishSmartMoneySnapshotToGitHub(snapshot, env) {
+  const token = String(env.GITHUB_TOKEN || "").trim();
+  if (token.length < 20 || token.length > 500)
+    throw new Error("GITHUB_TOKEN is missing or malformed for the smart-money GitHub mirror");
+  const api = "https://api.github.com/repos/" + OWNER + "/" + REPO;
+  const headers = githubHeaders(token);
+  const serialized = JSON.stringify(snapshot);
+  const call = async (url, method, body) => {
+    const response = await fetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+    });
+    const raw = await response.text().catch(() => "");
+    let payload = {};
+    try { payload = raw ? JSON.parse(raw) : {}; } catch {}
+    if (!response.ok)
+      throw new Error("GitHub " + method + " " + url.slice(api.length) +
+        " failed: HTTP " + response.status + " " + String(payload.message || raw).slice(0, 220));
+    return payload;
+  };
+
+  // Create a fresh root commit each time, so the data branch contains only the
+  // latest snapshot instead of accumulating a 400 KB file every five minutes.
+  const blob = await call(api + "/git/blobs", "POST", {
+    content: utf8ToBase64(serialized),
+    encoding: "base64",
+  });
+  const tree = await call(api + "/git/trees", "POST", {
+    tree: [{
+      path: "smart-money-latest.json",
+      mode: "100644",
+      type: "blob",
+      sha: blob.sha,
+    }],
+  });
+  const commit = await call(api + "/git/commits", "POST", {
+    message: "data: publish latest Cloudflare smart-money snapshot",
+    tree: tree.sha,
+    parents: [],
+  });
+  const refUrl = api + "/git/refs/heads/smart-money-data";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const current = await fetch(refUrl, {
+      headers,
+      cf: { cacheTtl: 0 },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (current.status === 404) {
+      try {
+        await call(api + "/git/refs", "POST", {
+          ref: "refs/heads/smart-money-data",
+          sha: commit.sha,
+        });
+        return { branch: "smart-money-data", commit: commit.sha };
+      } catch (error) {
+        if (attempt === 0 && /HTTP 422|already exists/i.test(String(error))) continue;
+        throw error;
+      }
+    }
+    if (!current.ok)
+      throw new Error("GitHub read smart-money-data branch failed: HTTP " + current.status);
+    await call(refUrl, "PATCH", { sha: commit.sha, force: true });
+    return { branch: "smart-money-data", commit: commit.sha };
+  }
+  throw new Error("Could not create or update the smart-money-data branch");
+}
+
 async function refreshAndStoreSmartMoneyMarket(env) {
   if (!env.TGJU_NEWS_KV)
     throw new Error("TGJU_NEWS_KV binding is not configured for the smart-money snapshot");
@@ -962,12 +1031,21 @@ async function refreshAndStoreSmartMoneyMarket(env) {
   await env.TGJU_NEWS_KV.put(SMART_MONEY_MARKET_KV_KEY, JSON.stringify(snapshot), {
     expirationTtl: 14 * 24 * 60 * 60,
   });
+  let githubMirror = null;
+  try {
+    githubMirror = await publishSmartMoneySnapshotToGitHub(snapshot, env);
+  } catch (error) {
+    // The KV snapshot remains available to the website even when GitHub's
+    // optional mirror is temporarily unavailable (for example, token scope).
+    console.error("Could not mirror smart-money snapshot to GitHub:", error);
+  }
   console.log("Smart-money market snapshot stored", JSON.stringify({
     fetchedAt: snapshot.fetchedAt,
     marketDate: snapshot.marketDate,
     symbols: snapshot.matchedInstruments,
     inflow: snapshot.inflowCount,
     outflow: snapshot.outflowCount,
+    githubMirror: githubMirror ? githubMirror.branch : "pending",
   }));
   return snapshot;
 }
@@ -1016,6 +1094,7 @@ export default {
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,
         smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV,
+        smartMoneyGitHubMirrorConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
       }, 200, cors);
     }
 
