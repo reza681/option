@@ -200,6 +200,7 @@ jobs:
           assert 'smart-money-cloudflare-cron-2026-12-08-r1' in worker
           assert 'smart-money-cloudflare-cron-2026-12-08-r1' in health
           assert 'smartMoneyStorageConfigured' in health
+          assert 'smartMoneyGitHubMirrorConfigured' in health
           assert 'smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV' in worker
           assert 'smartMoneyGitHubMirrorConfigured' in worker
           assert 'publishSmartMoneySnapshotToGitHub' in worker
