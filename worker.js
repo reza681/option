@@ -771,7 +771,7 @@ function smartMoneyDate(value) {
     ? digits : "";
 }
 async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000, metrics = null) {
-  const hosts = ["https://cdn.tsetmc.com/api/", "https://cdn10.tsetmc.com/api/"];
+  const hosts = ["https://cdn.tsetmc.com/api/"];
   const failures = [];
   for (const host of hosts) {
     for (let attempt = 0; attempt < 2; attempt++) {
