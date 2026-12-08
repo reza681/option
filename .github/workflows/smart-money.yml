@@ -5,7 +5,7 @@ on:
     inputs:
       mode:
         description: Fetch one symbol's large trades or the whole market's real-money flow
-        required: true
+        required: false
         default: "symbol"
         type: choice
         options:
