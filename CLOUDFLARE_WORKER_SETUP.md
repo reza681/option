@@ -188,13 +188,14 @@ CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلی
 3. مقدارهای موجود را حفظ کنید: `GITHUB_TOKEN`، `TURNSTILE_SECRET_KEY` و `ALLOWED_ORIGIN=https://reza681.github.io`.
 4. در **Settings → Bindings** بررسی کنید KV Namespace با نام متغیر `TGJU_NEWS_KV` متصل باشد. اگر قبلاً برای نوار اخبار TGJU همین Binding را ساخته‌اید، همان را نگه دارید و KV جدید نسازید. اگر متصل نیست، آن را به همان Namespace اخبار وصل کنید.
 
-پس از Deploy، نسخهٔ سلامت Worker باید مقدار `build=smart-money-cloudflare-cron-2026-12-08-r1` و `smartMoneyStorageConfigured=true` داشته باشد. اولین snapshot در اولین نوبت پنج‌دقیقه‌ای بعدی ذخیره می‌شود؛ بعد از آن صفحه خودش داده را نمایش می‌دهد.
+پس از Deploy، نسخهٔ سلامت Worker باید مقدار `build=smart-money-cloudflare-cron-2026-12-08-r2` و `smartMoneyStorageConfigured=true و smartMoneyGitHubTokenPresent=true` داشته باشد. اولین snapshot در اولین نوبت پنج‌دقیقه‌ای بعدی ذخیره می‌شود؛ بعد از آن صفحه خودش داده را نمایش می‌دهد.
 
 ### کنترل دریافت
 - صفحه: `https://reza681.github.io/option/smart-money-20261206.html?v=20261208-7`
 - آدرس عمومی آخرین snapshot در Worker: `?action=smart-money-market-latest`
 - شاخهٔ آینهٔ داده در GitHub: `smart-money-data`؛ فایل `smart-money-latest.json`
 - در صورت خطای TSETMC یا پاسخ ناقص، Worker snapshot قبلی را حفظ می‌کند و دادهٔ ناقص را جایگزین نمی‌کند.
+- در لاگ Worker مقدارهای `jsonParseMs`، `calculationMs` و `combinedEstimateMs` ثبت می‌شوند تا فشار CPU در پلن رایگان قابل بررسی باشد. این مقدارها شاخص تخمینی زمان بخش‌های CPUمحورند؛ معیار نهایی، CPU time ثبت‌شده در Metrics خود Cloudflare است.
 - اسکن بر اساس خرید حقیقی منهای فروش حقیقی است؛ هویت معامله‌گران یا قصد سرمایه‌گذار را مشخص نمی‌کند. ارزش معاملات، در نبود مقدار مستقیم، از حجم حقیقی ضربدر قیمت آخرین معامله/پایانی برآورد می‌شود.
 
 Workflow قدیمی `Fetch smart money trades` برای سازگاری نگه داشته شده، اما صفحهٔ اصلی دیگر از آن برای اسکن بازار استفاده نمی‌کند.
