@@ -126,6 +126,33 @@ jobs:
           print("Large trade value (toman):", result.get("session", {}).get("valueToman"))
           PY
 
+      - name: Smoke test market-wide real money flow scan
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          INPUT_MODE: market
+          INPUT_SYMBOL: ""
+          INPUT_THRESHOLD_TOMAN: "200000000"
+          INPUT_WINDOW_MINUTES: "0"
+          INPUT_REQUEST_ID: "00000000-0000-4000-8000-000000000002"
+        run: |
+          python scripts/fetch-smart-money.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("smart-money-results/00000000-0000-4000-8000-000000000002.json")
+          result = json.loads(path.read_text(encoding="utf-8"))
+          if not result.get("ok"):
+              print("Whole-market flow scan returned a structured failure:")
+              print(result.get("error"))
+              raise SystemExit(1)
+          print("Whole-market flow scan succeeded.")
+          print("Market date:", result.get("marketDate"))
+          print("Matched symbols:", result.get("matchedInstruments"))
+          print("Inflow:", result.get("inflowCount"), "Outflow:", result.get("outflowCount"))
+          print("Sample symbols:", [row.get("symbol") for row in result.get("signals", [])[:10]])
+          PY
+
       - name: Check workflow and Worker contract
         run: |
           python - <<'PY'
@@ -135,7 +162,7 @@ jobs:
           script = Path("scripts/fetch-smart-money.py").read_text(encoding="utf-8")
           for value in ("mode", "symbol", "threshold_toman", "window_minutes", "request_id"):
               assert value in workflow, f"Missing workflow input: {value}"
-          for value in ("INPUT_SYMBOL", "INPUT_THRESHOLD_TOMAN", "INPUT_WINDOW_MINUTES", "INPUT_REQUEST_ID"):
+          for value in ("INPUT_MODE", "INPUT_SYMBOL", "INPUT_THRESHOLD_TOMAN", "INPUT_WINDOW_MINUTES", "INPUT_REQUEST_ID"):
               assert value in script, f"Missing Python environment input: {value}"
           assert 'actions/workflows/smart-money.yml/dispatches' in worker
           assert 'action") === "smart-money-result"' in worker
