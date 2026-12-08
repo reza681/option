@@ -11,6 +11,7 @@ on:
       - '.github/workflows/smart-money.yml'
       - '.github/workflows/check-smart-money.yml'
       - '.github/workflows/sync-smart-money-snapshot.yml'
+      - '.github/workflows/worker-health.yml'
   workflow_dispatch:
 
 concurrency:
@@ -179,6 +180,7 @@ jobs:
           worker = Path("worker.js").read_text(encoding="utf-8")
           workflow = Path(".github/workflows/smart-money.yml").read_text(encoding="utf-8")
           mirror = Path(".github/workflows/sync-smart-money-snapshot.yml").read_text(encoding="utf-8")
+          health = Path(".github/workflows/worker-health.yml").read_text(encoding="utf-8")
           script = Path("scripts/fetch-smart-money.py").read_text(encoding="utf-8")
           for dashboard_name in ("smart-money.html", "smart-money-20261206.html"):
               dashboard = Path(dashboard_name).read_text(encoding="utf-8")
@@ -198,6 +200,8 @@ jobs:
           assert 'SMART_MONEY_MARKET_KV_KEY' in worker
           assert 'smart-money-market-latest' in worker
           assert 'smart-money-cloudflare-cron-2026-12-08-r1' in worker
+          assert 'smart-money-cloudflare-cron-2026-12-08-r1' in health
+          assert 'smartMoneyStorageConfigured' in health
           assert 'smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV' in worker
           assert 'scheduledMinute % 5 === 0' in worker
           assert 'refreshAndStoreSmartMoneyMarket(env)' in worker
