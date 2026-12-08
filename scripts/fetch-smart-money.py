@@ -356,8 +356,11 @@ def fetch_market_result(request_id):
             # Bulk market-watch rows may carry dEven=0 outside the live quote stream.
             # Resolve the current session date once through the single-instrument quote endpoint.
             try:
+                first_market_code = next(iter(market_by_code.keys()), "")
+                if not first_market_code:
+                    raise RuntimeError("No market instrument code available to resolve market date")
                 latest_quote_payload = request_json(
-                    "ClosingPrice/GetClosingPriceInfo/" + urllib.parse.quote(signals[0]["insCode"], safe=""),
+                    "ClosingPrice/GetClosingPriceInfo/" + urllib.parse.quote(first_market_code, safe=""),
                     "closingPriceInfo", timeout=20
                 )
                 latest_quote = latest_quote_payload.get("closingPriceInfo") or {}
