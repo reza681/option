@@ -168,6 +168,7 @@ jobs:
           worker = Path("worker.js").read_text(encoding="utf-8")
           workflow = Path(".github/workflows/smart-money.yml").read_text(encoding="utf-8")
           script = Path("scripts/fetch-smart-money.py").read_text(encoding="utf-8")
+          dashboard = Path("smart-money.html").read_text(encoding="utf-8")
           for value in ("mode", "symbol", "threshold_toman", "window_minutes", "request_id"):
               assert value in workflow, f"Missing workflow input: {value}"
           for value in ("INPUT_MODE", "INPUT_SYMBOL", "INPUT_THRESHOLD_TOMAN", "INPUT_WINDOW_MINUTES", "INPUT_REQUEST_ID"):
@@ -188,5 +189,9 @@ jobs:
           assert '"lva"' in script
           assert '"lvc"' in script
           assert 'candidate_price > 0' in script
+          assert 'required: false' in workflow
+          assert '__MARKET__' in script
+          assert 'smart-money-async-2026-12-06-r2' in dashboard
+          assert 'action:"smart-money-trades",symbol:"__MARKET__"' in dashboard
           print("Smart money request/response contract passed.")
           PY
