@@ -225,6 +225,24 @@ def fetch_market_result(request_id):
         if not isinstance(client_rows, list) or not client_rows:
             raise RuntimeError("آمار خرید و فروش حقیقی/حقوقی از TSETMC خالی برگشت")
 
+        # Diagnostic schema trace: TSETMC sometimes changes field casing / nesting.
+        sample_market = next((row for row in market_rows if isinstance(row, dict)), {})
+        sample_client = next((row for row in client_rows if isinstance(row, dict)), {})
+        nested_sample = nested_instrument(sample_market)
+        market_probe_keys = ("insCode", "inscode", "lVal18AFC", "lVal18", "lVal30", "pDrCotVal", "pl", "pClosing", "pc", "dEven", "recDate")
+        client_probe_keys = ("insCode", "inscode", "dEven", "buy_I_Volume", "sell_I_Volume", "buy_CountI", "sell_CountI", "buy_I_Value", "sell_I_Value")
+        print("TSETMC market-watch schema:", json.dumps({
+            "keys": sorted(sample_market.keys()),
+            "values": {key: sample_market.get(key) for key in market_probe_keys if key in sample_market},
+            "nestedKeys": sorted(nested_sample.keys()) if isinstance(nested_sample, dict) else [],
+            "nestedValues": {key: nested_sample.get(key) for key in market_probe_keys if key in nested_sample},
+        }, ensure_ascii=False, default=str)[:2500], flush=True)
+        print("TSETMC client-type schema:", json.dumps({
+            "keys": sorted(sample_client.keys()),
+            "values": {key: sample_client.get(key) for key in client_probe_keys if key in sample_client},
+            "buySellValues": {key: value for key, value in sample_client.items() if any(part in str(key).lower() for part in ("buy", "sell"))},
+        }, ensure_ascii=False, default=str)[:2500], flush=True)
+
         market_by_code = {}
         market_dates = []
         for raw in market_rows:
@@ -333,7 +351,12 @@ def fetch_market_result(request_id):
             })
 
         signals.sort(key=lambda item: abs(item["netFlowToman"]), reverse=True)
-        market_date = max(market_dates) if market_dates else "نامشخص"
+        client_dates = [
+            str(first_value(row, "dEven", "deven", "date", "recDate", default="") or "")
+            for row in client_rows if isinstance(row, dict)
+        ]
+        client_dates = [value for value in client_dates if re.fullmatch(r"\d{8}", value)]
+        market_date = max(market_dates + client_dates) if (market_dates or client_dates) else "نامشخص"
         inflows = [row for row in signals if row["direction"] == "inflow"]
         outflows = [row for row in signals if row["direction"] == "outflow"]
         neutrals = [row for row in signals if row["direction"] == "neutral"]
