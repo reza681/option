@@ -187,7 +187,7 @@ CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلی
 پس از Deploy، نسخهٔ سلامت Worker باید مقدار `build=smart-money-cloudflare-cron-2026-12-08-r1` و `smartMoneyStorageConfigured=true` داشته باشد. اولین snapshot در اولین نوبت پنج‌دقیقه‌ای بعدی ذخیره می‌شود؛ بعد از آن صفحه خودش داده را نمایش می‌دهد.
 
 ### کنترل دریافت
-- صفحه: `https://reza681.github.io/option/smart-money-20261206.html?v=20261208-5`
+- صفحه: `https://reza681.github.io/option/smart-money-20261206.html?v=20261208-6`
 - آدرس عمومی آخرین snapshot در Worker: `?action=smart-money-market-latest`
 - شاخهٔ آینهٔ داده در GitHub: `smart-money-data`؛ فایل `smart-money-latest.json`
 - در صورت خطای TSETMC یا پاسخ ناقص، Worker snapshot قبلی را حفظ می‌کند و دادهٔ ناقص را جایگزین نمی‌کند.
