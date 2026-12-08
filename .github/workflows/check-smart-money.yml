@@ -183,7 +183,7 @@ jobs:
           for dashboard_name in ("smart-money.html", "smart-money-20261206.html"):
               dashboard = Path(dashboard_name).read_text(encoding="utf-8")
               assert 'action=smart-money-market-latest' in dashboard, f"{dashboard_name} does not read the Cloudflare snapshot"
-              assert 'setInterval(()=>load(true),60000)' in dashboard, f"{dashboard_name} does not poll the prepared snapshot"
+              assert 'setInterval(()=>load(true),300000)' in dashboard, f"{dashboard_name} does not poll the prepared snapshot"
               assert 'getTurnstileToken' not in dashboard, f"{dashboard_name} still starts a manual scan"
               assert 'smart-money-trades' not in dashboard, f"{dashboard_name} still dispatches GitHub Actions for each visitor"
               assert '"Cache-Control":"no-cache"' not in dashboard, f"{dashboard_name} adds an unnecessary CORS preflight header"
@@ -204,6 +204,8 @@ jobs:
           assert 'smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV' in worker
           assert 'smartMoneyGitHubMirrorConfigured' in worker
           assert 'publishSmartMoneySnapshotToGitHub' in worker
+          assert 'encoding: "utf-8"' in worker
+          assert '"Cache-Control": "public, max-age=30"' in worker
           assert 'git/blobs' in worker
           assert 'git/trees' in worker
           assert 'git/commits' in worker
