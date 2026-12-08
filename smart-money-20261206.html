@@ -78,9 +78,9 @@ tbody tr:hover{background:#f2f6ff}
     </select>
   </div>
   <div class="field"><label for="symbolSearch">جست‌وجوی نماد یا نام شرکت</label><input id="symbolSearch" autocomplete="off" placeholder="مثلاً خودرو، وبملت، فولاد..."></div>
-  <button class="btn" id="refresh">اسکن کل بازار و بروزرسانی</button>
+  <button class="btn" id="refresh">دریافت آخرین داده</button>
 </div>
-<div class="status" id="status">برای دریافت آخرین آمار حقیقی/حقوقی نمادهای بازار، دکمه اسکن را بزن.</div>
+<div class="status" id="status">داده‌ها در Cloudflare هر ۵ دقیقه محاسبه و ذخیره می‌شوند؛ صفحه به‌صورت خودکار آخرین نسخه را دریافت می‌کند.</div>
 </section>
 
 <section class="panel">
@@ -215,163 +215,59 @@ tbody tr:hover{background:#f2f6ff}
     $("marketDate").textContent="تاریخ بازار: "+dateLabel(data.marketDate);
     renderTable();
   }
-  function loadTurnstile(){
-    if(window.turnstile)return Promise.resolve();
-    if(!window.__smartMoneyTurnstileLoading){
-      window.__smartMoneyTurnstileLoading=new Promise((resolve,reject)=>{
-        const script=document.createElement("script");
-        script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        script.async=true;script.defer=true;
-        script.onload=resolve;
-        script.onerror=()=>reject(new Error("بارگذاری تأیید امنیتی Cloudflare ناموفق بود."));
-        document.head.appendChild(script);
-      });
-    }
-    return window.__smartMoneyTurnstileLoading;
-  }
-  async function getTurnstileToken(){
-    await loadTurnstile();
-    return new Promise((resolve,reject)=>{
-      const overlay=document.createElement("div");
-      overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:#0006;display:flex;align-items:center;justify-content:center;padding:16px";
-      const box=document.createElement("div");
-      box.style.cssText="background:#fff;color:#172238;padding:20px;border-radius:14px;max-width:380px;width:100%;text-align:center;box-shadow:0 12px 40px #0004";
-      const title=document.createElement("div");
-      title.textContent="برای دریافت آمار بازار، تأیید امنیتی Cloudflare را انجام بده.";
-      title.style.cssText="font:13px Vazirmatn,Tahoma,sans-serif;line-height:1.9;margin-bottom:12px";
-      const mount=document.createElement("div");box.append(title,mount);overlay.appendChild(box);document.body.appendChild(overlay);
-      let widget,finished=false;
-      const timer=setTimeout(()=>done(reject,new Error("مهلت تأیید امنیتی تمام شد؛ دوباره تلاش کن.")),90000);
-      function done(fn,value){
-        if(finished)return;
-        finished=true;clearTimeout(timer);
-        try{if(widget!==undefined)window.turnstile.remove(widget)}catch(e){}
-        overlay.remove();fn(value);
-      }
-      try{
-        widget=window.turnstile.render(mount,{
-          sitekey:TURNSTILE_SITE_KEY,
-          callback:token=>done(resolve,token),
-          "error-callback":()=>done(reject,new Error("تأیید امنیتی ناموفق بود؛ دوباره تلاش کن.")),
-          "expired-callback":()=>done(reject,new Error("مهلت تأیید امنیتی تمام شد؛ دوباره تلاش کن."))
-        });
-      }catch(error){done(reject,error)}
-    });
-  }
-  async function requestJson(url,options={},timeout=18000){
+  async function load(silent=false){
+    if($("refresh").disabled)return;
+    if(!silent)$("refresh").disabled=true;
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),timeout);
+    const timer=setTimeout(()=>controller.abort(),18000);
     try{
-      const response=await fetch(url,{...options,cache:"no-store",signal:controller.signal});
-      const data=await response.json().catch(()=>({}));
-      return {response,data};
+      if(!silent)showStatus("در حال دریافت آخرین snapshot آماده از Cloudflare…",false);
+      const url=WORKER_URL+"?action=smart-money-market-latest&_ts="+Date.now();
+      const response=await fetch(url,{
+        cache:"no-store",
+        headers:{"Accept":"application/json"},
+        signal:controller.signal
+      });
+      const raw=await response.text();
+      let data;
+      try{data=JSON.parse(raw);}
+      catch(error){throw new Error("پاسخ Cloudflare کامل یا معتبر نیست.");}
+      if(response.status===202&&data.pending)
+        throw new Error("اولین اسکن خودکار هنوز ذخیره نشده است؛ بعد از اجرای نوبت پنج‌دقیقه‌ای دوباره بررسی می‌شود.");
+      if(!response.ok||!data.ok)
+        throw new Error(data.error||("دریافت snapshot ناموفق بود؛ HTTP "+response.status));
+      if(!Array.isArray(data.signals)||data.signals.length<500)
+        throw new Error("snapshot دریافتی ناقص است؛ نسخه قبلی حفظ شد.");
+      render(data);
+      const fetched=Date.parse(data.fetchedAt||"");
+      const timeLabel=Number.isFinite(fetched)
+        ? new Date(fetched).toLocaleTimeString("fa-IR")
+        : "نامشخص";
+      const stale=!!data.stale||(Number.isFinite(fetched)&&Date.now()-fetched>12*60*1000);
+      showStatus(
+        "آخرین دریافت از TSETMC: "+timeLabel+
+        " | تاریخ بازار: "+dateLabel(data.marketDate)+
+        " | اسکن خودکار Cloudflare هر ۵ دقیقه"+
+        (stale?" | هشدار: داده بیش از ۱۲ دقیقه به‌روزرسانی نشده است.":""),
+        stale
+      );
     }catch(error){
-      if(error instanceof TypeError)throw new Error("ارتباط مرورگر با Worker برقرار نشد؛ شبکه یا محدودیت CORS را بررسی کن.");
-      throw error;
-    }finally{clearTimeout(timer)}
-  }
-  function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-  async function checkWorkerHealth(){
-    const url=WORKER_URL+"?action=smart-money-health&_ts="+Date.now();
-    const {response,data}=await requestJson(url,{},15000);
-    if(!response.ok||!data.ok)throw new Error(data.error||("بررسی سلامت Worker ناموفق بود؛ HTTP "+response.status));
-    const supportedBuilds=["smart-money-market-scan-2026-12-08-r1","smart-money-async-2026-12-06-r2"];
-    if(!supportedBuilds.includes(String(data.build||"")))
-      throw new Error("نسخه Worker با اسکن پول هوشمند سازگار نیست: "+String(data.build||"نامشخص"));
-    if(!data.githubTokenConfigured)throw new Error("Secret با نام GITHUB_TOKEN در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
-    if(!data.turnstileConfigured)throw new Error("Secret با نام TURNSTILE_SECRET_KEY در Cloudflare Worker تنظیم نشده یا معتبر نیست.");
-    if(!data.allowedOriginConfigured)throw new Error("متغیر ALLOWED_ORIGIN در Cloudflare Worker تنظیم نشده است.");
-  }
-  async function waitForResult(requestId){
-    const deadline=Date.now()+5*60*1000;
-    let attempts=0,networkFailures=0,parseFailures=0,serverFailures=0,timeouts=0;
-    const resultUrl=WORKER_URL+"?action=smart-money-result&id="+encodeURIComponent(requestId);
-    while(Date.now()<deadline){
-      await sleep(3500);
-      attempts++;
-      showStatus("در حال دریافت نتیجه اسکن از مسیر امن Worker… ("+fmt(attempts)+")",false);
-      const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),16000);
-      try{
-        const response=await fetch(resultUrl+"&_ts="+Date.now(),{
-          cache:"no-store",
-          headers:{"Accept":"application/json"},
-          signal:controller.signal
-        });
-        const raw=await response.text();
-        let data;
-        try{
-          data=JSON.parse(raw);
-          parseFailures=0;
-        }catch(parseError){
-          parseFailures++;
-          if(parseFailures<=8)continue;
-          throw new Error("پاسخ Worker چند بار ناقص یا غیرقابل‌خواندن بود؛ اسکن را دوباره اجرا کن.");
-        }
-        if(response.status===202&&data.pending)continue;
-        if(response.status===404||response.status===429||response.status>=500){
-          serverFailures++;
-          if(serverFailures<=10)continue;
-          throw new Error(data.error||("دریافت نتیجه از Worker ناموفق بود؛ HTTP "+response.status));
-        }
-        if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-        if(!data.ok){
-          const detail=String(data.error||"");
-          if(/Unexpected end|JSON|خواندن نتیجه|fetch failed/i.test(detail)){
-            serverFailures++;
-            if(serverFailures<=10)continue;
-          }
-          throw new Error(detail||"دریافت داده بازار ناموفق بود.");
-        }
-        if(data.requestId!==requestId)throw new Error("شناسه نتیجه با درخواست مطابقت ندارد.");
-        return data;
-      }catch(error){
-        if(error&&error.name==="AbortError"){
-          timeouts++;
-          if(timeouts>=5)throw new Error("پاسخ Worker در پنج تلاش متوالی به مهلت مقرر نرسید.");
-          continue;
-        }
-        if(error instanceof TypeError){
-          networkFailures++;
-          if(networkFailures<=5)continue;
-          throw new Error("ارتباط مرورگر با Worker برقرار نشد؛ اتصال شبکه یا محدودیت مرورگر مانع دریافت نتیجه شده است.");
-        }
-        throw error;
-      }finally{
-        clearTimeout(timer);
+      if(!silent||!currentData){
+        const message=error&&error.name==="AbortError"
+          ?"مهلت دریافت snapshot از Cloudflare تمام شد."
+          :String(error&&error.message||error);
+        showStatus("خطا در دریافت snapshot: "+message,true);
       }
+    }finally{
+      clearTimeout(timer);
+      if(!silent)$("refresh").disabled=false;
     }
-    throw new Error("پردازش بیش از پنج دقیقه طول کشید؛ نتیجه هنوز در GitHub منتشر نشده است.");
   }
-  async function load(){
-    $("refresh").disabled=true;
-    let stage="بررسی اتصال Worker";
-    try{
-      showStatus("در حال بررسی نسخه و تنظیمات Worker…",false);
-      await checkWorkerHealth();
-      stage="تأیید امنیتی";
-      showStatus("در حال آماده‌سازی تأیید امنیتی…",false);
-      const token=await getTurnstileToken();
-      stage="ارسال درخواست اسکن";
-      showStatus("درخواست اسکن کل بازار در حال ارسال است…",false);
-      const body={action:"smart-money-trades",symbol:"__MARKET__",thresholdToman:200000000,windowMinutes:0,turnstileToken:token};
-      const {response,data}=await requestJson(WORKER_URL,{
-        method:"POST",
-        headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify(body)
-      },30000);
-      if(!response.ok||!data.accepted)throw new Error(data.error||data.detail||("HTTP "+response.status));
-      stage="دریافت نتیجه اسکن";
-      showStatus("درخواست ثبت شد؛ پردازش کل بازار در GitHub Actions آغاز شد…",false);
-      const result=await waitForResult(data.requestId);
-      render(result);
-      showStatus("بروزرسانی موفق در "+new Date(result.fetchedAt).toLocaleTimeString("fa-IR")+" | تاریخ آخرین داده بازار: "+dateLabel(result.marketDate),false);
-    }catch(error){
-      const message=error&&error.name==="AbortError"?"پاسخ در مهلت مقرر دریافت نشد.":String(error&&error.message||error);
-      showStatus("خطا در مرحله «"+stage+"»: "+message,true);
-    }finally{$("refresh").disabled=false;}
-  }
-  $("refresh").addEventListener("click",load);
+  $("refresh").addEventListener("click",()=>load(false));
+  $("directionFilter").addEventListener("change",renderTable);
+  $("symbolSearch").addEventListener("input",renderTable);
+  load(false);
+  setInterval(()=>load(true),60000);
   $("directionFilter").addEventListener("change",renderTable);
   $("symbolSearch").addEventListener("input",renderTable);
 })();
