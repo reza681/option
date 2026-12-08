@@ -83,6 +83,7 @@ jobs:
               "Origin": "https://reza681.github.io",
               "Accept": "application/json",
               "Cache-Control": "no-cache",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
           })
           try:
               with urllib.request.urlopen(request, timeout=12) as response:
@@ -151,6 +152,8 @@ jobs:
           print("Matched symbols:", result.get("matchedInstruments"))
           print("Inflow:", result.get("inflowCount"), "Outflow:", result.get("outflowCount"))
           print("Sample symbols:", [row.get("symbol") for row in result.get("signals", [])[:10]])
+          if result.get("signals"):
+              print("First parsed flow row:", json.dumps(result["signals"][0], ensure_ascii=False))
           PY
 
       - name: Check workflow and Worker contract
