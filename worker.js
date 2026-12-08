@@ -778,7 +778,7 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-async-2026-12-06-r2",
+        build: "smart-money-market-scan-2026-12-08-r1",
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,
@@ -890,7 +890,7 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400, cors); }
 
-    if (body?.action === "smart-money-trades") {
+    if (body?.action === "smart-money-trades" || body?.action === "smart-money-market") {
       let security;
       try {
         security = await verifyTurnstile(request, env, body?.turnstileToken, allowedOrigin, 8000);
@@ -904,10 +904,11 @@ export default {
       }
       if (!security.ok) return json({ error: security.error, stage: "turnstile" }, security.status, cors);
 
+      const marketScan = body?.action === "smart-money-market";
       const symbol = String(body?.symbol || "").trim().slice(0, 60);
       const thresholdToman = Number(body?.thresholdToman || 200000000);
       const windowMinutes = Number(body?.windowMinutes || 0);
-      if (!symbol) return json({ error: "نام نماد را وارد کنید." }, 400, cors);
+      if (!marketScan && !symbol) return json({ error: "نام نماد را وارد کنید." }, 400, cors);
       if (!Number.isSafeInteger(thresholdToman) || thresholdToman < 1000000 || thresholdToman > 1000000000000)
         return json({ error: "آستانه ارزش معامله نامعتبر است." }, 400, cors);
       if (![0, 5, 15, 30, 60].includes(windowMinutes))
@@ -933,7 +934,8 @@ export default {
           body: JSON.stringify({
             ref: "main",
             inputs: {
-              symbol,
+              mode: marketScan ? "market" : "symbol",
+              symbol: marketScan ? "" : symbol,
               threshold_toman: String(Math.round(thresholdToman)),
               window_minutes: String(windowMinutes),
               request_id: requestId,
@@ -959,7 +961,7 @@ export default {
           detail: "HTTP " + upstream.status + " " + detail.slice(0, 220),
         }, 502, cors);
       }
-      return json({ accepted: true, requestId, status: "queued" }, 202, cors);
+      return json({ accepted: true, requestId, status: "queued", mode: marketScan ? "market" : "symbol" }, 202, cors);
     }
 
     if (body?.action === "algorithm-historical-prices") {
