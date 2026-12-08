@@ -295,7 +295,7 @@ tbody tr:hover{background:#f2f6ff}
       try{
         const response=await fetch(resultUrl+"&_ts="+Date.now(),{
           cache:"no-store",
-          headers:{"Accept":"application/json","Cache-Control":"no-cache"},
+          headers:{"Accept":"application/json"},
           signal:controller.signal
         });
         const raw=await response.text();
