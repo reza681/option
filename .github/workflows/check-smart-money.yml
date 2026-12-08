@@ -133,7 +133,7 @@ jobs:
           worker = Path("worker.js").read_text(encoding="utf-8")
           workflow = Path(".github/workflows/smart-money.yml").read_text(encoding="utf-8")
           script = Path("scripts/fetch-smart-money.py").read_text(encoding="utf-8")
-          for value in ("symbol", "threshold_toman", "window_minutes", "request_id"):
+          for value in ("mode", "symbol", "threshold_toman", "window_minutes", "request_id"):
               assert value in workflow, f"Missing workflow input: {value}"
           for value in ("INPUT_SYMBOL", "INPUT_THRESHOLD_TOMAN", "INPUT_WINDOW_MINUTES", "INPUT_REQUEST_ID"):
               assert value in script, f"Missing Python environment input: {value}"
@@ -144,7 +144,11 @@ jobs:
           assert 'AbortSignal.timeout(timeoutMs)' in worker
           assert 'allowedOrigin, 8000' in worker
           assert 'AbortSignal.timeout(10000)' in worker
-          assert 'smart-money-async-2026-12-06-r2' in worker
-          assert 'smart-money-async-2026-12-06-r2' in Path("smart-money.html").read_text(encoding="utf-8")
+          assert 'smart-money-market-scan-2026-12-08-r1' in worker
+          assert 'smart-money-market-scan-2026-12-08-r1' in Path("smart-money.html").read_text(encoding="utf-8")
+          assert 'smart-money-market' in worker
+          assert 'GetMarketWatch' in script
+          assert 'GetClientTypeAll' in script
+          assert 'خروج پول حقیقی' in script
           print("Smart money request/response contract passed.")
           PY
