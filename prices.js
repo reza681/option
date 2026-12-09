@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-09T10:34:48.825Z",
+  "updatedAt": "2026-12-09T10:35:48.951Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4279550,
-      "change": -23418,
-      "changePercent": -0.005442290065833629,
-      "endDateTime": "2026-12-09T14:03:26+03:30",
-      "fetchedAt": "2026-12-09T10:33:48.700Z",
-      "checkedAt": "2026-12-09T10:34:48.825Z",
+      "price": 4279540,
+      "change": -23428,
+      "changePercent": -0.005444614043144174,
+      "endDateTime": "2026-12-09T14:04:56+03:30",
+      "fetchedAt": "2026-12-09T10:35:48.951Z",
+      "checkedAt": "2026-12-09T10:35:48.951Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 34520000,
       "change": 372300,
       "changePercent": 0.010902637659344553,
-      "endDateTime": "2026-12-09T14:04:43+03:30",
-      "fetchedAt": "2026-12-09T10:34:48.825Z",
-      "checkedAt": "2026-12-09T10:34:48.825Z",
+      "endDateTime": "2026-12-09T14:05:35+03:30",
+      "fetchedAt": "2026-12-09T10:35:48.951Z",
+      "checkedAt": "2026-12-09T10:35:48.951Z",
       "error": null
     },
     "bitumen": {
@@ -35,18 +35,18 @@ window.__PRICES__ = {
       "changePercent": 0.00009216535641519905,
       "endDateTime": "2026-12-09T14:04:07+03:30",
       "fetchedAt": "2026-12-09T10:34:48.825Z",
-      "checkedAt": "2026-12-09T10:34:48.825Z",
+      "checkedAt": "2026-12-09T10:35:48.951Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-09T10:34:48.825Z",
+  "lastCheckedAt": "2026-12-09T10:35:48.951Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4279550,
-      "changed": false
+      "price": 4279540,
+      "changed": true
     },
     {
       "key": "gold",
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 1020000,
-      "changed": true
+      "changed": false
     }
   ]
 };
