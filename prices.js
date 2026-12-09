@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-09T13:04:48.863Z",
+  "updatedAt": "2026-12-09T13:05:48.662Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,9 +9,9 @@ window.__PRICES__ = {
       "price": 4261000,
       "change": -41968,
       "changePercent": -0.009753267976894088,
-      "endDateTime": "2026-12-09T16:34:42+03:30",
-      "fetchedAt": "2026-12-09T13:04:48.863Z",
-      "checkedAt": "2026-12-09T13:04:48.863Z",
+      "endDateTime": "2026-12-09T16:35:11+03:30",
+      "fetchedAt": "2026-12-09T13:05:48.662Z",
+      "checkedAt": "2026-12-09T13:05:48.662Z",
       "error": null
     },
     "gold": {
@@ -21,25 +21,25 @@ window.__PRICES__ = {
       "price": 34400000,
       "change": 252300,
       "changePercent": 0.0073884917578636335,
-      "endDateTime": "2026-12-09T16:34:04+03:30",
-      "fetchedAt": "2026-12-09T13:04:48.863Z",
-      "checkedAt": "2026-12-09T13:04:48.863Z",
+      "endDateTime": "2026-12-09T16:35:25+03:30",
+      "fetchedAt": "2026-12-09T13:05:48.662Z",
+      "checkedAt": "2026-12-09T13:05:48.662Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 997080,
-      "change": -22826,
-      "changePercent": -0.022380493888652483,
-      "endDateTime": "2026-12-09T16:33:51+03:30",
-      "fetchedAt": "2026-12-09T13:04:48.863Z",
-      "checkedAt": "2026-12-09T13:04:48.863Z",
+      "price": 1000100,
+      "change": -19806,
+      "changePercent": -0.019419436693185452,
+      "endDateTime": "2026-12-09T16:35:36+03:30",
+      "fetchedAt": "2026-12-09T13:05:48.662Z",
+      "checkedAt": "2026-12-09T13:05:48.662Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-09T13:04:48.863Z",
+  "lastCheckedAt": "2026-12-09T13:05:48.662Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -57,7 +57,7 @@ window.__PRICES__ = {
     {
       "key": "bitumen",
       "ok": true,
-      "price": 997080,
+      "price": 1000100,
       "changed": true
     }
   ]
