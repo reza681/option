@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-09T11:27:48.748Z",
+  "updatedAt": "2026-12-09T11:28:48.839Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4256030,
-      "change": -46938,
-      "changePercent": -0.010908284700234815,
-      "endDateTime": "2026-12-09T14:57:23+03:30",
-      "fetchedAt": "2026-12-09T11:27:48.748Z",
-      "checkedAt": "2026-12-09T11:27:48.748Z",
+      "price": 4270000,
+      "change": -32968,
+      "changePercent": -0.007661688397403839,
+      "endDateTime": "2026-12-09T14:58:03+03:30",
+      "fetchedAt": "2026-12-09T11:28:48.839Z",
+      "checkedAt": "2026-12-09T11:28:48.839Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 34450000,
       "change": 302300,
       "changePercent": 0.008852719216814017,
-      "endDateTime": "2026-12-09T14:56:31+03:30",
-      "fetchedAt": "2026-12-09T11:27:48.748Z",
-      "checkedAt": "2026-12-09T11:27:48.748Z",
+      "endDateTime": "2026-12-09T14:57:53+03:30",
+      "fetchedAt": "2026-12-09T11:28:48.839Z",
+      "checkedAt": "2026-12-09T11:28:48.839Z",
       "error": null
     },
     "bitumen": {
@@ -35,17 +35,17 @@ window.__PRICES__ = {
       "changePercent": -0.009575392242030148,
       "endDateTime": "2026-12-09T14:56:25+03:30",
       "fetchedAt": "2026-12-09T11:27:48.748Z",
-      "checkedAt": "2026-12-09T11:27:48.748Z",
+      "checkedAt": "2026-12-09T11:28:48.839Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-09T11:27:48.748Z",
+  "lastCheckedAt": "2026-12-09T11:28:48.839Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4256030,
+      "price": 4270000,
       "changed": true
     },
     {
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 1010140,
-      "changed": true
+      "changed": false
     }
   ]
 };
