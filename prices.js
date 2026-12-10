@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-10T09:16:48.992Z",
+  "updatedAt": "2026-12-10T09:17:48.730Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,8 +10,8 @@ window.__PRICES__ = {
       "change": -1542,
       "changePercent": -0.0003612483167515202,
       "endDateTime": "2026-12-10T12:44:11+03:30",
-      "fetchedAt": "2026-12-10T09:14:48.828Z",
-      "checkedAt": "2026-12-10T09:16:48.992Z",
+      "fetchedAt": "2026-12-10T09:17:48.730Z",
+      "checkedAt": "2026-12-10T09:17:48.730Z",
       "error": null
     },
     "gold": {
@@ -22,8 +22,8 @@ window.__PRICES__ = {
       "change": -79900,
       "changePercent": -0.0023240323561150556,
       "endDateTime": "2026-12-10T12:46:02+03:30",
-      "fetchedAt": "2026-12-10T09:16:48.992Z",
-      "checkedAt": "2026-12-10T09:16:48.992Z",
+      "fetchedAt": "2026-12-10T09:17:48.730Z",
+      "checkedAt": "2026-12-10T09:17:48.730Z",
       "error": null
     },
     "bitumen": {
@@ -33,20 +33,20 @@ window.__PRICES__ = {
       "price": 1020980,
       "change": 8905,
       "changePercent": 0.008798755032976805,
-      "endDateTime": "2026-12-10T12:46:36+03:30",
-      "fetchedAt": "2026-12-10T09:16:48.992Z",
-      "checkedAt": "2026-12-10T09:16:48.992Z",
+      "endDateTime": "2026-12-10T12:47:43+03:30",
+      "fetchedAt": "2026-12-10T09:17:48.730Z",
+      "checkedAt": "2026-12-10T09:17:48.730Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-10T09:16:48.992Z",
+  "lastCheckedAt": "2026-12-10T09:17:48.730Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
       "price": 4266990,
-      "changed": false
+      "changed": true
     },
     {
       "key": "gold",
