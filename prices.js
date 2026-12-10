@@ -1,29 +1,29 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-10T11:14:49.100Z",
+  "updatedAt": "2026-12-10T11:15:48.868Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4250000,
-      "change": -18532,
-      "changePercent": -0.004341539433229035,
-      "endDateTime": "2026-12-10T14:43:59+03:30",
-      "fetchedAt": "2026-12-10T11:14:49.100Z",
-      "checkedAt": "2026-12-10T11:14:49.100Z",
+      "price": 4240000,
+      "change": -28532,
+      "changePercent": -0.006684265222797908,
+      "endDateTime": "2026-12-10T14:44:52+03:30",
+      "fetchedAt": "2026-12-10T11:15:48.868Z",
+      "checkedAt": "2026-12-10T11:15:48.868Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 34005380,
-      "change": -374520,
-      "changePercent": -0.010893574443206641,
-      "endDateTime": "2026-12-10T14:42:53+03:30",
-      "fetchedAt": "2026-12-10T11:13:48.854Z",
-      "checkedAt": "2026-12-10T11:14:49.100Z",
+      "price": 34043100,
+      "change": -336800,
+      "changePercent": -0.009796421746427418,
+      "endDateTime": "2026-12-10T14:45:38+03:30",
+      "fetchedAt": "2026-12-10T11:15:48.868Z",
+      "checkedAt": "2026-12-10T11:15:48.868Z",
       "error": null
     },
     "bitumen": {
@@ -33,26 +33,26 @@ window.__PRICES__ = {
       "price": 1022000,
       "change": 9925,
       "changePercent": 0.009806585480325074,
-      "endDateTime": "2026-12-10T14:44:45+03:30",
-      "fetchedAt": "2026-12-10T11:14:49.100Z",
-      "checkedAt": "2026-12-10T11:14:49.100Z",
+      "endDateTime": "2026-12-10T14:45:06+03:30",
+      "fetchedAt": "2026-12-10T11:15:48.868Z",
+      "checkedAt": "2026-12-10T11:15:48.868Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-10T11:14:49.100Z",
+  "lastCheckedAt": "2026-12-10T11:15:48.868Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4250000,
+      "price": 4240000,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 34005380,
-      "changed": false
+      "price": 34043100,
+      "changed": true
     },
     {
       "key": "bitumen",
