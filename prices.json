@@ -1,16 +1,16 @@
 {
-  "updatedAt": "2026-12-10T09:34:49.116Z",
+  "updatedAt": "2026-12-10T09:35:48.780Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4231070,
-      "change": -37462,
-      "changePercent": -0.008776319352882912,
-      "endDateTime": "2026-12-10T13:02:46+03:30",
-      "fetchedAt": "2026-12-10T09:33:48.831Z",
-      "checkedAt": "2026-12-10T09:34:49.116Z",
+      "price": 4231080,
+      "change": -37452,
+      "changePercent": -0.008773976627093342,
+      "endDateTime": "2026-12-10T13:04:57+03:30",
+      "fetchedAt": "2026-12-10T09:35:48.780Z",
+      "checkedAt": "2026-12-10T09:35:48.780Z",
       "error": null
     },
     "gold": {
@@ -21,8 +21,8 @@
       "change": -279900,
       "changePercent": -0.008141384937128963,
       "endDateTime": "2026-12-10T13:01:55+03:30",
-      "fetchedAt": "2026-12-10T09:32:48.791Z",
-      "checkedAt": "2026-12-10T09:34:49.116Z",
+      "fetchedAt": "2026-12-10T09:35:48.780Z",
+      "checkedAt": "2026-12-10T09:35:48.780Z",
       "error": null
     },
     "bitumen": {
@@ -32,26 +32,26 @@
       "price": 1024700,
       "change": 12625,
       "changePercent": 0.012474371958599906,
-      "endDateTime": "2026-12-10T13:03:58+03:30",
-      "fetchedAt": "2026-12-10T09:34:49.116Z",
-      "checkedAt": "2026-12-10T09:34:49.116Z",
+      "endDateTime": "2026-12-10T13:05:44+03:30",
+      "fetchedAt": "2026-12-10T09:35:48.780Z",
+      "checkedAt": "2026-12-10T09:35:48.780Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-10T09:34:49.116Z",
+  "lastCheckedAt": "2026-12-10T09:35:48.780Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4231070,
-      "changed": false
+      "price": 4231080,
+      "changed": true
     },
     {
       "key": "gold",
       "ok": true,
       "price": 34100000,
-      "changed": false
+      "changed": true
     },
     {
       "key": "bitumen",
