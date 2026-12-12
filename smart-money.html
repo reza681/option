@@ -270,6 +270,7 @@ header{flex-wrap:wrap}
 <script>
 (function(){
   const WORKER_URL="https://portfolio-price-refresh.rezaabdolahi10.workers.dev/";
+  const MIRROR_URL="https://raw.githubusercontent.com/reza681/option/smart-money-data/smart-money-latest.json";
   const $=id=>document.getElementById(id);
   const numberFormat=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0});
   const decimalFormat=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:2});
@@ -847,16 +848,10 @@ header{flex-wrap:wrap}
   });
 
   let loadingSnapshot=false;
-  async function load(silent=false){
-    if(loadingSnapshot)return;
-    loadingSnapshot=true;
-    $("refresh").disabled=true;
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),18000);
+  async function fetchLatestSnapshot(controller){
+    let workerError=null;
     try{
-      if(!silent)showStatus("در حال دریافت آخرین snapshot آماده از Cloudflare…",false);
-      const url=WORKER_URL+"?action=smart-money-market-latest";
-      const response=await fetch(url,{
+      const response=await fetch(WORKER_URL+"?action=smart-money-market-latest",{
         headers:{"Accept":"application/json"},
         signal:controller.signal
       });
@@ -870,6 +865,38 @@ header{flex-wrap:wrap}
         throw new Error(data.error||("دریافت snapshot ناموفق بود؛ HTTP "+response.status));
       if(!Array.isArray(data.signals)||data.signals.length<500)
         throw new Error("snapshot دریافتی ناقص است؛ نسخه قبلی حفظ شد.");
+      return {data,source:"Cloudflare"};
+    }catch(error){
+      workerError=error;
+    }
+
+    try{
+      const response=await fetch(MIRROR_URL+"?v="+Date.now(),{
+        headers:{"Accept":"application/json"},
+        signal:controller.signal
+      });
+      if(!response.ok)
+        throw new Error("دریافت mirror ناموفق بود؛ HTTP "+response.status);
+      const data=await response.json();
+      if(!data.ok||!Array.isArray(data.signals)||data.signals.length<500)
+        throw new Error("snapshot mirror ناقص است.");
+      return {data,source:"GitHub mirror"};
+    }catch(error){
+      throw workerError&&workerError.name==="AbortError"
+        ?new Error("مهلت دریافت snapshot از Cloudflare تمام شد.")
+        :(workerError||error);
+    }
+  }
+  async function load(silent=false){
+    if(loadingSnapshot)return;
+    loadingSnapshot=true;
+    $("refresh").disabled=true;
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),18000);
+    try{
+      if(!silent)showStatus("در حال دریافت آخرین snapshot آماده از Cloudflare…",false);
+      const result=await fetchLatestSnapshot(controller);
+      const data=result.data;
       render(data);
       const fetched=Date.parse(data.fetchedAt||"");
       const timeLabel=Number.isFinite(fetched)
