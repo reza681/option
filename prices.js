@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-12T08:59:48.635Z",
+  "updatedAt": "2026-12-12T09:00:49.023Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,37 +9,37 @@ window.__PRICES__ = {
       "price": 4120000,
       "change": -114565,
       "changePercent": -0.02705472699084794,
-      "endDateTime": "2026-12-12T12:29:40+03:30",
-      "fetchedAt": "2026-12-12T08:59:48.635Z",
-      "checkedAt": "2026-12-12T08:59:48.635Z",
+      "endDateTime": "2026-12-12T12:30:40+03:30",
+      "fetchedAt": "2026-12-12T09:00:49.023Z",
+      "checkedAt": "2026-12-12T09:00:49.023Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33510000,
-      "change": -654082,
-      "changePercent": -0.019145311734118892,
-      "endDateTime": "2026-12-12T12:29:36+03:30",
-      "fetchedAt": "2026-12-12T08:59:48.635Z",
-      "checkedAt": "2026-12-12T08:59:48.635Z",
+      "price": 33492100,
+      "change": -671982,
+      "changePercent": -0.01966925380872227,
+      "endDateTime": "2026-12-12T12:30:31+03:30",
+      "fetchedAt": "2026-12-12T09:00:49.023Z",
+      "checkedAt": "2026-12-12T09:00:49.023Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 925100,
-      "change": -92330,
-      "changePercent": -0.09074825786540597,
-      "endDateTime": "2026-12-12T12:29:38+03:30",
-      "fetchedAt": "2026-12-12T08:59:48.635Z",
-      "checkedAt": "2026-12-12T08:59:48.635Z",
+      "price": 929980,
+      "change": -87450,
+      "changePercent": -0.08595185909595746,
+      "endDateTime": "2026-12-12T12:30:42+03:30",
+      "fetchedAt": "2026-12-12T09:00:49.023Z",
+      "checkedAt": "2026-12-12T09:00:49.023Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-12T08:59:48.635Z",
+  "lastCheckedAt": "2026-12-12T09:00:49.023Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,13 +51,13 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 33510000,
+      "price": 33492100,
       "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 925100,
+      "price": 929980,
       "changed": true
     }
   ]
