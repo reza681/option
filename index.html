@@ -36,6 +36,26 @@ body{padding-top:76px}
 @media(prefers-reduced-motion:reduce){.news-ticker-track{animation:none!important}}
 </style></head>
 <body>
+<div id="loginGate" style="position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#075b49 0%,#008b68 52%,#08a878 100%);display:flex;align-items:center;justify-content:center;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;">
+  <div style="background:#fff;border-radius:18px;padding:36px 32px;width:100%;max-width:380px;margin:20px;box-shadow:0 25px 60px -15px rgba(0,0,0,.5);">
+    <div style="text-align:center;margin-bottom:24px;">
+      <div style="width:64px;height:64px;border-radius:16px;margin:0 auto 14px;background:linear-gradient(135deg,#008b68,#075b49);display:flex;align-items:center;justify-content:center;font-size:32px;color:#fff;">🔐</div>
+      <h2 style="margin:0 0 4px;font-size:19px;color:#0f172a;font-weight:800;">ورود به پنل</h2>
+      <p style="margin:0;font-size:13px;color:#64748b;">برای انتخاب برنامه، نام کاربری و رمز عبور خود را وارد کنید</p>
+    </div>
+    <div style="margin-bottom:14px;">
+      <label style="display:block;font-size:12.5px;color:#64748b;margin-bottom:6px;font-weight:700;">نام کاربری</label>
+      <input id="loginUser" type="text" autocomplete="username" style="width:100%;padding:11px 14px;border:1.5px solid #cbd5e1;border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:#fff;text-align:left;direction:ltr;">
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="display:block;font-size:12.5px;color:#64748b;margin-bottom:6px;font-weight:700;">رمز عبور</label>
+      <input id="loginPass" type="password" autocomplete="current-password" style="width:100%;padding:11px 14px;border:1.5px solid #cbd5e1;border-radius:10px;font-family:inherit;font-size:14px;outline:none;background:#fff;text-align:left;direction:ltr;">
+    </div>
+    <div id="loginError" style="display:none;padding:9px 12px;margin-bottom:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:8px;font-size:13px;font-weight:700;"></div>
+    <button id="loginBtn" type="button" style="width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,#008b68,#075b49);color:#fff;font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer;">ورود به پنل</button>
+  </div>
+</div>
+<script src="js/12-login.js?v=20261212-1"></script>
 <div class="news-ticker" id="tgju-news-ticker" aria-label="اخبار اقتصادی">
   <div class="news-ticker-label"><span class="live-dot"></span><span>اخبار اقتصادی</span></div>
   <div class="news-ticker-window" id="tgju-news-window">

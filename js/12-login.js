@@ -6,6 +6,12 @@
   const inpP=document.getElementById('loginPass');
   const btn=document.getElementById('loginBtn');
   const errBox=document.getElementById('loginError');
+  const isHomePage=location.pathname.endsWith('/')||location.pathname.endsWith('/index.html');
+
+  if(!isHomePage&&sessionStorage.getItem(AUTH_KEY)!=='1'){
+    location.replace(new URL('index.html',location.href).href);
+    return;
+  }
 
   // ===== دکمهٔ بازگشت به صفحهٔ خانه =====
   function ensureHomeButtonStyle(){
@@ -30,10 +36,10 @@
   }
 
   if (sessionStorage.getItem(AUTH_KEY)==='1'){
-    gate.remove();
+    if(gate)gate.remove();
     // اگر با پارامتر قدیمی chooser برگشته باشد، به صفحهٔ اصلی برو
     if(new URLSearchParams(location.search).has('chooser')){location.replace('index.html');}
-    else{addHomeBtn();}
+    else if(!isHomePage){addHomeBtn();}
     return;
   }
   document.body.style.overflow='hidden';
@@ -44,7 +50,7 @@
     if (u===VALID_USER&&p===VALID_PASS){
       sessionStorage.setItem(AUTH_KEY,'1');
       gate.style.transition='opacity .25s';gate.style.opacity='0';
-      setTimeout(()=>{gate.remove();document.body.style.overflow='';addHomeBtn();},250);
+      setTimeout(()=>{gate.remove();document.body.style.overflow='';if(!isHomePage)addHomeBtn();},250);
     } else {showError('نام کاربری یا رمز عبور اشتباه است.');inpP.value='';inpP.focus();}
   }
   btn.addEventListener('click',tryLogin);
