@@ -239,10 +239,13 @@ tbody tr:hover{background:#f2f6ff}
     }
 
     try{
+      const mirrorController=new AbortController();
+      const mirrorTimer=setTimeout(()=>mirrorController.abort(),18000);
       const response=await fetch(MIRROR_URL+"?v="+Date.now(),{
         headers:{"Accept":"application/json"},
-        signal:controller.signal
+        signal:mirrorController.signal
       });
+      clearTimeout(mirrorTimer);
       if(!response.ok)
         throw new Error("دریافت mirror ناموفق بود؛ HTTP "+response.status);
       const data=await response.json();
@@ -250,8 +253,10 @@ tbody tr:hover{background:#f2f6ff}
         throw new Error("snapshot mirror ناقص است.");
       return data;
     }catch(error){
+      if(error&&error.name==="AbortError")
+        throw new Error("مهلت دریافت هر دو مسیر داده تمام شد.");
       throw workerError&&workerError.name==="AbortError"
-        ?new Error("مهلت دریافت snapshot از Cloudflare تمام شد.")
+        ?new Error("Worker در دسترس نیست و mirror نیز ناموفق بود.")
         :(workerError||error);
     }
   }
