@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T11:46:48.829Z",
+  "updatedAt": "2026-12-12T11:47:48.874Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,35 +10,35 @@
       "changePercent": -0.01946953228962125,
       "endDateTime": "2026-12-12T15:15:11+03:30",
       "fetchedAt": "2026-12-12T11:45:48.878Z",
-      "checkedAt": "2026-12-12T11:46:48.829Z",
+      "checkedAt": "2026-12-12T11:47:48.874Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33599870,
-      "change": -564212,
-      "changePercent": -0.01651477127352639,
-      "endDateTime": "2026-12-12T15:13:05+03:30",
-      "fetchedAt": "2026-12-12T11:44:48.639Z",
-      "checkedAt": "2026-12-12T11:46:48.829Z",
+      "price": 33549990,
+      "change": -614092,
+      "changePercent": -0.017974784160745196,
+      "endDateTime": "2026-12-12T15:17:31+03:30",
+      "fetchedAt": "2026-12-12T11:47:48.874Z",
+      "checkedAt": "2026-12-12T11:47:48.874Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 939010,
-      "change": -78420,
-      "changePercent": -0.07707655563527711,
-      "endDateTime": "2026-12-12T15:16:33+03:30",
-      "fetchedAt": "2026-12-12T11:46:48.829Z",
-      "checkedAt": "2026-12-12T11:46:48.829Z",
+      "price": 939000,
+      "change": -78430,
+      "changePercent": -0.0770863843212801,
+      "endDateTime": "2026-12-12T15:17:08+03:30",
+      "fetchedAt": "2026-12-12T11:47:48.874Z",
+      "checkedAt": "2026-12-12T11:47:48.874Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-12T11:46:48.829Z",
+  "lastCheckedAt": "2026-12-12T11:47:48.874Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -50,13 +50,13 @@
     {
       "key": "gold",
       "ok": true,
-      "price": 33599870,
-      "changed": false
+      "price": 33549990,
+      "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 939010,
+      "price": 939000,
       "changed": true
     }
   ]
