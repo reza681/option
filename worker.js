@@ -838,14 +838,28 @@ async function buildSmartMoneyMarketSnapshot() {
     const name = String(smartMoneyFirst(raw,
       ["lvc", "lVal30", "l30", "name", "companyName"],
       smartMoneyFirst(nested, ["lvc", "lVal30", "l30", "name"], "")) || "").trim();
-    let priceIRR = 0;
-    for (const priceRow of [raw, nested]) {
-      for (const key of ["pDrCotVal", "pClosing", "pcl", "py", "pf"]) {
-        const candidate = smartMoneyNumber(priceRow[key]);
-        if (candidate > 0) { priceIRR = candidate; break; }
+    const marketNumber = (keys) => {
+      for (const priceRow of [raw, nested]) {
+        const value = smartMoneyFirst(priceRow, keys, null);
+        const candidate = smartMoneyNumber(value, 0);
+        if (candidate > 0) return candidate;
       }
-      if (priceIRR > 0) break;
-    }
+      return null;
+    };
+    const lastPriceIRR = marketNumber(["pDrCotVal", "pl", "last"]);
+    const closingPriceIRR = marketNumber(["pClosing", "pc", "close"]);
+    const yesterdayPriceIRR = marketNumber(["priceYesterday", "py", "yesterday"]);
+    const priceIRR = lastPriceIRR || closingPriceIRR || yesterdayPriceIRR ||
+      marketNumber(["priceFirst", "pFirst", "pf", "open"]) || 0;
+    const tradeVolumeShares = marketNumber(["qTotTran5J", "qTotTran", "volume", "tvol"]);
+    const tradeValueIRR = marketNumber(["qTotCap", "value", "tval"]);
+    const tradeCount = marketNumber(["zTotTran", "count", "tno"]);
+    const lowPriceIRR = marketNumber(["priceMin", "pMin", "low", "pmin"]);
+    const highPriceIRR = marketNumber(["priceMax", "pMax", "high", "pmax"]);
+    const openPriceIRR = marketNumber(["priceFirst", "pFirst", "pf", "open"]);
+    const priceChangePercent = closingPriceIRR > 0 && yesterdayPriceIRR > 0
+      ? Math.round(((closingPriceIRR / yesterdayPriceIRR) - 1) * 10000) / 100
+      : null;
     let marketDate = "";
     for (const dateRow of [raw, nested]) {
       for (const key of ["dEven", "deven", "recDate", "date"]) {
@@ -855,7 +869,12 @@ async function buildSmartMoneyMarketSnapshot() {
       if (marketDate) break;
     }
     if (marketDate) marketDates.push(marketDate);
-    marketByCode.set(code, { symbol, name, priceIRR, marketDate });
+    marketByCode.set(code, {
+      symbol, name, priceIRR, marketDate,
+      lastPriceIRR, closingPriceIRR, yesterdayPriceIRR,
+      tradeVolumeShares, tradeValueIRR, tradeCount,
+      lowPriceIRR, highPriceIRR, openPriceIRR, priceChangePercent,
+    });
   }
 
   const signals = [];
@@ -907,6 +926,20 @@ async function buildSmartMoneyMarketSnapshot() {
       flowPercent: Math.round(flowPercent * 100) / 100,
       buyerPower: buyerPower !== null && Number.isFinite(buyerPower)
         ? Math.round(buyerPower * 1000) / 1000 : null,
+      buyValueToman: Math.round(buyValueIRR / 10),
+      sellValueToman: Math.round(sellValueIRR / 10),
+      buyPerCapitaToman: buyCount > 0 ? Math.round((buyValueIRR / 10) / buyCount) : null,
+      sellPerCapitaToman: sellCount > 0 ? Math.round((sellValueIRR / 10) / sellCount) : null,
+      lastPriceIRR: quote.lastPriceIRR,
+      closingPriceIRR: quote.closingPriceIRR,
+      yesterdayPriceIRR: quote.yesterdayPriceIRR,
+      priceChangePercent: quote.priceChangePercent,
+      tradeVolumeShares: quote.tradeVolumeShares,
+      tradeValueToman: quote.tradeValueIRR ? Math.round(quote.tradeValueIRR / 10) : null,
+      tradeCount: quote.tradeCount,
+      lowPriceIRR: quote.lowPriceIRR,
+      highPriceIRR: quote.highPriceIRR,
+      openPriceIRR: quote.openPriceIRR,
       direction,
       directionLabel,
     });
