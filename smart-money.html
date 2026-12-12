@@ -59,11 +59,52 @@ tbody tr:hover{background:#f2f6ff}
 .dot.in{background:var(--green)}.dot.out{background:var(--red)}.dot.neutral{background:#94a3b8}
 @media(max-width:850px){.metrics{grid-template-columns:1fr 1fr}.toolbar{grid-template-columns:1fr 1fr}.toolbar .btn{grid-column:1/-1}}
 @media(max-width:520px){header{align-items:flex-start;flex-direction:column}.metrics,.toolbar{grid-template-columns:1fr}.table-head{align-items:flex-start;flex-direction:column}}
+
+/* Market watch navigation and dashboard */
+.header-title{display:flex;flex-direction:column;gap:3px;min-width:170px}
+.header-title small{font-size:11px;color:#bfdbfe}
+header{flex-wrap:wrap}
+.smart-tabs{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.tab-btn{border:1px solid #53658f;background:#243667;color:#e5edff;border-radius:10px;padding:9px 15px;font:inherit;font-size:12px;cursor:pointer}
+.tab-btn.active{background:#fff;color:#172554;border-color:#fff;font-weight:800}
+.view[hidden]{display:none!important}
+.watch-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.watch-kpi{background:#f8faff;border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}
+.watch-kpi small{display:block;color:var(--muted);font-size:11px;line-height:1.7}
+.watch-kpi strong{display:block;font-size:17px;margin-top:6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.watch-kpi.in strong{color:var(--green)}.watch-kpi.out strong{color:var(--red)}
+.watch-filters{display:grid;grid-template-columns:1.3fr repeat(4,minmax(120px,1fr));gap:10px;align-items:end}
+.watch-filters .field input,.watch-filters .field select{font-size:12px;padding:9px}
+.watch-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn.secondary{background:#e8eefb;color:#25438d}
+.btn.light{background:#f1f5f9;color:#334155}
+.quick-filters{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.quick-filters button{border:1px solid #dbe3f0;background:#f8faff;color:#34445f;border-radius:20px;padding:6px 11px;font:inherit;font-size:11px;cursor:pointer}
+.quick-filters button:hover{border-color:var(--blue);color:var(--blue)}
+.watch-table{min-width:1020px}
+.watch-table th{white-space:nowrap}
+.sort-btn{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0}
+.sort-btn:hover{color:var(--blue)}
+.fav-btn{border:0;background:transparent;color:#9aa7bb;font-size:18px;cursor:pointer;padding:0 5px}
+.fav-btn.active{color:#d39a10}
+.column-picker{position:relative;font-size:12px;color:#475569}
+.column-picker summary{cursor:pointer;border:1px solid #dbe3f0;border-radius:9px;padding:8px 11px;list-style:none;background:#f8faff}
+.column-picker summary::-webkit-details-marker{display:none}
+.column-options{position:absolute;z-index:5;right:0;top:38px;min-width:190px;background:white;border:1px solid var(--line);box-shadow:0 10px 24px #17255418;border-radius:10px;padding:10px;display:grid;gap:8px}
+.column-options label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.watch-status{font-size:11px;color:var(--muted);line-height:1.9;margin-top:10px}
+.watch-source-note{font-size:11px;line-height:2;color:#64748b;margin:12px 0 0}
+.market-watch-intro{margin-bottom:14px}
+@media(max-width:1000px){.watch-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.watch-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.smart-tabs{width:100%}.tab-btn{flex:1}.watch-kpis{grid-template-columns:1fr 1fr}.watch-filters{grid-template-columns:1fr 1fr}.watch-filters .field:first-child{grid-column:1/-1}}
+@media(max-width:420px){.watch-filters{grid-template-columns:1fr}.watch-filters .field:first-child{grid-column:auto}.watch-actions .btn{flex:1}}
+
 </style>
 </head>
 <body>
-<header><h1>پول هوشمند | ورود و خروج پول حقیقی</h1><a href="index.html">← بازگشت به صفحه خانه</a></header>
+<header><div class="header-title"><h1>پول هوشمند</h1><small>پایش جریان نقدینگی و وضعیت نمادها</small></div><nav class="smart-tabs" aria-label="منوی پول هوشمند"><button class="tab-btn active" type="button" data-view="smartMoneyView">جریان پول</button><button class="tab-btn" type="button" data-view="marketWatchView">دیده‌بان بازار</button></nav><a href="index.html">← بازگشت به صفحه خانه</a></header>
 <main>
+<section id="smartMoneyView" class="view">
 <p class="intro">نمای کلی بازار؛ نمادها بر اساس خالص خرید و فروش حقیقی مرتب می‌شوند تا مشخص شود در کدام سهم ورود پول حقیقی و در کدام سهم خروج پول رخ داده است.</p>
 
 <section class="panel">
@@ -112,7 +153,66 @@ tbody tr:hover{background:#f2f6ff}
 </div>
 <div class="status" id="tableStatus"></div>
 <p class="note">روش محاسبه: جهت جریان بر اساس ارزش خرید حقیقی منهای ارزش فروش حقیقی است. قدرت خریدار از تقسیم میانگین حجم خرید هر کد حقیقی بر میانگین حجم فروش هر کد حقیقی به‌دست می‌آید؛ بالاتر از ۱ یعنی سرانه خرید بیشتر است. در صورت نبود ارزش مستقیم در داده TSETMC، ارزش معاملات با ضرب حجم حقیقی در آخرین قیمت/قیمت پایانی برآورد می‌شود. این آمار جریان خالص حقیقی‌ها را نشان می‌دهد و هویت اشخاص یا نیت سرمایه‌گذار را مشخص نمی‌کند.</p>
+
 </section>
+
+<section id="marketWatchView" class="view" hidden>
+<p class="intro market-watch-intro">دیده‌بان بازار با فیلتر نمادها، سنجش قدرت خریدار، جریان خالص پول حقیقی و واچ‌لیست شخصی. داده‌ها از همان snapshot بازار TSETMC دریافت می‌شوند.</p>
+
+<section class="panel">
+  <h2>نمای کلی دیده‌بان</h2>
+  <div class="watch-kpis">
+    <div class="watch-kpi"><small>نمادهای منطبق با فیلتر</small><strong id="watchTotal">—</strong></div>
+    <div class="watch-kpi in"><small>نمادهای دارای ورود پول</small><strong id="watchInflow">—</strong></div>
+    <div class="watch-kpi out"><small>نمادهای دارای خروج پول</small><strong id="watchOutflow">—</strong></div>
+    <div class="watch-kpi"><small>قدرت خریدار بالاتر از ۱٫۵</small><strong id="watchStrongBuyers">—</strong></div>
+    <div class="watch-kpi"><small>خالص پول در فیلتر فعلی</small><strong id="watchNetFlow">—</strong></div>
+  </div>
+  <div class="watch-status" id="watchDataStatus">پس از دریافت snapshot بازار، نمادها در این بخش نمایش داده می‌شوند.</div>
+</section>
+
+<section class="panel">
+  <h2>فیلتر و جست‌وجوی نمادها</h2>
+  <div class="watch-filters">
+    <div class="field"><label for="watchSearch">جست‌وجوی نماد یا نام شرکت</label><input id="watchSearch" autocomplete="off" placeholder="مثلاً خودرو، وبملت، فولاد..."></div>
+    <div class="field"><label for="watchDirection">جهت جریان پول</label><select id="watchDirection"><option value="all">همه</option><option value="inflow">ورود پول</option><option value="outflow">خروج پول</option><option value="neutral">متعادل</option></select></div>
+    <div class="field"><label for="watchMinFlow">حداقل خالص پول (میلیون تومان)</label><input id="watchMinFlow" type="number" min="0" step="10" placeholder="بدون محدودیت"></div>
+    <div class="field"><label for="watchMinPower">حداقل قدرت خریدار</label><input id="watchMinPower" type="number" min="0" step="0.1" placeholder="مثلاً ۱٫۵"></div>
+    <div class="field"><label for="watchMinBuyers">حداقل تعداد خریدار حقیقی</label><input id="watchMinBuyers" type="number" min="0" step="1" placeholder="بدون محدودیت"></div>
+  </div>
+  <div class="watch-actions">
+    <label class="field" style="display:flex;align-items:center;gap:7px;font-size:12px;color:#526078;margin:0"><input id="watchFavoritesOnly" type="checkbox" style="width:auto"> فقط واچ‌لیست من</label>
+    <button class="btn light" type="button" id="watchReset">پاک‌کردن فیلترها</button>
+    <button class="btn secondary" type="button" id="watchExport">خروجی CSV / Excel</button>
+  </div>
+  <div class="quick-filters">
+    <button type="button" data-watch-preset="all">همه نمادها</button>
+    <button type="button" data-watch-preset="strong-inflow">ورود پول + قدرت خرید بالا</button>
+    <button type="button" data-watch-preset="inflow">ورود پول حقیقی</button>
+    <button type="button" data-watch-preset="outflow">خروج پول حقیقی</button>
+    <button type="button" data-watch-preset="power">قدرت خریدار بالاتر از ۱٫۵</button>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="table-head">
+    <h2>جدول دیده‌بان بازار</h2>
+    <details class="column-picker">
+      <summary>تنظیم ستون‌ها</summary>
+      <div class="column-options" id="watchColumnOptions"></div>
+    </details>
+  </div>
+  <div class="tablewrap">
+    <table class="watch-table">
+      <thead id="watchHead"></thead>
+      <tbody id="watchRows"><tr><td class="empty" colspan="12">در انتظار دریافت داده بازار...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="watch-status" id="watchTableStatus"></div>
+  <p class="watch-source-note">ستاره کنار نماد، آن را به واچ‌لیست همین مرورگر اضافه می‌کند. ترتیب جدول با کلیک روی عنوان هر ستون تغییر می‌کند. قیمت‌ها به ریال و جریان پول به تومان است. داده‌های قیمت، بازده روز، حجم، ارزش معاملات و سرانه خرید/فروش حقیقی در صورت وجود در snapshot نمایش داده می‌شوند؛ ستون‌های فاقد داده پنهان می‌مانند و با مقدار ساختگی پر نمی‌شوند.</p>
+</section>
+</section>
+
 </main>
 <script>
 (function(){
@@ -214,6 +314,274 @@ tbody tr:hover{background:#f2f6ff}
     $("marketDate").textContent="تاریخ بازار: "+dateLabel(data.marketDate);
     renderTable();
   }
+
+  const WATCHLIST_KEY = "smart-money-watchlist-v1";
+  const WATCH_COLUMNS_KEY = "smart-money-watch-columns-v1";
+  const WATCH_COLUMNS = [
+    {key:"symbol",label:"نماد / شرکت",base:true},
+    {key:"direction",label:"جهت جریان پول",base:true},
+    {key:"lastPriceIRR",label:"آخرین قیمت (ریال)",optional:true},
+    {key:"priceChangePercent",label:"تغییر روز",optional:true},
+    {key:"tradeVolumeShares",label:"حجم معاملات",optional:true},
+    {key:"tradeValueToman",label:"ارزش معاملات (تومان)",optional:true},
+    {key:"buyPerCapitaToman",label:"سرانه خرید حقیقی",optional:true},
+    {key:"sellPerCapitaToman",label:"سرانه فروش حقیقی",optional:true},
+    {key:"netFlowToman",label:"خالص پول حقیقی (تومان)",base:true},
+    {key:"buyerPower",label:"قدرت خریدار",base:true},
+    {key:"buyCount",label:"تعداد خریدار",base:true},
+    {key:"sellCount",label:"تعداد فروشنده",base:true},
+    {key:"flowPercent",label:"درصد خالص",base:true}
+  ];
+  let watchlist = new Set();
+  let visibleWatchColumns = new Set(WATCH_COLUMNS.map(c=>c.key));
+  let watchSortKey = "absNetFlow";
+  let watchSortDirection = "desc";
+  let filteredWatchSignals = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || "[]");
+    if (Array.isArray(saved)) watchlist = new Set(saved.map(String));
+  } catch (_) {}
+  try {
+    const saved = JSON.parse(localStorage.getItem(WATCH_COLUMNS_KEY) || "null");
+    if (Array.isArray(saved)) visibleWatchColumns = new Set(saved);
+  } catch (_) {}
+
+  function persistWatchlist(){
+    try { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(Array.from(watchlist))); } catch (_) {}
+  }
+  function persistWatchColumns(){
+    try { localStorage.setItem(WATCH_COLUMNS_KEY, JSON.stringify(Array.from(visibleWatchColumns))); } catch (_) {}
+  }
+  function watchHasValue(item,key){
+    return item && item[key] !== undefined && item[key] !== null && item[key] !== "" && Number.isFinite(Number(item[key]));
+  }
+  function watchAvailableColumns(){
+    const sample = currentData && Array.isArray(currentData.signals) ? currentData.signals : [];
+    return WATCH_COLUMNS.filter(col => col.base || sample.some(item=>watchHasValue(item,col.key)));
+  }
+  function watchColumnValue(item,key){
+    if (key === "absNetFlow") return Math.abs(Number(item.netFlowToman)||0);
+    if (key === "symbol") return String(item.symbol||"");
+    return item[key] === null || item[key] === undefined ? 0 : item[key];
+  }
+  function renderWatchColumnPicker(columns){
+    const host = $("watchColumnOptions");
+    host.replaceChildren();
+    columns.filter(col=>!col.base).forEach(col=>{
+      const label=document.createElement("label");
+      const check=document.createElement("input");
+      check.type="checkbox";
+      check.checked=visibleWatchColumns.has(col.key);
+      check.dataset.watchColumn=col.key;
+      label.append(check,document.createTextNode(col.label));
+      host.appendChild(label);
+    });
+  }
+  function watchCellValue(item,key){
+    if(key==="direction"){
+      const dir=getDirectionBadge(item);
+      const span=document.createElement("span");
+      span.className="direction "+dir.cls;
+      span.textContent=dir.label;
+      return span;
+    }
+    let value=item[key];
+    if(value===null||value===undefined||value==="") return "—";
+    if(key==="symbol") return String(value||"—");
+    if(key==="lastPriceIRR") return fmt(value);
+    if(key==="priceChangePercent") return (Number(value)>0?"+":"")+fmtDecimal(value)+"٪";
+    if(key==="tradeVolumeShares") return fmt(value);
+    if(key==="tradeValueToman"||key==="buyPerCapitaToman"||key==="sellPerCapitaToman") return formatMoney(value);
+    if(key==="netFlowToman"){
+      const n=Number(value)||0;
+      return (n>0?"+":n<0?"−":"")+formatMoney(Math.abs(n));
+    }
+    if(key==="buyerPower") return Number(value)>0?fmtDecimal(value)+" ×":"—";
+    if(key==="buyCount"||key==="sellCount") return fmt(value);
+    if(key==="flowPercent") return (Number(value)>0?"+":"")+fmtDecimal(value)+"٪";
+    return String(value);
+  }
+  function renderWatchView(){
+    const data=currentData;
+    const rows=$("watchRows");
+    if(!rows) return;
+    rows.replaceChildren();
+    if(!data||!Array.isArray(data.signals)){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=12;td.className="empty";td.textContent="داده بازار هنوز بارگذاری نشده است.";
+      tr.appendChild(td);rows.appendChild(tr);return;
+    }
+
+    const direction=$("watchDirection").value;
+    const query=$("watchSearch").value.trim().toLocaleLowerCase("fa");
+    const minFlow=Math.max(0,Number($("watchMinFlow").value)||0)*1000000;
+    const minPower=Math.max(0,Number($("watchMinPower").value)||0);
+    const minBuyers=Math.max(0,Number($("watchMinBuyers").value)||0);
+    const favoritesOnly=$("watchFavoritesOnly").checked;
+
+    let list=data.signals.filter(item=>{
+      if(direction!=="all"&&item.direction!==direction) return false;
+      const text=(String(item.symbol||"")+" "+String(item.name||"")).toLocaleLowerCase("fa");
+      if(query&&!text.includes(query)) return false;
+      if(minFlow&&Math.abs(Number(item.netFlowToman)||0)<minFlow) return false;
+      if(minPower&&(!watchHasValue(item,"buyerPower")||Number(item.buyerPower)<minPower)) return false;
+      if(minBuyers&&Number(item.buyCount||0)<minBuyers) return false;
+      if(favoritesOnly&&!watchlist.has(String(item.symbol||""))) return false;
+      return true;
+    });
+
+    list.sort((a,b)=>{
+      let av=watchColumnValue(a,watchSortKey), bv=watchColumnValue(b,watchSortKey);
+      let result;
+      if(typeof av==="string"||typeof bv==="string") result=String(av).localeCompare(String(bv),"fa");
+      else result=(Number(av)||0)-(Number(bv)||0);
+      return watchSortDirection==="asc"?result:-result;
+    });
+    filteredWatchSignals=list;
+
+    const inflows=list.filter(x=>x.direction==="inflow").length;
+    const outflows=list.filter(x=>x.direction==="outflow").length;
+    const strong=list.filter(x=>Number(x.buyerPower)>=1.5).length;
+    const net=list.reduce((sum,x)=>sum+(Number(x.netFlowToman)||0),0);
+    $("watchTotal").textContent=fmt(list.length);
+    $("watchInflow").textContent=fmt(inflows);
+    $("watchOutflow").textContent=fmt(outflows);
+    $("watchStrongBuyers").textContent=fmt(strong);
+    $("watchNetFlow").textContent=(net>0?"+":net<0?"−":"")+formatMoney(Math.abs(net));
+    $("watchNetFlow").style.color=net>0?"#16834a":net<0?"#bd3445":"#172238";
+    $("watchDataStatus").textContent="واچ‌لیست ذخیره‌شده در این مرورگر: "+fmt(watchlist.size)+" نماد | تاریخ بازار: "+dateLabel(data.marketDate);
+
+    const columns=watchAvailableColumns().filter(col=>col.base||visibleWatchColumns.has(col.key));
+    renderWatchColumnPicker(watchAvailableColumns());
+    const head=$("watchHead");
+    head.replaceChildren();
+    const headerRow=document.createElement("tr");
+    const numberTh=document.createElement("th");numberTh.textContent="ردیف";headerRow.appendChild(numberTh);
+    const favTh=document.createElement("th");favTh.textContent="★";headerRow.appendChild(favTh);
+    columns.forEach(col=>{
+      const th=document.createElement("th");
+      const button=document.createElement("button");
+      button.type="button";button.className="sort-btn";button.dataset.watchSort=col.key;
+      button.textContent=col.label+(watchSortKey===col.key?(watchSortDirection==="asc"?" ↑":" ↓"):"");
+      th.appendChild(button);headerRow.appendChild(th);
+    });
+    head.appendChild(headerRow);
+
+    if(!list.length){
+      const tr=document.createElement("tr"),td=document.createElement("td");
+      td.colSpan=columns.length+2;td.className="empty";td.textContent="با فیلترهای فعلی نمادی پیدا نشد.";
+      tr.appendChild(td);rows.appendChild(tr);
+    }else{
+      list.forEach((item,index)=>{
+        const tr=document.createElement("tr");
+        addCell(tr,fmt(index+1));
+        const favCell=document.createElement("td");
+        const fav=document.createElement("button");
+        fav.type="button";fav.className="fav-btn"+(watchlist.has(String(item.symbol||""))?" active":"");
+        fav.dataset.watchFavorite=String(item.symbol||"");
+        fav.setAttribute("aria-label",watchlist.has(String(item.symbol||""))?"حذف از واچ‌لیست":"افزودن به واچ‌لیست");
+        fav.textContent=watchlist.has(String(item.symbol||""))?"★":"☆";
+        favCell.appendChild(fav);tr.appendChild(favCell);
+        columns.forEach(col=>{
+          const td=document.createElement("td");
+          if(col.key==="symbol"){
+            td.className="symbol-cell";
+            const symbol=document.createElement("strong");symbol.textContent=item.symbol||"—";
+            const name=document.createElement("small");name.textContent=item.name||"";
+            td.append(symbol,name);
+          }else{
+            const value=watchCellValue(item,col.key);
+            if(value instanceof Node) td.appendChild(value); else td.textContent=value;
+            if(col.key==="netFlowToman"){
+              const netValue=Number(item.netFlowToman)||0;
+              td.className=netValue>0?"net-in":netValue<0?"net-out":"";
+            }
+            if(col.key==="buyerPower"){
+              const p=Number(item.buyerPower);
+              td.className=p>1?"power-good":p>0&&p<1?"power-bad":"";
+            }
+          }
+          tr.appendChild(td);
+        });
+        rows.appendChild(tr);
+      });
+    }
+    $("watchTableStatus").textContent="نمایش "+fmt(list.length)+" نماد از "+fmt(data.matchedInstruments||data.signals.length)+" نماد | منبع: TSETMC | مرتب‌سازی: با کلیک روی عنوان ستون";
+  }
+  function applyWatchPreset(preset){
+    $("watchSearch").value="";
+    $("watchMinFlow").value="";
+    $("watchMinPower").value="";
+    $("watchMinBuyers").value="";
+    $("watchFavoritesOnly").checked=false;
+    $("watchDirection").value="all";
+    if(preset==="strong-inflow"){
+      $("watchDirection").value="inflow";$("watchMinPower").value="1.5";$("watchMinFlow").value="100";
+    }else if(preset==="inflow") $("watchDirection").value="inflow";
+    else if(preset==="outflow") $("watchDirection").value="outflow";
+    else if(preset==="power") $("watchMinPower").value="1.5";
+    renderWatchView();
+  }
+  function exportWatchCsv(){
+    const columns=watchAvailableColumns().filter(col=>col.base||visibleWatchColumns.has(col.key));
+    const header=["نماد / شرکت",...columns.filter(c=>c.key!=="symbol").map(c=>c.label)];
+    const lines=[header];
+    filteredWatchSignals.forEach(item=>{
+      const values=[item.symbol||""];
+      columns.filter(c=>c.key!=="symbol").forEach(col=>{
+        let val=item[col.key];
+        if(col.key==="direction") val=getDirectionBadge(item).label;
+        if(val===undefined||val===null) val="";
+        values.push(val);
+      });
+      lines.push(values);
+    });
+    const csv="\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="market-watch.csv";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  document.querySelectorAll(".tab-btn").forEach(button=>{
+    button.addEventListener("click",()=>{
+      document.querySelectorAll(".tab-btn").forEach(x=>x.classList.toggle("active",x===button));
+      document.querySelectorAll(".view").forEach(x=>x.hidden=x.id!==button.dataset.view);
+      if(button.dataset.view==="marketWatchView") renderWatchView();
+    });
+  });
+  ["watchSearch","watchDirection","watchMinFlow","watchMinPower","watchMinBuyers","watchFavoritesOnly"].forEach(id=>{
+    const el=$(id);el.addEventListener(el.type==="checkbox"?"change":"input",renderWatchView);
+    if(el.tagName==="SELECT") el.addEventListener("change",renderWatchView);
+  });
+  $("watchReset").addEventListener("click",()=>applyWatchPreset("all"));
+  $("watchExport").addEventListener("click",exportWatchCsv);
+  document.querySelectorAll("[data-watch-preset]").forEach(button=>{
+    button.addEventListener("click",()=>applyWatchPreset(button.dataset.watchPreset));
+  });
+  $("watchRows").addEventListener("click",event=>{
+    const fav=event.target.closest("[data-watch-favorite]");
+    if(!fav) return;
+    const symbol=fav.dataset.watchFavorite;
+    if(watchlist.has(symbol)) watchlist.delete(symbol); else watchlist.add(symbol);
+    persistWatchlist();renderWatchView();
+  });
+  $("watchHead").addEventListener("click",event=>{
+    const button=event.target.closest("[data-watch-sort]");
+    if(!button) return;
+    const key=button.dataset.watchSort;
+    if(watchSortKey===key) watchSortDirection=watchSortDirection==="asc"?"desc":"asc";
+    else {watchSortKey=key;watchSortDirection=key==="symbol"?"asc":"desc";}
+    renderWatchView();
+  });
+  $("watchColumnOptions").addEventListener("change",event=>{
+    const check=event.target.closest("[data-watch-column]");
+    if(!check) return;
+    if(check.checked) visibleWatchColumns.add(check.dataset.watchColumn);
+    else visibleWatchColumns.delete(check.dataset.watchColumn);
+    persistWatchColumns();renderWatchView();
+  });
+
   let loadingSnapshot=false;
   async function load(silent=false){
     if(loadingSnapshot)return;
