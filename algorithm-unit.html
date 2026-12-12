@@ -676,6 +676,63 @@ function renderMwrrChart(points){
  }
  svg+='</svg>';$('mwrrChart').innerHTML=svg;
 }
+async function readCurrentPortfolioAssets(){
+ const localRaw=localStorage.getItem('portfolioData');
+ if(localRaw){
+  try{
+   const localData=JSON.parse(localRaw);
+   if(Array.isArray(localData)&&localData.length)return localData;
+  }catch(e){}
+ }
+ try{
+  const response=await fetch('https://raw.githubusercontent.com/reza681/option1/main/portfolio.json?ts='+Date.now(),{headers:{'Accept':'application/json'},cache:'no-store'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const doc=await response.json();
+  if(Array.isArray(doc&&doc.data&&doc.data.assets))return doc.data.assets;
+ }catch(e){
+  console.warn('Current portfolio positions were not available for the algorithm report:',e);
+ }
+ return [];
+}
+function localIsoToday(){
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+async function mergeCurrentPortfolioPositions(report,toDate){
+ if(toDate!==localIsoToday())return {count:0,symbols:[]};
+ const assets=await readCurrentPortfolioAssets();
+ const symbols=[];
+ assets.forEach(asset=>{
+  if(!asset||asset.cash===true)return;
+  const symbol=String(asset.name||asset.symbol||'').trim();
+  const rawQty=Number(asset.qty)||0;
+  if(!symbol||!rawQty)return;
+  const sign=Number(asset.sign)===-1?-1:1;
+  const qty=Math.abs(rawQty)*sign;
+  const price=Number(asset.price)>0?Number(asset.price):null;
+  let row=report.find(x=>norm(x.symbol)===norm(symbol));
+  if(row&&Math.abs(Number(row.closing||0)-qty)<0.000001)return;
+  if(!row){
+   row={
+    symbol,opening:null,startPrice:null,startValue:null,
+    buyQty:null,buyAmt:null,sellQty:null,sellAmt:null,
+    closing:qty,endPrice:price,endValue:price===null?null:qty*price,
+    pnl:null,pnlPct:null,fromPortfolio:true
+   };
+   report.push(row);
+  }else{
+   row.closing=qty;
+   row.endPrice=price;
+   row.endValue=price===null?null:qty*price;
+   row.pnl=null;
+   row.pnlPct=null;
+   row.fromPortfolio=true;
+  }
+  symbols.push(symbol);
+ });
+ return {count:symbols.length,symbols};
+}
+
 $('calcReport').onclick=async()=>{
  let from,to;
  try{from=parseDate($('fromDate').value);to=parseDate($('toDate').value)}
@@ -751,9 +808,14 @@ $('calcReport').onclick=async()=>{
   if(cashStart!==0||cashEnd!==0||netExternal!==0||totals.buy!==0||totals.sell!==0){
    report.push({symbol:'نقد و جریان وجه',opening:0,startValue:cashStart,buyQty:0,buyAmt:-totals.buy,sellQty:0,sellAmt:totals.sell,closing:0,endPrice:1,endValue:cashEnd,pnl:0,pnlPct:null});
   }
-  const totalStart=report.reduce((a,x)=>a+x.startValue,0);
-  const totalEnd=report.reduce((a,x)=>a+x.endValue,0);
-  const totalPnl=report.reduce((a,x)=>a+x.pnl,0);
+  let portfolioMerge={count:0,symbols:[]};
+  try{portfolioMerge=await mergeCurrentPortfolioPositions(report,to);}
+  catch(e){console.warn('Could not merge current portfolio positions into report:',e);}
+  const hasIncompletePortfolioRows=report.some(x=>x.fromPortfolio);
+  const totalStart=hasIncompletePortfolioRows||report.some(x=>x.startValue===null)?null:report.reduce((a,x)=>a+(Number(x.startValue)||0),0);
+  const totalEnd=report.some(x=>x.endValue===null)?null:report.reduce((a,x)=>a+(Number(x.endValue)||0),0);
+  const knownPnl=report.filter(x=>x.pnl!==null&&x.pnl!==undefined).reduce((a,x)=>a+(Number(x.pnl)||0),0);
+  const totalPnl=hasIncompletePortfolioRows?null:knownPnl;
   if(!report.length){
    const dates=ledger.map(t=>t._date).sort();
    $('reportRows').innerHTML='<tr><td class="empty" colspan="13">تا تاریخ پایان انتخاب‌شده معامله یا مانده‌ای در اطلاعات بارگذاری‌شده وجود ندارد.</td></tr>';
@@ -761,30 +823,37 @@ $('calcReport').onclick=async()=>{
    return;
   }
   const securities=report.filter(x=>x.symbol!=='نقد و جریان وجه');
-  const totalOpeningQty=securities.reduce((s,x)=>s+x.opening,0);
-  const totalBuyQty=securities.reduce((s,x)=>s+x.buyQty,0);
-  const totalSellQty=securities.reduce((s,x)=>s+x.sellQty,0);
-  const totalClosingQty=securities.reduce((s,x)=>s+x.closing,0);
-  const totalBasis=securities.reduce((s,x)=>s+Math.abs(x.startValue)+x.buyAmt,0);
-  const totalPnlPct=totalBasis>0?totalPnl/totalBasis*100:null;
+  const totalOpeningQty=securities.some(x=>x.opening===null)?null:securities.reduce((s,x)=>s+(Number(x.opening)||0),0);
+  const totalBuyQty=securities.some(x=>x.buyQty===null)?null:securities.reduce((s,x)=>s+(Number(x.buyQty)||0),0);
+  const totalSellQty=securities.some(x=>x.sellQty===null)?null:securities.reduce((s,x)=>s+(Number(x.sellQty)||0),0);
+  const totalClosingQty=securities.reduce((s,x)=>s+(Number(x.closing)||0),0);
+  const totalBasis=securities.some(x=>x.startValue===null)?null:securities.reduce((s,x)=>s+Math.abs(Number(x.startValue)||0)+(Number(x.buyAmt)||0),0);
+  const totalPnlPct=totalBasis>0&&totalPnl!==null?totalPnl/totalBasis*100:null;
   lastReportRows=report.map(x=>({...x}));lastReportFrom=from;lastReportTo=to;
   lastReportTotals={totalStart,totalEnd,totalPnl,totalOpeningQty,totalBuyQty,totalSellQty,totalClosingQty,totalBuy:totals.buy,totalSell:totals.sell,totalPnlPct};
   $('exportExcel').disabled=false;$('exportPdf').disabled=false;
-  const reportHtml=report.map(x=>'<tr><td>'+x.symbol+'</td><td>'+fmt(x.opening)+'</td><td>'+fmt(x.startValue)+'</td><td>'+fmt(x.buyQty)+'</td><td>'+fmt(x.buyAmt)+'</td><td>'+fmt(x.sellQty)+'</td><td>'+fmt(x.sellAmt)+'</td><td>'+fmt(x.closing)+'</td><td>'+fmt(x.endPrice)+'</td><td>'+fmt(x.endValue)+'</td><td>'+fmt2(totalEnd?x.endValue/totalEnd*100:0)+'٪</td><td>'+(x.pnlPct==null?'—':(x.pnlPct>0?'+':'')+fmt2(x.pnlPct)+'٪')+'</td><td class="'+(x.pnl>=0?'profit':'loss')+'">'+fmt(x.pnl)+'</td></tr>').join('');
-  const totalHtml='<tr class="total-row"><td>جمع کل</td><td>'+fmt(totalOpeningQty)+'</td><td>'+fmt(totalStart)+'</td><td>'+fmt(totalBuyQty)+'</td><td>'+fmt(totals.buy)+'</td><td>'+fmt(totalSellQty)+'</td><td>'+fmt(totals.sell)+'</td><td>'+fmt(totalClosingQty)+'</td><td>—</td><td>'+fmt(totalEnd)+'</td><td>'+fmt2(totalEnd?100:0)+'٪</td><td>'+(totalPnlPct==null?'—':(totalPnlPct>0?'+':'')+fmt2(totalPnlPct)+'٪')+'</td><td class="'+(totalPnl>=0?'profit':'loss')+'">'+fmt(totalPnl)+'</td></tr>';
+  const showReportNumber=v=>v===null||v===undefined?'—':fmt(v);
+  const reportHtml=report.map(x=>'<tr><td title="'+(x.fromPortfolio?'موجودی پایان دوره از پرتفوی اصلی خوانده شده؛ سابقه خرید در دفتر واحد الگوریتم کامل نیست.':'')+'">'+x.symbol+(x.fromPortfolio?' *':'')+'</td><td>'+showReportNumber(x.opening)+'</td><td>'+showReportNumber(x.startValue)+'</td><td>'+showReportNumber(x.buyQty)+'</td><td>'+showReportNumber(x.buyAmt)+'</td><td>'+showReportNumber(x.sellQty)+'</td><td>'+showReportNumber(x.sellAmt)+'</td><td>'+showReportNumber(x.closing)+'</td><td>'+showReportNumber(x.endPrice)+'</td><td>'+showReportNumber(x.endValue)+'</td><td>'+(totalEnd>0&&x.endValue!==null?fmt2(x.endValue/totalEnd*100)+'٪':'—')+'</td><td>'+(x.pnlPct==null?'—':(x.pnlPct>0?'+':'')+fmt2(x.pnlPct)+'٪')+'</td><td class="'+(x.pnl===null?'':x.pnl>=0?'profit':'loss')+'">'+showReportNumber(x.pnl)+'</td></tr>').join('');
+  const totalHtml='<tr class="total-row"><td>جمع کل'+(hasIncompletePortfolioRows?' *':'')+'</td><td>'+showReportNumber(totalOpeningQty)+'</td><td>'+showReportNumber(totalStart)+'</td><td>'+showReportNumber(totalBuyQty)+'</td><td>'+showReportNumber(hasIncompletePortfolioRows?null:totals.buy)+'</td><td>'+showReportNumber(totalSellQty)+'</td><td>'+showReportNumber(hasIncompletePortfolioRows?null:totals.sell)+'</td><td>'+showReportNumber(totalClosingQty)+'</td><td>—</td><td>'+showReportNumber(totalEnd)+'</td><td>'+(totalEnd!==null&&totalEnd>0?'۱۰۰٪':'—')+'</td><td>'+(totalPnlPct==null?'—':(totalPnlPct>0?'+':'')+fmt2(totalPnlPct)+'٪')+'</td><td class="'+(totalPnl===null?'':totalPnl>=0?'profit':'loss')+'">'+(totalPnl===null?'—*':fmt(totalPnl))+'</td></tr>';
   $('reportRows').innerHTML=reportHtml+totalHtml;
   $('metrics').classList.remove('hidden');
-  $('mStart').textContent=fmt(totalStart)+' ریال';
-  $('mEnd').textContent=fmt(totalEnd)+' ریال';
-  $('mPnl').textContent=fmt(totalPnl)+' ریال';
-  $('mPnl').className=totalPnl>=0?'profit':'loss';
-  const returnPct=totalStart?totalPnl/totalStart*100:0;
-  $('priceStatus').textContent='گزارش '+displayDate(from)+' تا '+displayDate(to)+' محاسبه شد. بازده تعدیل‌شده: '+fmt2(returnPct)+'٪. واریز خالص طی دوره: '+fmt(netExternal)+' ریال.';
+  $('mStart').textContent=totalStart===null?'ناقص*':fmt(totalStart)+' ریال';
+  $('mEnd').textContent=totalEnd===null?'ناقص':fmt(totalEnd)+' ریال';
+  $('mPnl').textContent=totalPnl===null?'ناقص*':fmt(totalPnl)+' ریال';
+  $('mPnl').className=totalPnl===null?'':totalPnl>=0?'profit':'loss';
+  const returnPct=totalStart&&totalPnl!==null?totalPnl/totalStart*100:null;
+  let reportStatus='گزارش '+displayDate(from)+' تا '+displayDate(to)+' محاسبه شد.';
+  if(portfolioMerge.count){
+   reportStatus+=' '+portfolioMerge.count+' موجودی از پرتفوی اصلی به ستون پایان دوره افزوده شد: '+portfolioMerge.symbols.join('، ')+'. بهای خرید/سوابق معامله این موارد در دفتر واحد الگوریتم کامل نیست؛ سود و زیان و مبالغ ابتدای دوره با علامت — مشخص شده‌اند.';
+  }
+  reportStatus+=' واریز خالص ثبت‌شده طی دوره: '+fmt(netExternal)+' ریال.';
+  if(returnPct!==null)reportStatus+=' بازده تعدیل‌شده اقلام دارای بهای تمام‌شده: '+fmt2(returnPct)+'٪.';
+  $('priceStatus').textContent=reportStatus;
  }catch(e){
   $('priceStatus').textContent='خطا در محاسبه: '+e.message;
  }finally{$('calcReport').disabled=false}
 };
-function exportReportExcel(){if(!lastReportRows.length)return;const data=[['گزارش عملکرد پرتفوی'],['از تاریخ',displayDate(lastReportFrom),'تا تاریخ',displayDate(lastReportTo)],[],['نام شرکت','تعداد ابتدای دوره','مبلغ ابتدای دوره','تعداد خرید','مبلغ خرید','تعداد فروش','مبلغ فروش','تعداد پایان دوره','قیمت بازار','ارزش روز','درصد از کل','درصد سود/زیان','مبلغ سود/زیان (ریال)'],...lastReportRows.map(x=>[x.symbol,x.opening,x.startValue,x.buyQty,x.buyAmt,x.sellQty,x.sellAmt,x.closing,x.endPrice,x.endValue,lastReportTotals.totalEnd?x.endValue/lastReportTotals.totalEnd*100:0,x.pnlPct==null?'':x.pnlPct,x.pnl]),[],['جمع کل',lastReportTotals.totalOpeningQty,lastReportTotals.totalStart,lastReportTotals.totalBuyQty,lastReportTotals.totalBuy,lastReportTotals.totalSellQty,lastReportTotals.totalSell,lastReportTotals.totalClosingQty,'',lastReportTotals.totalEnd,lastReportTotals.totalEnd?100:0,lastReportTotals.totalPnlPct==null?'':lastReportTotals.totalPnlPct,lastReportTotals.totalPnl]];const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:24},...Array(12).fill({wch:18})];ws['!views']=[{rightToLeft:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'گزارش عملکرد');XLSX.writeFile(wb,'گزارش-عملکرد-پرتفوی.xlsx');}
+function exportReportExcel(){if(!lastReportRows.length)return;const data=[['گزارش عملکرد پرتفوی'],['از تاریخ',displayDate(lastReportFrom),'تا تاریخ',displayDate(lastReportTo)],[],['نام شرکت','تعداد ابتدای دوره','مبلغ ابتدای دوره','تعداد خرید','مبلغ خرید','تعداد فروش','مبلغ فروش','تعداد پایان دوره','قیمت بازار','ارزش روز','درصد از کل','درصد سود/زیان','مبلغ سود/زیان (ریال)'],...lastReportRows.map(x=>[x.symbol,x.opening??'',x.startValue??'',x.buyQty??'',x.buyAmt??'',x.sellQty??'',x.sellAmt??'',x.closing??'',x.endPrice??'',x.endValue??'',lastReportTotals.totalEnd?x.endValue/lastReportTotals.totalEnd*100:'',x.pnlPct==null?'':x.pnlPct,x.pnl??'']),[],['جمع کل',lastReportTotals.totalOpeningQty,lastReportTotals.totalStart,lastReportTotals.totalBuyQty,lastReportTotals.totalBuy,lastReportTotals.totalSellQty,lastReportTotals.totalSell,lastReportTotals.totalClosingQty,'',lastReportTotals.totalEnd,lastReportTotals.totalEnd?100:0,lastReportTotals.totalPnlPct==null?'':lastReportTotals.totalPnlPct,lastReportTotals.totalPnl]];const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:24},...Array(12).fill({wch:18})];ws['!views']=[{rightToLeft:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'گزارش عملکرد');XLSX.writeFile(wb,'گزارش-عملکرد-پرتفوی.xlsx');}
 async function exportReportPdf(){if(!lastReportRows.length)return;if(document.fonts&&document.fonts.ready)await document.fonts.ready;const node=$('reportExport').cloneNode(true);const tools=node.querySelector('.report-tools');if(tools)tools.remove();const opt={margin:[8,8,8,8],filename:'گزارش-عملکرد-پرتفوی.pdf',image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a3',orientation:'landscape'},pagebreak:{mode:['avoid-all','css','legacy']}};await html2pdf().set(opt).from(node).save();}
 $('exportExcel').onclick=exportReportExcel;$('exportPdf').onclick=()=>exportReportPdf().catch(e=>alert('ساخت PDF ناموفق بود: '+e.message));
 $('calcMwrr').onclick=async()=>{
