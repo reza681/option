@@ -8,6 +8,8 @@
   const errBox=document.getElementById('loginError');
   const isHomePage=location.pathname.endsWith('/')||location.pathname.endsWith('/index.html');
 
+  if(isHomePage)sessionStorage.removeItem(AUTH_KEY);
+
   if(!isHomePage&&sessionStorage.getItem(AUTH_KEY)!=='1'){
     location.replace(new URL('index.html',location.href).href);
     return;
