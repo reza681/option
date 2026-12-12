@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#172554">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261208-1">
-<title>پول هوشمند | ورود و خروج پول حقیقی</title>
+<title>پول هوشمند | جریان پول و دیده‌بان بازار</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -450,7 +450,9 @@ header{flex-wrap:wrap}
     $("watchStrongBuyers").textContent=fmt(strong);
     $("watchNetFlow").textContent=(net>0?"+":net<0?"−":"")+formatMoney(Math.abs(net));
     $("watchNetFlow").style.color=net>0?"#16834a":net<0?"#bd3445":"#172238";
-    $("watchDataStatus").textContent="واچ‌لیست ذخیره‌شده در این مرورگر: "+fmt(watchlist.size)+" نماد | تاریخ بازار: "+dateLabel(data.marketDate);
+    const extendedReady=data.signals.some(item=>watchHasValue(item,"lastPriceIRR")||watchHasValue(item,"tradeVolumeShares")||watchHasValue(item,"buyPerCapitaToman"));
+    $("watchDataStatus").textContent="واچ‌لیست ذخیره‌شده در این مرورگر: "+fmt(watchlist.size)+" نماد | تاریخ بازار: "+dateLabel(data.marketDate)+
+      (extendedReady?" | داده‌های تکمیلی TSETMC فعال است.":" | برای فعال‌شدن ستون‌های قیمت، حجم و سرانه، نسخه جدید Worker باید در Cloudflare مستقر شود.");
 
     const columns=watchAvailableColumns().filter(col=>col.base||visibleWatchColumns.has(col.key));
     renderWatchColumnPicker(watchAvailableColumns());
