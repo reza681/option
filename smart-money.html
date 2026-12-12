@@ -99,6 +99,21 @@ header{flex-wrap:wrap}
 @media(max-width:650px){header{align-items:flex-start;flex-direction:column}.smart-tabs{width:100%}.tab-btn{flex:1}.watch-kpis{grid-template-columns:1fr 1fr}.watch-filters{grid-template-columns:1fr 1fr}.watch-filters .field:first-child{grid-column:1/-1}}
 @media(max-width:420px){.watch-filters{grid-template-columns:1fr}.watch-filters .field:first-child{grid-column:auto}.watch-actions .btn{flex:1}}
 
+
+.filter-library{margin-top:16px;border-top:1px solid #e8edf5;padding-top:15px}
+.filter-library-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.filter-library-head strong{display:block;font-size:13px;color:#24324a}
+.filter-library-head small{display:block;font-size:11px;color:#718096;margin-top:3px}
+.filter-clear{border:1px solid #d5deeb;background:#f8faff;color:#315ee8;border-radius:8px;padding:8px 11px;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.preset-filter-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.preset-filter{min-height:39px;border:1px solid #d8e2f1;border-radius:8px;background:#edf3fc;color:#334b70;padding:7px 5px;font:inherit;font-size:11px;line-height:1.55;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.preset-filter:hover{border-color:#8ba8e9;background:#e3edff}
+.preset-filter.active{border-color:#315ee8;background:#dce7ff;color:#173c91;font-weight:800;box-shadow:inset 0 0 0 1px #315ee8}
+.filter-explanation{font-size:11px;line-height:1.9;color:#64748b;margin-top:10px;min-height:21px}
+.filter-explanation.warning{color:#9a5c08}
+@media(max-width:1050px){.preset-filter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.preset-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-library-head{align-items:flex-start;flex-direction:column}.filter-clear{width:100%}}
+
 </style>
 </head>
 <body>
@@ -193,6 +208,43 @@ header{flex-wrap:wrap}
     <button type="button" data-watch-preset="outflow">خروج پول حقیقی</button>
     <button type="button" data-watch-preset="power">قدرت خریدار بالاتر از ۱٫۵</button>
   </div>
+
+  <div class="filter-library">
+    <div class="filter-library-head">
+      <div><strong>فیلترهای آماده بازار</strong><small>فیلتر موردنظر را انتخاب کن؛ نتیجه در جدول همین صفحه اعمال می‌شود.</small></div>
+      <button type="button" class="filter-clear" data-market-filter="all">نمایش همه نمادها</button>
+    </div>
+    <div class="preset-filter-grid">
+      <button type="button" class="preset-filter" data-market-filter="smart-in">ورود پول هوشمند</button>
+      <button type="button" class="preset-filter" data-market-filter="smart-out">خروج پول هوشمند</button>
+      <button type="button" class="preset-filter" data-market-filter="volume-floor">حجم مشکوک در کف</button>
+      <button type="button" class="preset-filter" data-market-filter="volume-ceiling">حجم مشکوک در سقف</button>
+      <button type="button" class="preset-filter" data-market-filter="inflow-volume">ورود پول و حجم مشکوک</button>
+      <button type="button" class="preset-filter" data-market-filter="outflow-volume">خروج پول و حجم مشکوک</button>
+      <button type="button" class="preset-filter" data-market-filter="ma-bull">میانگین متحرک صعودی</button>
+      <button type="button" class="preset-filter" data-market-filter="ma-bear">میانگین متحرک نزولی</button>
+
+      <button type="button" class="preset-filter" data-market-filter="macd-bull">مکدی صعودی</button>
+      <button type="button" class="preset-filter" data-market-filter="macd-bear">مکدی نزولی</button>
+      <button type="button" class="preset-filter" data-market-filter="ichimoku-bull">ایچیموکو صعودی</button>
+      <button type="button" class="preset-filter" data-market-filter="ichimoku-bear">ایچیموکو نزولی</button>
+      <button type="button" class="preset-filter" data-market-filter="hammer">کندل چکش</button>
+      <button type="button" class="preset-filter" data-market-filter="inverted-hammer">کندل چکش وارونه</button>
+      <button type="button" class="preset-filter" data-market-filter="marubozu-bull">مارابوزو صعودی</button>
+      <button type="button" class="preset-filter" data-market-filter="marubozu-bear">مارابوزو نزولی</button>
+
+      <button type="button" class="preset-filter" data-market-filter="tech-buy">تکنیکال و تابلوخوانی (خرید)</button>
+      <button type="button" class="preset-filter" data-market-filter="tech-sell">تکنیکال و تابلوخوانی (فروش)</button>
+      <button type="button" class="preset-filter" data-market-filter="near-buy-queue">معامله نزدیک صف خرید فردا</button>
+      <button type="button" class="preset-filter" data-market-filter="near-sell-queue">معامله نزدیک صف فروش فردا</button>
+      <button type="button" class="preset-filter" data-market-filter="real-to-legal">کد به کد حقیقی به حقوقی</button>
+      <button type="button" class="preset-filter" data-market-filter="legal-to-real">کد به کد حقوقی به حقیقی</button>
+      <button type="button" class="preset-filter" data-market-filter="trend-bull">روند صعودی</button>
+      <button type="button" class="preset-filter" data-market-filter="trend-bear">روند نزولی</button>
+    </div>
+    <div class="filter-explanation" id="marketFilterStatus">هنوز فیلتری انتخاب نشده است.</div>
+  </div>
+
 </section>
 
 <section class="panel">
@@ -339,6 +391,193 @@ header{flex-wrap:wrap}
   let watchSortKey = "absNetFlow";
   let watchSortDirection = "desc";
   let filteredWatchSignals = [];
+  let activeMarketFilter = "all";
+
+  const MARKET_FILTERS = {
+    "smart-in": {
+      label:"ورود پول هوشمند",
+      required:["netFlowToman","buyerPower"],
+      note:"خالص خرید حقیقی مثبت و قدرت خریدار حقیقی حداقل ۱٫۵ برابر."
+    },
+    "smart-out": {
+      label:"خروج پول هوشمند",
+      required:["netFlowToman","buyerPower"],
+      note:"خالص خرید حقیقی منفی و قدرت خریدار حقیقی کمتر از ۱."
+    },
+    "volume-floor": {
+      label:"حجم مشکوک در کف",
+      required:["relativeVolume","pricePosition"],
+      note:"حجم حداقل ۲ برابر میانگین ۲۰ روزه و موقعیت قیمت در ۲۰٪ پایین دامنه روز."
+    },
+    "volume-ceiling": {
+      label:"حجم مشکوک در سقف",
+      required:["relativeVolume","pricePosition"],
+      note:"حجم حداقل ۲ برابر میانگین ۲۰ روزه و موقعیت قیمت در ۲۰٪ بالای دامنه روز."
+    },
+    "inflow-volume": {
+      label:"ورود پول و حجم مشکوک",
+      required:["netFlowToman","buyerPower","relativeVolume"],
+      note:"ورود پول حقیقی، قدرت خریدار حداقل ۱٫۵ و حجم حداقل ۲ برابر میانگین ۲۰ روزه."
+    },
+    "outflow-volume": {
+      label:"خروج پول و حجم مشکوک",
+      required:["netFlowToman","relativeVolume"],
+      note:"خروج پول حقیقی همراه با حجم حداقل ۲ برابر میانگین ۲۰ روزه."
+    },
+    "ma-bull": {
+      label:"میانگین متحرک صعودی",
+      required:["ma5","ma20","ma60"],
+      note:"ترتیب میانگین‌ها: میانگین ۵ روزه بالاتر از ۲۰ روزه و ۲۰ روزه بالاتر از ۶۰ روزه."
+    },
+    "ma-bear": {
+      label:"میانگین متحرک نزولی",
+      required:["ma5","ma20","ma60"],
+      note:"ترتیب میانگین‌ها: میانگین ۵ روزه پایین‌تر از ۲۰ روزه و ۲۰ روزه پایین‌تر از ۶۰ روزه."
+    },
+    "macd-bull": {
+      label:"مکدی صعودی",
+      required:["macd","macdSignal"],
+      note:"خط MACD بالاتر از خط Signal و هیستوگرام مثبت."
+    },
+    "macd-bear": {
+      label:"مکدی نزولی",
+      required:["macd","macdSignal"],
+      note:"خط MACD پایین‌تر از خط Signal و هیستوگرام منفی."
+    },
+    "ichimoku-bull": {
+      label:"ایچیموکو صعودی",
+      required:["tenkanSen","kijunSen","senkouSpanA","senkouSpanB","closingPriceIRR"],
+      note:"تنکان بالاتر از کیجون و قیمت بالاتر از ابر کومو."
+    },
+    "ichimoku-bear": {
+      label:"ایچیموکو نزولی",
+      required:["tenkanSen","kijunSen","senkouSpanA","senkouSpanB","closingPriceIRR"],
+      note:"تنکان پایین‌تر از کیجون و قیمت پایین‌تر از ابر کومو."
+    },
+    "hammer": {
+      label:"کندل چکش",
+      required:["openPriceIRR","highPriceIRR","lowPriceIRR","closingPriceIRR"],
+      note:"سایه پایینی حداقل دو برابر بدنه و سایه بالایی کوتاه."
+    },
+    "inverted-hammer": {
+      label:"کندل چکش وارونه",
+      required:["openPriceIRR","highPriceIRR","lowPriceIRR","closingPriceIRR"],
+      note:"سایه بالایی حداقل دو برابر بدنه و سایه پایینی کوتاه."
+    },
+    "marubozu-bull": {
+      label:"مارابوزو صعودی",
+      required:["openPriceIRR","highPriceIRR","lowPriceIRR","closingPriceIRR"],
+      note:"کندل صعودی با بدنه حداقل ۸۵٪ دامنه و سایه‌های بسیار کوچک."
+    },
+    "marubozu-bear": {
+      label:"مارابوزو نزولی",
+      required:["openPriceIRR","highPriceIRR","lowPriceIRR","closingPriceIRR"],
+      note:"کندل نزولی با بدنه حداقل ۸۵٪ دامنه و سایه‌های بسیار کوچک."
+    },
+    "tech-buy": {
+      label:"تکنیکال و تابلوخوانی (خرید)",
+      required:["ma5","ma20","ma60","netFlowToman","buyerPower"],
+      note:"روند میانگین‌ها صعودی، ورود پول حقیقی و قدرت خریدار حداقل ۱٫۵."
+    },
+    "tech-sell": {
+      label:"تکنیکال و تابلوخوانی (فروش)",
+      required:["ma5","ma20","ma60","netFlowToman","buyerPower"],
+      note:"روند میانگین‌ها نزولی، خروج پول حقیقی و قدرت خریدار کمتر از ۱."
+    },
+    "near-buy-queue": {
+      label:"معامله نزدیک صف خرید فردا",
+      required:["closingPriceIRR","upperLimitIRR"],
+      note:"قیمت پایانی حداکثر نیم درصد با سقف مجاز قیمت فاصله داشته باشد."
+    },
+    "near-sell-queue": {
+      label:"معامله نزدیک صف فروش فردا",
+      required:["closingPriceIRR","lowerLimitIRR"],
+      note:"قیمت پایانی حداکثر نیم درصد با کف مجاز قیمت فاصله داشته باشد."
+    },
+    "real-to-legal": {
+      label:"کد به کد حقیقی به حقوقی",
+      required:["realNetBuyVolume","legalNetBuyVolume"],
+      note:"برآورد جریان متقابل: خالص فروش حقیقی و خالص خرید حقوقی؛ به‌تنهایی اثبات انتقال مستقیم بین دو کد نیست."
+    },
+    "legal-to-real": {
+      label:"کد به کد حقوقی به حقیقی",
+      required:["realNetBuyVolume","legalNetBuyVolume"],
+      note:"برآورد جریان متقابل: خالص خرید حقیقی و خالص فروش حقوقی؛ به‌تنهایی اثبات انتقال مستقیم بین دو کد نیست."
+    },
+    "trend-bull": {
+      label:"روند صعودی",
+      required:["ma5","ma20","ma60"],
+      note:"روند میان‌مدت صعودی با ترتیب میانگین‌های ۵، ۲۰ و ۶۰ روزه."
+    },
+    "trend-bear": {
+      label:"روند نزولی",
+      required:["ma5","ma20","ma60"],
+      note:"روند میان‌مدت نزولی با ترتیب میانگین‌های ۵، ۲۰ و ۶۰ روزه."
+    }
+  };
+
+  function marketFilterHasFields(item, fields){
+    return fields.every(field => item[field] !== undefined && item[field] !== null && item[field] !== "" && Number.isFinite(Number(item[field])));
+  }
+  function marketFilterIsReady(key, list){
+    if(key==="all") return {ready:true};
+    const filter=MARKET_FILTERS[key];
+    if(!filter) return {ready:false,reason:"فیلتر شناخته نشد."};
+    return list.some(item=>marketFilterHasFields(item,filter.required))
+      ? {ready:true}
+      : {ready:false,reason:"داده لازم برای این فیلتر هنوز در snapshot دریافت نشده است. این مورد به تاریخچه قیمت، اندیکاتورها یا اطلاعات تکمیلی بازار نیاز دارد؛ نتیجه ساختگی نمایش داده نمی‌شود."};
+  }
+  function candleParts(item){
+    const open=Number(item.openPriceIRR), high=Number(item.highPriceIRR);
+    const low=Number(item.lowPriceIRR), close=Number(item.closingPriceIRR);
+    const range=high-low, body=Math.abs(close-open);
+    if(!(range>0) || ![open,high,low,close].every(Number.isFinite)) return null;
+    const upper=high-Math.max(open,close), lower=Math.min(open,close)-low;
+    return {open,high,low,close,range,body,upper,lower};
+  }
+  function applyMarketFilter(key,list){
+    if(key==="all") return list;
+    const ready=marketFilterIsReady(key,list);
+    if(!ready.ready) return [];
+    const num=(item,field)=>Number(item[field]);
+    const maBull=item=>num(item,"ma5")>num(item,"ma20")&&num(item,"ma20")>num(item,"ma60");
+    const maBear=item=>num(item,"ma5")<num(item,"ma20")&&num(item,"ma20")<num(item,"ma60");
+    return list.filter(item=>{
+      switch(key){
+        case "smart-in": return num(item,"netFlowToman")>0&&num(item,"buyerPower")>=1.5;
+        case "smart-out": return num(item,"netFlowToman")<0&&num(item,"buyerPower")<1;
+        case "volume-floor": return num(item,"relativeVolume")>=2&&num(item,"pricePosition")<=0.2;
+        case "volume-ceiling": return num(item,"relativeVolume")>=2&&num(item,"pricePosition")>=0.8;
+        case "inflow-volume": return num(item,"netFlowToman")>0&&num(item,"buyerPower")>=1.5&&num(item,"relativeVolume")>=2;
+        case "outflow-volume": return num(item,"netFlowToman")<0&&num(item,"relativeVolume")>=2;
+        case "ma-bull": case "trend-bull": return maBull(item);
+        case "ma-bear": case "trend-bear": return maBear(item);
+        case "macd-bull": return num(item,"macd")>num(item,"macdSignal")&&num(item,"macdHistogram")>0;
+        case "macd-bear": return num(item,"macd")<num(item,"macdSignal")&&num(item,"macdHistogram")<0;
+        case "ichimoku-bull": return num(item,"tenkanSen")>num(item,"kijunSen")&&num(item,"closingPriceIRR")>Math.max(num(item,"senkouSpanA"),num(item,"senkouSpanB"));
+        case "ichimoku-bear": return num(item,"tenkanSen")<num(item,"kijunSen")&&num(item,"closingPriceIRR")<Math.min(num(item,"senkouSpanA"),num(item,"senkouSpanB"));
+        case "hammer": {
+          const c=candleParts(item); return !!c&&c.lower>=Math.max(c.body*2,c.range*0.45)&&c.upper<=c.range*0.12&&c.body/c.range<=0.35;
+        }
+        case "inverted-hammer": {
+          const c=candleParts(item); return !!c&&c.upper>=Math.max(c.body*2,c.range*0.45)&&c.lower<=c.range*0.12&&c.body/c.range<=0.35;
+        }
+        case "marubozu-bull": {
+          const c=candleParts(item); return !!c&&c.close>c.open&&c.body/c.range>=0.85&&c.upper/c.range<=0.08&&c.lower/c.range<=0.08;
+        }
+        case "marubozu-bear": {
+          const c=candleParts(item); return !!c&&c.close<c.open&&c.body/c.range>=0.85&&c.upper/c.range<=0.08&&c.lower/c.range<=0.08;
+        }
+        case "tech-buy": return maBull(item)&&num(item,"netFlowToman")>0&&num(item,"buyerPower")>=1.5;
+        case "tech-sell": return maBear(item)&&num(item,"netFlowToman")<0&&num(item,"buyerPower")<1;
+        case "near-buy-queue": return (num(item,"upperLimitIRR")-num(item,"closingPriceIRR"))/num(item,"upperLimitIRR")<=0.005&&(num(item,"upperLimitIRR")>=num(item,"closingPriceIRR"));
+        case "near-sell-queue": return (num(item,"closingPriceIRR")-num(item,"lowerLimitIRR"))/num(item,"lowerLimitIRR")<=0.005&&(num(item,"closingPriceIRR")>=num(item,"lowerLimitIRR"));
+        case "real-to-legal": return num(item,"realNetBuyVolume")<0&&num(item,"legalNetBuyVolume")>0;
+        case "legal-to-real": return num(item,"realNetBuyVolume")>0&&num(item,"legalNetBuyVolume")<0;
+        default: return false;
+      }
+    });
+  }
   try {
     const saved = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || "[]");
     if (Array.isArray(saved)) watchlist = new Set(saved.map(String));
@@ -431,6 +670,21 @@ header{flex-wrap:wrap}
       if(favoritesOnly&&!watchlist.has(String(item.symbol||""))) return false;
       return true;
     });
+
+    const activeButton= document.querySelector('[data-market-filter="'+activeMarketFilter+'"]');
+    document.querySelectorAll("[data-market-filter]").forEach(button=>button.classList.toggle("active",button.dataset.marketFilter===activeMarketFilter));
+    const filterStatus=$("marketFilterStatus");
+    if(activeMarketFilter==="all"){
+      filterStatus.textContent="همه نمادها نمایش داده می‌شوند.";
+      filterStatus.classList.remove("warning");
+    }else{
+      const meta=MARKET_FILTERS[activeMarketFilter];
+      const ready=marketFilterIsReady(activeMarketFilter,data.signals);
+      filterStatus.textContent=meta.label+" — "+(ready.ready?meta.note:ready.reason);
+      filterStatus.classList.toggle("warning",!ready.ready);
+      if(!ready.ready) list=[];
+      else list=applyMarketFilter(activeMarketFilter,list);
+    }
 
     list.sort((a,b)=>{
       let av=watchColumnValue(a,watchSortKey), bv=watchColumnValue(b,watchSortKey);
@@ -562,6 +816,12 @@ header{flex-wrap:wrap}
   $("watchExport").addEventListener("click",exportWatchCsv);
   document.querySelectorAll("[data-watch-preset]").forEach(button=>{
     button.addEventListener("click",()=>applyWatchPreset(button.dataset.watchPreset));
+  });
+  document.querySelectorAll("[data-market-filter]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      activeMarketFilter=button.dataset.marketFilter||"all";
+      renderWatchView();
+    });
   });
   $("watchRows").addEventListener("click",event=>{
     const fav=event.target.closest("[data-watch-favorite]");
