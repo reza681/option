@@ -890,6 +890,12 @@ async function buildSmartMoneyMarketSnapshot() {
       ["buy_I_Volume", "buyIVolume", "buy_n_volume"], 0));
     const sellVolume = smartMoneyNumber(smartMoneyFirst(client,
       ["sell_I_Volume", "sellIVolume", "sell_n_volume"], 0));
+    const legalBuyVolume = smartMoneyNumber(smartMoneyFirst(client,
+      ["buy_N_Volume", "buyNVolume", "buy_n_volume"], 0));
+    const legalSellVolume = smartMoneyNumber(smartMoneyFirst(client,
+      ["sell_N_Volume", "sellNVolume", "sell_n_volume"], 0));
+    const realNetBuyVolume = buyVolume - sellVolume;
+    const legalNetBuyVolume = legalBuyVolume - legalSellVolume;
     const buyCount = Math.trunc(smartMoneyNumber(smartMoneyFirst(client,
       ["buy_CountI", "buy_I_Count", "buyCountI"], 0)));
     const sellCount = Math.trunc(smartMoneyNumber(smartMoneyFirst(client,
@@ -928,6 +934,8 @@ async function buildSmartMoneyMarketSnapshot() {
         ? Math.round(buyerPower * 1000) / 1000 : null,
       buyValueToman: Math.round(buyValueIRR / 10),
       sellValueToman: Math.round(sellValueIRR / 10),
+      realNetBuyVolume,
+      legalNetBuyVolume,
       buyPerCapitaToman: buyCount > 0 ? Math.round((buyValueIRR / 10) / buyCount) : null,
       sellPerCapitaToman: sellCount > 0 ? Math.round((sellValueIRR / 10) / sellCount) : null,
       lastPriceIRR: quote.lastPriceIRR,
