@@ -1,28 +1,28 @@
 {
-  "updatedAt": "2026-12-12T10:52:48.838Z",
+  "updatedAt": "2026-12-12T10:53:48.852Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4160020,
-      "change": -74545,
-      "changePercent": -0.017603933343802728,
-      "endDateTime": "2026-12-12T14:22:43+03:30",
-      "fetchedAt": "2026-12-12T10:52:48.838Z",
-      "checkedAt": "2026-12-12T10:52:48.838Z",
+      "price": 4170000,
+      "change": -64565,
+      "changePercent": -0.015247138726173762,
+      "endDateTime": "2026-12-12T14:23:38+03:30",
+      "fetchedAt": "2026-12-12T10:53:48.852Z",
+      "checkedAt": "2026-12-12T10:53:48.852Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33550000,
-      "change": -614082,
-      "changePercent": -0.017974491455675583,
-      "endDateTime": "2026-12-12T14:21:46+03:30",
-      "fetchedAt": "2026-12-12T10:52:48.838Z",
-      "checkedAt": "2026-12-12T10:52:48.838Z",
+      "price": 33580000,
+      "change": -584082,
+      "changePercent": -0.0170963762468431,
+      "endDateTime": "2026-12-12T14:22:53+03:30",
+      "fetchedAt": "2026-12-12T10:53:48.852Z",
+      "checkedAt": "2026-12-12T10:53:48.852Z",
       "error": null
     },
     "bitumen": {
@@ -34,23 +34,23 @@
       "changePercent": -0.0564559724010497,
       "endDateTime": "2026-12-12T14:20:00+03:30",
       "fetchedAt": "2026-12-12T10:50:49.012Z",
-      "checkedAt": "2026-12-12T10:52:48.838Z",
+      "checkedAt": "2026-12-12T10:53:48.852Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-12T10:52:48.838Z",
+  "lastCheckedAt": "2026-12-12T10:53:48.852Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4160020,
+      "price": 4170000,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 33550000,
+      "price": 33580000,
       "changed": true
     },
     {
