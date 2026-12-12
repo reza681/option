@@ -313,6 +313,7 @@ header{flex-wrap:wrap}
     $("netFlow").style.color=net>0?"#16834a":net<0?"#bd3445":"#172238";
     $("marketDate").textContent="تاریخ بازار: "+dateLabel(data.marketDate);
     renderTable();
+    renderWatchView();
   }
 
   const WATCHLIST_KEY = "smart-money-watchlist-v1";
