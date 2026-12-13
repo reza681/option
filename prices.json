@@ -10,7 +10,7 @@
       "changePercent": 0.007935075211247306,
       "endDateTime": "2026-12-13T17:59:54+03:30",
       "fetchedAt": "2026-12-13T14:31:48.799Z",
-      "checkedAt": "2026-12-13T15:36:48.720Z",
+      "checkedAt": "2026-12-13T15:37:48.988Z",
       "error": null
     },
     "gold": {
@@ -22,24 +22,24 @@
       "changePercent": -0.011683572252111578,
       "endDateTime": "2026-12-13T17:59:59+03:30",
       "fetchedAt": "2026-12-13T14:31:48.799Z",
-      "checkedAt": "2026-12-13T15:36:48.720Z",
+      "checkedAt": "2026-12-13T15:37:48.988Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
-      "ok": true,
+      "ok": false,
       "price": 940270,
       "change": -1245,
       "changePercent": -0.0013223368719563681,
       "endDateTime": "2026-12-13T17:59:52+03:30",
       "fetchedAt": "2026-12-13T14:31:48.799Z",
-      "checkedAt": "2026-12-13T15:36:48.720Z",
-      "error": null
+      "checkedAt": "2026-12-13T15:37:48.988Z",
+      "error": "The operation was aborted due to timeout"
     }
   },
-  "lastCheckedAt": "2026-12-13T15:36:48.720Z",
-  "lastCheckOk": true,
+  "lastCheckedAt": "2026-12-13T15:37:48.988Z",
+  "lastCheckOk": false,
   "lastCheckResults": [
     {
       "key": "silver",
@@ -55,9 +55,8 @@
     },
     {
       "key": "bitumen",
-      "ok": true,
-      "price": 940270,
-      "changed": false
+      "ok": false,
+      "error": "The operation was aborted due to timeout"
     }
   ]
 }
