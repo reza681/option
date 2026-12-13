@@ -17,7 +17,7 @@
 
 <script src="js/00-theme-init.js"></script>
 
-    <link rel="stylesheet" href="css/main.css?v=20261213-offset-3d">
+    <link rel="stylesheet" href="css/main.css?v=20261213-rotate">
 </head>
 <body>
 
@@ -571,6 +571,14 @@
             <button type="button" class="primary" id="offsetForecastBtn">📊 محاسبه پیش‌بینی</button>
           </div>
           <div class="offset-forecast-summary" id="offsetForecastSummary"></div>
+          <div class="offset-forecast-view-controls" aria-label="کنترل چرخش نمودار سه‌بعدی">
+            <span>چرخش نمودار</span>
+            <button type="button" id="offsetRotateLeft" title="چرخش به چپ" aria-label="چرخش به چپ">↶</button>
+            <button type="button" id="offsetRotateUp" title="چرخش به بالا" aria-label="چرخش به بالا">↑</button>
+            <button type="button" id="offsetRotateDown" title="چرخش به پایین" aria-label="چرخش به پایین">↓</button>
+            <button type="button" id="offsetRotateRight" title="چرخش به راست" aria-label="چرخش به راست">↷</button>
+            <button type="button" id="offsetRotateReset" title="بازنشانی زاویه" aria-label="بازنشانی زاویه نمودار">بازنشانی زاویه</button>
+          </div>
           <div class="offset-forecast-chart">
             <canvas id="offsetForecastChart" aria-label="سطح سه‌بعدی پیش‌بینی سود آفست بر اساس قیمت و زمان" role="img"></canvas>
             <div class="offset-forecast-empty" id="offsetForecastEmpty">یک استراتژی فعال انتخاب کنید؛ سپس برای چرخاندن نمودار، آن را با ماوس یا انگشت بکشید.</div>
@@ -746,6 +754,6 @@
 <script src="js/13-strategy-test.js"></script>
 <script src="js/16-cloud-sync.js?v=20261201-3"></script>
 <script src="js/17-analytical-report.js?v=20261129"></script>
-<script src="js/18-offset-forecast.js?v=20261213-offset-3d"></script>
+<script src="js/18-offset-forecast.js?v=20261213-rotate"></script>
 </body>
 </html>
