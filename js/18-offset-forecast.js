@@ -12,6 +12,10 @@
   const elevationInput = document.getElementById('offsetElevation');
   const azimuthOutput = document.getElementById('offsetAzimuthValue');
   const elevationOutput = document.getElementById('offsetElevationValue');
+  const autoRangeInput = document.getElementById('offsetAutoRange');
+  const minPriceInput = document.getElementById('offsetPriceMin');
+  const maxPriceInput = document.getElementById('offsetPriceMax');
+  const dayStepInput = document.getElementById('offsetDayStep');
   let forecast = null;
   let projectedPoints = [];
   let drag = null;
@@ -176,20 +180,30 @@
     return jalaliStr(...gregorianToJalali(date.getFullYear(), date.getMonth() + 1, date.getDate()));
   }
 
+  function applyAutomaticPriceRange(spot){
+    if (!autoRangeInput.checked) return false;
+    const minPrice = Math.max(1, Math.floor(spot * 0.60));
+    const maxPrice = Math.max(minPrice + 1, Math.ceil(spot * 1.40));
+    minPriceInput.value = String(minPrice);
+    maxPriceInput.value = String(maxPrice);
+    return true;
+  }
+
   function calculate(){
     const strategyName = strategySelect.value;
     if (!strategyName) throw new Error('ابتدا استراتژی موردنظر را انتخاب کنید.');
     const { legs, spot, underlying, maxDays } = buildLegs(strategyName);
-    let minPrice = toNum(document.getElementById('offsetPriceMin').value);
-    let maxPrice = toNum(document.getElementById('offsetPriceMax').value);
+    applyAutomaticPriceRange(spot);
+    let minPrice = toNum(minPriceInput.value);
+    let maxPrice = toNum(maxPriceInput.value);
     if (!(minPrice > 0) || !(maxPrice > minPrice)){
       minPrice = Math.max(1, Math.floor(spot * 0.6));
       maxPrice = Math.ceil(spot * 1.4);
-      document.getElementById('offsetPriceMin').value = minPrice;
-      document.getElementById('offsetPriceMax').value = maxPrice;
+      minPriceInput.value = minPrice;
+      maxPriceInput.value = maxPrice;
     }
-    const interval = Math.max(1, Math.floor(toNum(document.getElementById('offsetDayStep').value) || 7));
-    document.getElementById('offsetDayStep').value = interval;
+    const interval = Math.max(1, Math.floor(toNum(dayStepInput.value) || 1));
+    dayStepInput.value = interval;
     const prices = Array.from({length: 41}, (_, index) => minPrice + (maxPrice - minPrice) * index / 40);
     const days = getDays(maxDays, interval);
     const rate = Number(state.ytm) || 0;
@@ -368,6 +382,25 @@
       clearForecast(error.message);
       hint.textContent = 'اطلاعات لازم برای پیش‌بینی کامل نیست.';
     }
+  });
+  autoRangeInput.addEventListener('change', () => {
+    if (!autoRangeInput.checked) return;
+    const strategyName = strategySelect.value;
+    if (!strategyName) return;
+    try {
+      const { spot } = buildLegs(strategyName);
+      applyAutomaticPriceRange(spot);
+      calculate();
+    } catch (error){ clearForecast(error.message); }
+  });
+  minPriceInput.addEventListener('input', () => {
+    if (autoRangeInput.checked) autoRangeInput.checked = false;
+  });
+  maxPriceInput.addEventListener('input', () => {
+    if (autoRangeInput.checked) autoRangeInput.checked = false;
+  });
+  dayStepInput.addEventListener('change', () => {
+    dayStepInput.value = String(Math.max(1, Math.floor(toNum(dayStepInput.value) || 1)));
   });
   strategySelect.addEventListener('change', () => {
     if (!strategySelect.value){ clearForecast('یک استراتژی فعال انتخاب کنید.'); return; }
