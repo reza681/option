@@ -17,7 +17,7 @@
 
 <script src="js/00-theme-init.js"></script>
 
-    <link rel="stylesheet" href="css/main.css?v=20261213-pnl-axis">
+    <link rel="stylesheet" href="css/main.css?v=20261213-auto-range">
 </head>
 <body>
 
@@ -566,7 +566,11 @@
               <input id="offsetPriceMax" type="number" step="any" inputmode="decimal">
             </label>
             <label class="field">فاصله تاریخ‌ها (روز)
-              <input id="offsetDayStep" type="number" min="1" step="1" value="7">
+              <input id="offsetDayStep" type="number" min="1" step="1" value="1">
+            </label>
+            <label class="offset-auto-range">
+              <input id="offsetAutoRange" type="checkbox" checked>
+              <span>تعیین خودکار کمینه و بیشینه از قیمت دارایی</span>
             </label>
             <button type="button" class="primary" id="offsetForecastBtn">📊 محاسبه پیش‌بینی</button>
           </div>
@@ -762,6 +766,6 @@
 <script src="js/13-strategy-test.js"></script>
 <script src="js/16-cloud-sync.js?v=20261201-3"></script>
 <script src="js/17-analytical-report.js?v=20261129"></script>
-<script src="js/18-offset-forecast.js?v=20261213-pnl-axis"></script>
+<script src="js/18-offset-forecast.js?v=20261213-auto-range"></script>
 </body>
 </html>
