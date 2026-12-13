@@ -751,7 +751,10 @@ async function refreshAndStoreTgjuNews(env) {
 
 
 const SMART_MONEY_MARKET_KV_KEY = "smart-money:market:v1";
+const SMART_MONEY_HISTORY_KV_KEY = "smart-money:history-indicators:v1";
 const SMART_MONEY_MARKET_SOURCE = "TSETMC ClientType/GetClientTypeAll + ClosingPrice/GetMarketWatch";
+const SMART_MONEY_HISTORY_BATCH_SIZE = 60;
+const SMART_MONEY_HISTORY_REFRESH_MS = 20 * 60 * 60 * 1000;
 
 function smartMoneyFirst(row, keys, fallback = null) {
   if (!row || typeof row !== "object") return fallback;
@@ -769,6 +772,154 @@ function smartMoneyDate(value) {
   const digits = String(value ?? "").replace(/\D/g, "");
   return /^\d{8}$/.test(digits) && Number(digits) >= 19000101 && Number(digits) <= 29991231
     ? digits : "";
+}
+function smartMoneyAverage(rows, key, count) {
+  const values = rows.slice(-count).map(row => smartMoneyNumber(row[key], 0)).filter(value => value > 0);
+  return values.length === count ? values.reduce((sum, value) => sum + value, 0) / count : null;
+}
+function smartMoneyEma(values, period) {
+  if (values.length < period) return [];
+  const alpha = 2 / (period + 1);
+  const result = new Array(values.length).fill(null);
+  let ema = values.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
+  result[period - 1] = ema;
+  for (let index = period; index < values.length; index++) {
+    ema = values[index] * alpha + ema * (1 - alpha);
+    result[index] = ema;
+  }
+  return result;
+}
+function calculateSmartMoneyHistoryIndicators(rawRows, marketDate) {
+  if (!Array.isArray(rawRows)) return null;
+  const rows = rawRows.map(row => ({
+    date: smartMoneyDate(smartMoneyFirst(row, ["dEven", "deven", "date"], "")),
+    close: smartMoneyNumber(smartMoneyFirst(row, ["pClosing", "pc"], 0), 0),
+    high: smartMoneyNumber(smartMoneyFirst(row, ["priceMax", "pMax", "high"], 0), 0),
+    low: smartMoneyNumber(smartMoneyFirst(row, ["priceMin", "pMin", "low"], 0), 0),
+    volume: smartMoneyNumber(smartMoneyFirst(row, ["qTotTran5J", "qTotTran", "volume"], 0), 0),
+  })).filter(row => row.date && row.close > 0).sort((a, b) => a.date.localeCompare(b.date)).slice(-60);
+  if (!rows.length) return null;
+
+  const result = { historyDate: rows[rows.length - 1].date };
+  for (const period of [5, 20, 60]) {
+    const average = smartMoneyAverage(rows, "close", period);
+    if (average !== null) result["ma" + period] = Math.round(average * 100) / 100;
+  }
+
+  const completedRows = marketDate ? rows.filter(row => row.date !== marketDate) : rows;
+  const averageVolume20 = smartMoneyAverage(completedRows, "volume", 20);
+  if (averageVolume20 !== null) result.averageVolume20 = Math.round(averageVolume20);
+
+  const closes = rows.map(row => row.close);
+  const ema12 = smartMoneyEma(closes, 12);
+  const ema26 = smartMoneyEma(closes, 26);
+  const macdValues = closes.map((_, index) =>
+    ema12[index] === null || ema26[index] === null ? null : ema12[index] - ema26[index]);
+  const validMacd = macdValues.filter(value => value !== null);
+  const signalValues = smartMoneyEma(validMacd, 9);
+  const macd = validMacd[validMacd.length - 1];
+  const macdSignal = signalValues[signalValues.length - 1];
+  if (Number.isFinite(macd) && Number.isFinite(macdSignal)) {
+    result.macd = Math.round(macd * 100) / 100;
+    result.macdSignal = Math.round(macdSignal * 100) / 100;
+    result.macdHistogram = Math.round((macd - macdSignal) * 100) / 100;
+  }
+
+  if (rows.length >= 52) {
+    const range = period => {
+      const recent = rows.slice(-period);
+      const highs = recent.map(row => row.high).filter(value => value > 0);
+      const lows = recent.map(row => row.low).filter(value => value > 0);
+      return highs.length === period && lows.length === period
+        ? { high: Math.max(...highs), low: Math.min(...lows) }
+        : null;
+    };
+    const nine = range(9), twentySix = range(26), fiftyTwo = range(52);
+    if (nine && twentySix && fiftyTwo) {
+      result.tenkanSen = (nine.high + nine.low) / 2;
+      result.kijunSen = (twentySix.high + twentySix.low) / 2;
+      result.senkouSpanA = (result.tenkanSen + result.kijunSen) / 2;
+      result.senkouSpanB = (fiftyTwo.high + fiftyTwo.low) / 2;
+    }
+  }
+  return result;
+}
+async function refreshSmartMoneyHistoryIndicators(env, marketByCode, marketDate, metrics) {
+  const storage = env.TGJU_NEWS_KV;
+  const now = Date.now();
+  let state;
+  try {
+    state = await storage.get(SMART_MONEY_HISTORY_KV_KEY, "json");
+  } catch (error) {
+    console.error("Could not read smart-money daily history cache:", String(error && error.message || error));
+    return {};
+  }
+  if (!state || typeof state !== "object" || !state.indicators || typeof state.indicators !== "object")
+    state = { cursor: 0, indicators: {} };
+
+  const codes = Array.from(marketByCode.keys()).sort();
+  if (!codes.length) return state.indicators;
+  const start = Math.max(0, Math.trunc(Number(state.cursor) || 0)) % codes.length;
+  const selected = [];
+  let nextCursor = start;
+  for (let offset = 0; offset < codes.length && selected.length < SMART_MONEY_HISTORY_BATCH_SIZE; offset++) {
+    const index = (start + offset) % codes.length;
+    const code = codes[index];
+    const entry = state.indicators[code];
+    const lastAttempt = Date.parse(entry && entry.checkedAt || "");
+    const retryDelay = entry && entry.error ? 60 * 60 * 1000 : SMART_MONEY_HISTORY_REFRESH_MS;
+    if (!Number.isFinite(lastAttempt) || now - lastAttempt >= retryDelay) {
+      selected.push(code);
+      nextCursor = (index + 1) % codes.length;
+    }
+  }
+
+  let succeeded = 0, failed = 0, nextIndex = 0;
+  const workers = Array.from({ length: Math.min(8, selected.length) }, async () => {
+    while (nextIndex < selected.length) {
+      const code = selected[nextIndex++];
+      try {
+        const payload = await fetchSmartMoneyTsetmcJson(
+          "ClosingPrice/GetClosingPriceDailyList/" + encodeURIComponent(code) + "/0",
+          "closingPriceDaily", 18000, metrics
+        );
+        const rows = payload.closingPriceDaily;
+        if (!Array.isArray(rows) || rows.length < 20)
+          throw new Error("TSETMC returned fewer than 20 historical sessions");
+        const quote = marketByCode.get(code);
+        const indicators = calculateSmartMoneyHistoryIndicators(rows, quote && quote.marketDate || marketDate);
+        if (!indicators) throw new Error("TSETMC history contained no valid daily prices");
+        state.indicators[code] = { ...indicators, checkedAt: new Date().toISOString() };
+        succeeded++;
+      } catch (error) {
+        const previous = state.indicators[code] || {};
+        state.indicators[code] = {
+          ...previous,
+          checkedAt: new Date().toISOString(),
+          error: String(error && error.message || error).slice(0, 180),
+        };
+        failed++;
+      }
+    }
+  });
+  await Promise.all(workers);
+  state.cursor = nextCursor;
+  state.updatedAt = new Date().toISOString();
+  try {
+    await storage.put(SMART_MONEY_HISTORY_KV_KEY, JSON.stringify(state), {
+      expirationTtl: 30 * 24 * 60 * 60,
+    });
+  } catch (error) {
+    console.error("Could not store smart-money daily history cache:", String(error && error.message || error));
+  }
+  console.log("Smart-money daily history refresh", JSON.stringify({
+    selected: selected.length,
+    succeeded,
+    failed,
+    available: Object.values(state.indicators).filter(item => item && item.ma20).length,
+    nextCursor,
+  }));
+  return state.indicators;
 }
 async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000, metrics = null) {
   const hosts = ["https://cdn.tsetmc.com/api/"];
@@ -804,7 +955,7 @@ async function fetchSmartMoneyTsetmcJson(path, expectedKey, timeoutMs = 25000, m
   }
   throw new Error("TSETMC request failed: " + failures.join(" | ").slice(-900));
 }
-async function buildSmartMoneyMarketSnapshot() {
+async function buildSmartMoneyMarketSnapshot(env) {
   const metrics = { jsonParseMs: 0 };
   const marketPath = "ClosingPrice/GetMarketWatch?market=0&industrialGroup=" +
     "&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3" +
@@ -815,7 +966,6 @@ async function buildSmartMoneyMarketSnapshot() {
     fetchSmartMoneyTsetmcJson(marketPath, "marketwatch", 30000, metrics),
     fetchSmartMoneyTsetmcJson("ClientType/GetClientTypeAll", "clientTypeAllDto", 30000, metrics),
   ]);
-  const calculationStarted = performance.now();
   const marketRows = marketPayload.marketwatch;
   const clientRows = clientPayload.clientTypeAllDto;
   if (!Array.isArray(marketRows) || marketRows.length < 500)
@@ -877,7 +1027,13 @@ async function buildSmartMoneyMarketSnapshot() {
     });
   }
 
+  const marketDate = [...marketDates].sort().pop() || "";
+  const historyIndicators = await refreshSmartMoneyHistoryIndicators(
+    env, marketByCode, marketDate, metrics
+  );
+  const calculationStarted = performance.now();
   const signals = [];
+  let relativeVolumeCount = 0, ma60Count = 0, macdCount = 0, ichimokuCount = 0;
   const clientDates = [];
   let missingMarketSymbols = 0;
   let missingPriceSymbols = 0;
@@ -923,7 +1079,8 @@ async function buildSmartMoneyMarketSnapshot() {
     const clientDate = smartMoneyDate(smartMoneyFirst(client, ["dEven", "deven", "date", "recDate"], ""));
     if (clientDate) clientDates.push(clientDate);
     if (!(buyVolume || sellVolume || buyCount || sellCount)) continue;
-    signals.push({
+    const historical = historyIndicators[code] || {};
+    const signal = {
       symbol: quote.symbol,
       name: quote.name,
       buyCount,
@@ -950,13 +1107,31 @@ async function buildSmartMoneyMarketSnapshot() {
       openPriceIRR: quote.openPriceIRR,
       direction,
       directionLabel,
-    });
+    };
+    for (const key of [
+      "ma5", "ma20", "ma60", "macd", "macdSignal", "macdHistogram",
+      "tenkanSen", "kijunSen", "senkouSpanA", "senkouSpanB",
+    ]) {
+      if (Number.isFinite(Number(historical[key]))) signal[key] = historical[key];
+    }
+    if (Number(historical.averageVolume20) > 0 && quote.tradeVolumeShares !== null &&
+        quote.tradeVolumeShares !== undefined && Number.isFinite(Number(quote.tradeVolumeShares)))
+      signal.relativeVolume = Math.round((quote.tradeVolumeShares / historical.averageVolume20) * 100) / 100;
+    if (signal.relativeVolume !== undefined) relativeVolumeCount++;
+    const dailyRange = Number(quote.highPriceIRR) - Number(quote.lowPriceIRR);
+    if (dailyRange > 0 && Number(quote.closingPriceIRR) > 0)
+      signal.pricePosition = Math.max(0, Math.min(1,
+        (Number(quote.closingPriceIRR) - Number(quote.lowPriceIRR)) / dailyRange));
+    if (signal.ma60 !== undefined) ma60Count++;
+    if (signal.macdHistogram !== undefined) macdCount++;
+    if (signal.senkouSpanB !== undefined) ichimokuCount++;
+    signals.push(signal);
   }
 
   if (signals.length < 500)
     throw new Error("TSETMC matched fewer than 500 usable symbols; previous snapshot retained");
   signals.sort((a, b) => Math.abs(b.netFlowToman) - Math.abs(a.netFlowToman));
-  let marketDate = [...marketDates, ...clientDates].sort().pop() || "";
+  let snapshotMarketDate = [...marketDates, ...clientDates].sort().pop() || marketDate;
   const inflows = signals.filter(row => row.direction === "inflow");
   const outflows = signals.filter(row => row.direction === "outflow");
   const neutrals = signals.filter(row => row.direction === "neutral");
@@ -979,7 +1154,7 @@ async function buildSmartMoneyMarketSnapshot() {
           "closingPriceInfo", 15000, metrics
         );
         const info = quotePayload.closingPriceInfo || {};
-        marketDate = smartMoneyDate(smartMoneyFirst(info, ["dEven", "deven", "recDate"], ""));
+        snapshotMarketDate = smartMoneyDate(smartMoneyFirst(info, ["dEven", "deven", "recDate"], ""));
       }
     } catch (error) {
       console.warn("Smart-money market date fallback failed:", String(error && error.message || error));
@@ -991,7 +1166,7 @@ async function buildSmartMoneyMarketSnapshot() {
     source: SMART_MONEY_MARKET_SOURCE,
     fetchedAt: new Date().toISOString(),
     cpuEstimateMs: Math.round(cpuEstimateMs * 100) / 100,
-    marketDate: marketDate || "نامشخص",
+    marketDate: snapshotMarketDate || "نامشخص",
     totalInstruments: marketByCode.size,
     matchedInstruments: signals.length,
     missingMarketSymbols,
@@ -1000,6 +1175,13 @@ async function buildSmartMoneyMarketSnapshot() {
     outflowCount: outflows.length,
     neutralCount: neutrals.length,
     totalNetFlowToman: Math.round(signals.reduce((sum, row) => sum + row.netFlowToman, 0)),
+    technicalCoverage: {
+      relativeVolume: relativeVolumeCount,
+      movingAverages60: ma60Count,
+      macd: macdCount,
+      ichimoku: ichimokuCount,
+      refreshBatchSize: SMART_MONEY_HISTORY_BATCH_SIZE,
+    },
     signals,
     calculation: {
       direction: "خالص ارزش خرید حقیقی منهای ارزش فروش حقیقی",
@@ -1086,7 +1268,7 @@ async function publishSmartMoneySnapshotToGitHub(snapshot, env) {
 async function refreshAndStoreSmartMoneyMarket(env) {
   if (!env.TGJU_NEWS_KV)
     throw new Error("TGJU_NEWS_KV binding is not configured for the smart-money snapshot");
-  const snapshot = await buildSmartMoneyMarketSnapshot();
+  const snapshot = await buildSmartMoneyMarketSnapshot(env);
   await env.TGJU_NEWS_KV.put(SMART_MONEY_MARKET_KV_KEY, JSON.stringify(snapshot), {
     expirationTtl: 14 * 24 * 60 * 60,
   });
@@ -1148,7 +1330,7 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-cloudflare-cron-2026-12-08-r2",
+        build: "smart-money-cloudflare-cron-2026-12-13-r1",
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,

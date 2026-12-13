@@ -43,6 +43,41 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: node --check worker.js
 
+      - name: Test historical indicator calculations
+        run: |
+          node - <<'JS'
+          const fs = require("node:fs");
+          const vm = require("node:vm");
+          const source = fs.readFileSync("worker.js", "utf8");
+          const start = source.indexOf("function smartMoneyFirst(");
+          const end = source.indexOf("async function refreshSmartMoneyHistoryIndicators", start);
+          if (start < 0 || end < 0) throw new Error("Smart-money indicator helpers not found");
+          const context = {};
+          vm.runInNewContext(
+            source.slice(start, end) + "\nglobalThis.calculate = calculateSmartMoneyHistoryIndicators;",
+            context
+          );
+          const rows = Array.from({ length: 60 }, (_, index) => ({
+            dEven: String(20260001 + index),
+            pClosing: index + 1,
+            priceMax: index + 3,
+            priceMin: index,
+            qTotTran5J: index === 59 ? 999999 : 1000,
+          }));
+          const result = context.calculate(rows, "20260060");
+          for (const key of [
+            "ma5", "ma20", "ma60", "averageVolume20", "macd", "macdSignal",
+            "macdHistogram", "tenkanSen", "kijunSen", "senkouSpanA", "senkouSpanB",
+          ]) {
+            if (!Number.isFinite(result[key])) throw new Error("Missing indicator: " + key);
+          }
+          if (result.ma5 !== 58 || result.ma20 !== 50.5 || result.ma60 !== 30.5 ||
+              result.averageVolume20 !== 1000) {
+            throw new Error("Unexpected indicator values: " + JSON.stringify(result));
+          }
+          console.log("Historical volume and technical indicator calculations passed.");
+          JS
+
       - name: Check dashboard JavaScript syntax
         run: |
           python - <<'PY'
@@ -197,8 +232,8 @@ jobs:
           assert 'GetClientTypeAll' in worker
           assert 'SMART_MONEY_MARKET_KV_KEY' in worker
           assert 'smart-money-market-latest' in worker
-          assert 'smart-money-cloudflare-cron-2026-12-08-r2' in worker
-          assert 'smart-money-cloudflare-cron-2026-12-08-r2' in health
+          assert 'smart-money-cloudflare-cron-2026-12-13-r1' in worker
+          assert 'smart-money-cloudflare-cron-2026-12-13-r1' in health
           assert 'smartMoneyStorageConfigured' in health
           assert 'smartMoneyGitHubTokenPresent' in health
           assert 'smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV' in worker
@@ -216,6 +251,11 @@ jobs:
           assert 'smart-money-data' in worker
           assert 'scheduledMinute % 5 === 0' in worker
           assert 'refreshAndStoreSmartMoneyMarket(env)' in worker
+          assert 'ClosingPrice/GetClosingPriceDailyList/' in worker
+          assert 'SMART_MONEY_HISTORY_BATCH_SIZE = 60' in worker
+          assert 'averageVolume20' in worker
+          assert 'relativeVolume' in worker
+          assert 'technicalCoverage' in worker
           assert 'خروج پول حقیقی' in worker
           assert '"netFlowToman": round(net_value_toman)' in script
           assert '"lva"' in script
