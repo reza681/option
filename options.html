@@ -36,6 +36,7 @@
       <button class="nav-item" data-view="coveredcall"><span class="ico">🛡</span> استراتژی کاورد کال <span class="badge" id="ccBadge">0</span></button>
       <button class="nav-item" data-view="report"><span class="ico">📋</span> گزارش موقعیت‌ها <span class="badge" id="rpBadge">0</span></button>
       <button class="nav-item" data-view="analytical"><span class="ico">🧭</span> گزارش تحلیلی موقعیت‌ها</button>
+      <button class="nav-item" data-view="offsetforecast"><span class="ico">📉</span> پیش‌بینی سود آفست</button>
       <button class="nav-item" data-view="ledger"><span class="ico">📒</span> موقعیت‌های بسته‌شده</button>
       <!-- منوی تست استراتژی برگشت داده شد -->
       <button class="nav-item" data-view="strategytest"><span class="ico">🧪</span> تست استراتژی</button>
@@ -543,6 +544,43 @@
     </div>
 
     <!-- ========== پنل استراتژی تا فردا ========== -->
+    <!-- ========== پنل پیش‌بینی سود آفست ========== -->
+    <div class="app hidden" data-panel="offsetforecast">
+      <header class="topbar">
+        <div class="logo">📉</div>
+        <div>
+          <h1>پیش‌بینی سود آفست</h1>
+          <div class="sub">پیش‌بینی سود و زیان استراتژی فعلی در قیمت‌ها و تاریخ‌های مختلف تا سررسید</div>
+        </div>
+      </header>
+      <section class="card">
+        <div class="card-head"><div class="num">📉</div><h2>سناریوهای آفست</h2><div class="hint" id="offsetForecastHint">ابتدا داده‌های بازار را دریافت و موقعیت‌های استراتژی را انتخاب کنید.</div></div>
+        <div class="card-body">
+          <div class="offset-forecast-controls">
+            <label class="field">کمینه قیمت دارایی پایه
+              <input id="offsetPriceMin" type="number" step="any" inputmode="decimal">
+            </label>
+            <label class="field">بیشینه قیمت دارایی پایه
+              <input id="offsetPriceMax" type="number" step="any" inputmode="decimal">
+            </label>
+            <label class="field">فاصله تاریخ‌ها (روز)
+              <input id="offsetDayStep" type="number" min="1" step="1" value="7">
+            </label>
+            <button type="button" class="primary" id="offsetForecastBtn">📊 محاسبه پیش‌بینی</button>
+          </div>
+          <div class="offset-forecast-summary" id="offsetForecastSummary"></div>
+          <div class="offset-forecast-chart">
+            <canvas id="offsetForecastChart" aria-label="نمودار پیش‌بینی سود آفست بر اساس قیمت و تاریخ" role="img"></canvas>
+            <div class="offset-forecast-empty" id="offsetForecastEmpty">برای مشاهده نمودار، ابتدا موقعیت‌های استراتژی را انتخاب و روی «محاسبه پیش‌بینی» کلیک کنید.</div>
+          </div>
+          <div class="offset-forecast-legend" id="offsetForecastLegend"></div>
+          <div class="note">
+            <b>فرض محاسبه:</b> قیمت‌های ورودی هر اختیار برای برآورد نوسان ضمنی استفاده می‌شوند؛ ارزش اختیار تا پیش از سررسید با مدل بلک–شولز و در سررسید با ارزش ذاتی برآورد می‌شود. سود آفست شامل تغییر ارزش دارایی پایه و اختیارها نسبت به قیمت‌های فعلی است و کارمزد، وثیقه و تغییر نوسان آتی را در نظر نمی‌گیرد.
+          </div>
+        </div>
+      </section>
+    </div>
+
     <div class="app hidden" data-panel="tilltomorrow">
       <header class="topbar">
         <div class="logo">🎯</div>
@@ -705,5 +743,6 @@
 <script src="js/13-strategy-test.js"></script>
 <script src="js/16-cloud-sync.js?v=20261201-3"></script>
 <script src="js/17-analytical-report.js?v=20261129"></script>
+<script src="js/18-offset-forecast.js"></script>
 </body>
 </html>
