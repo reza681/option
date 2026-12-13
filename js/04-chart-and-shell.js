@@ -611,6 +611,7 @@ document.querySelectorAll('.nav-item').forEach(btn => {
     if (view === 'main' && state.report) setTimeout(() => drawChart(state.report), 60);
     if (view === 'ledger') renderPositionLedger();
     if (view === 'report') renderReportPanel();
+    if (view === 'offsetforecast') renderOffsetForecast();
     if (view === 'calculations') renderCalculations();
     if (view === 'strategytest') renderStrategyTest();
     if (view === 'tilltomorrow' && document.getElementById('ttAnalyzeBtn')) {
