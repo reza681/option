@@ -17,7 +17,7 @@
 
 <script src="js/00-theme-init.js"></script>
 
-    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/main.css?v=20261213-offset-3d">
 </head>
 <body>
 
@@ -543,20 +543,22 @@
       </section>
     </div>
 
-    <!-- ========== پنل استراتژی تا فردا ========== -->
     <!-- ========== پنل پیش‌بینی سود آفست ========== -->
     <div class="app hidden" data-panel="offsetforecast">
       <header class="topbar">
         <div class="logo">📉</div>
         <div>
           <h1>پیش‌بینی سود آفست</h1>
-          <div class="sub">پیش‌بینی سود و زیان استراتژی فعلی در قیمت‌ها و تاریخ‌های مختلف تا سررسید</div>
+          <div class="sub">انتخاب استراتژی از گزارش موقعیت‌ها و مشاهده سود آن در سناریوهای قیمت و زمان</div>
         </div>
       </header>
       <section class="card">
-        <div class="card-head"><div class="num">📉</div><h2>سناریوهای آفست</h2><div class="hint" id="offsetForecastHint">ابتدا داده‌های بازار را دریافت و موقعیت‌های استراتژی را انتخاب کنید.</div></div>
+        <div class="card-head"><div class="num">📉</div><h2>نمودار سه‌بعدی سود آفست</h2><div class="hint" id="offsetForecastHint">یک استراتژی فعال از گزارش موقعیت‌ها انتخاب کنید.</div></div>
         <div class="card-body">
           <div class="offset-forecast-controls">
+            <label class="field">استراتژی
+              <select id="offsetForecastStrategy"><option value="">— انتخاب استراتژی —</option></select>
+            </label>
             <label class="field">کمینه قیمت دارایی پایه
               <input id="offsetPriceMin" type="number" step="any" inputmode="decimal">
             </label>
@@ -570,17 +572,18 @@
           </div>
           <div class="offset-forecast-summary" id="offsetForecastSummary"></div>
           <div class="offset-forecast-chart">
-            <canvas id="offsetForecastChart" aria-label="نمودار پیش‌بینی سود آفست بر اساس قیمت و تاریخ" role="img"></canvas>
-            <div class="offset-forecast-empty" id="offsetForecastEmpty">برای مشاهده نمودار، ابتدا موقعیت‌های استراتژی را انتخاب و روی «محاسبه پیش‌بینی» کلیک کنید.</div>
+            <canvas id="offsetForecastChart" aria-label="سطح سه‌بعدی پیش‌بینی سود آفست بر اساس قیمت و زمان" role="img"></canvas>
+            <div class="offset-forecast-empty" id="offsetForecastEmpty">یک استراتژی فعال انتخاب کنید؛ سپس برای چرخاندن نمودار، آن را با ماوس یا انگشت بکشید.</div>
           </div>
-          <div class="offset-forecast-legend" id="offsetForecastLegend"></div>
+          <div class="offset-forecast-legend"><span><i style="background:#dc2626"></i>زیان</span><span><i style="background:#16a34a"></i>سود</span><span>برای چرخاندن نمودار، آن را بکشید.</span></div>
           <div class="note">
-            <b>فرض محاسبه:</b> قیمت‌های ورودی هر اختیار برای برآورد نوسان ضمنی استفاده می‌شوند؛ ارزش اختیار تا پیش از سررسید با مدل بلک–شولز و در سررسید با ارزش ذاتی برآورد می‌شود. سود آفست شامل تغییر ارزش دارایی پایه و اختیارها نسبت به قیمت‌های فعلی است و کارمزد، وثیقه و تغییر نوسان آتی را در نظر نمی‌گیرد.
+            <b>فرض محاسبه:</b> سود هر موقعیت نسبت به میانگین قیمت ورود در گزارش موقعیت‌ها محاسبه می‌شود. نوسان ضمنی از قیمت فعلی اختیار برآورد می‌شود؛ ارزش اختیار تا پیش از سررسید با مدل بلک–شولز و در سررسید با ارزش ذاتی محاسبه می‌شود. کارمزد و تغییر نوسان آتی لحاظ نمی‌شوند.
           </div>
         </div>
       </section>
     </div>
 
+    <!-- ========== پنل استراتژی تا فردا ========== -->
     <div class="app hidden" data-panel="tilltomorrow">
       <header class="topbar">
         <div class="logo">🎯</div>
@@ -743,6 +746,6 @@
 <script src="js/13-strategy-test.js"></script>
 <script src="js/16-cloud-sync.js?v=20261201-3"></script>
 <script src="js/17-analytical-report.js?v=20261129"></script>
-<script src="js/18-offset-forecast.js"></script>
+<script src="js/18-offset-forecast.js?v=20261213-offset-3d"></script>
 </body>
 </html>
