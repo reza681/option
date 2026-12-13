@@ -64,6 +64,13 @@ tbody tr:hover{background:#f2f6ff}
 .header-title{display:flex;flex-direction:column;gap:3px;min-width:170px}
 .header-title small{font-size:11px;color:#bfdbfe}
 header{flex-wrap:wrap}
+.home-link{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:7px 14px;border:1px solid #53658f;border-radius:12px;background:linear-gradient(135deg,#263a70,#1e2f5c);color:#fff;text-decoration:none;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 6px 16px #0b153526;transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.home-link:hover{transform:translateY(-2px);background:linear-gradient(135deg,#34508f,#263b70);border-color:#91a8df;box-shadow:0 10px 22px #0b153540}
+.home-link:active{transform:translateY(0) scale(.98)}
+.home-link:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
+.home-link svg{width:18px;height:18px;flex:0 0 18px}
+.home-link .home-link-arrow{opacity:.7;transition:transform .18s ease}
+.home-link:hover .home-link-arrow{transform:translateX(-3px);opacity:1}
 .smart-tabs{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .tab-btn{border:1px solid #53658f;background:#243667;color:#e5edff;border-radius:10px;padding:9px 15px;font:inherit;font-size:12px;cursor:pointer}
 .tab-btn.active{background:#fff;color:#172554;border-color:#fff;font-weight:800}
@@ -96,7 +103,7 @@ header{flex-wrap:wrap}
 .watch-source-note{font-size:11px;line-height:2;color:#64748b;margin:12px 0 0}
 .market-watch-intro{margin-bottom:14px}
 @media(max-width:1000px){.watch-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.watch-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.smart-tabs{width:100%}.tab-btn{flex:1}.watch-kpis{grid-template-columns:1fr 1fr}.watch-filters{grid-template-columns:1fr 1fr}.watch-filters .field:first-child{grid-column:1/-1}}
+@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.smart-tabs{width:100%}.tab-btn{flex:1}.home-link{align-self:flex-start}.watch-kpis{grid-template-columns:1fr 1fr}.watch-filters{grid-template-columns:1fr 1fr}.watch-filters .field:first-child{grid-column:1/-1}}
 @media(max-width:420px){.watch-filters{grid-template-columns:1fr}.watch-filters .field:first-child{grid-column:auto}.watch-actions .btn{flex:1}}
 
 
@@ -117,7 +124,7 @@ header{flex-wrap:wrap}
 </style>
 </head>
 <body>
-<header><div class="header-title"><h1>پول هوشمند</h1><small>پایش جریان نقدینگی و وضعیت نمادها</small></div><nav class="smart-tabs" aria-label="منوی پول هوشمند"><button class="tab-btn active" type="button" data-view="smartMoneyView">جریان پول</button><button class="tab-btn" type="button" data-view="marketWatchView">دیده‌بان بازار</button></nav><a href="index.html">← بازگشت به صفحه خانه</a></header>
+<header><div class="header-title"><h1>پول هوشمند</h1><small>پایش جریان نقدینگی و وضعیت نمادها</small></div><nav class="smart-tabs" aria-label="منوی پول هوشمند"><button class="tab-btn active" type="button" data-view="smartMoneyView">جریان پول</button><button class="tab-btn" type="button" data-view="marketWatchView">دیده‌بان بازار</button></nav><a class="home-link" href="index.html" aria-label="بازگشت به صفحه خانه"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3.75 10.25 8.25-6.5 8.25 6.5v9a1 1 0 0 1-1 1h-5.5v-6h-3.5v6h-5.5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m2.75 11 9.25-7.25L21.25 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>بازگشت به خانه</span><svg class="home-link-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></header>
 <main>
 <section id="smartMoneyView" class="view">
 <p class="intro">نمای کلی بازار؛ نمادها بر اساس خالص خرید و فروش حقیقی مرتب می‌شوند تا مشخص شود در کدام سهم ورود پول حقیقی و در کدام سهم خروج پول رخ داده است.</p>
