@@ -17,7 +17,7 @@
 
 <script src="js/00-theme-init.js"></script>
 
-    <link rel="stylesheet" href="css/main.css?v=20261213-rotate">
+    <link rel="stylesheet" href="css/main.css?v=20261213-pnl-axis">
 </head>
 <body>
 
@@ -572,12 +572,20 @@
           </div>
           <div class="offset-forecast-summary" id="offsetForecastSummary"></div>
           <div class="offset-forecast-view-controls" aria-label="کنترل چرخش نمودار سه‌بعدی">
-            <span>چرخش نمودار</span>
+            <span>چرخش نمودار (محور عمودی: سود بالا، زیان پایین)</span>
             <button type="button" id="offsetRotateLeft" title="چرخش به چپ" aria-label="چرخش به چپ">↶</button>
             <button type="button" id="offsetRotateUp" title="چرخش به بالا" aria-label="چرخش به بالا">↑</button>
             <button type="button" id="offsetRotateDown" title="چرخش به پایین" aria-label="چرخش به پایین">↓</button>
             <button type="button" id="offsetRotateRight" title="چرخش به راست" aria-label="چرخش به راست">↷</button>
             <button type="button" id="offsetRotateReset" title="بازنشانی زاویه" aria-label="بازنشانی زاویه نمودار">بازنشانی زاویه</button>
+          </div>
+          <div class="offset-forecast-angle-controls">
+            <label for="offsetAzimuth">چرخش افقی <output id="offsetAzimuthValue">319°</output>
+              <input id="offsetAzimuth" type="range" min="0" max="360" step="1" value="319" aria-label="چرخش افقی نمودار">
+            </label>
+            <label for="offsetElevation">زاویه دید از بالا <output id="offsetElevationValue">33°</output>
+              <input id="offsetElevation" type="range" min="5" max="85" step="1" value="33" aria-label="زاویه دید عمودی نمودار">
+            </label>
           </div>
           <div class="offset-forecast-chart">
             <canvas id="offsetForecastChart" aria-label="سطح سه‌بعدی پیش‌بینی سود آفست بر اساس قیمت و زمان" role="img"></canvas>
@@ -754,6 +762,6 @@
 <script src="js/13-strategy-test.js"></script>
 <script src="js/16-cloud-sync.js?v=20261201-3"></script>
 <script src="js/17-analytical-report.js?v=20261129"></script>
-<script src="js/18-offset-forecast.js?v=20261213-rotate"></script>
+<script src="js/18-offset-forecast.js?v=20261213-pnl-axis"></script>
 </body>
 </html>
