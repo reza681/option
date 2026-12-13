@@ -8,12 +8,34 @@
   const empty = document.getElementById('offsetForecastEmpty');
   const hint = document.getElementById('offsetForecastHint');
   const summary = document.getElementById('offsetForecastSummary');
+  const azimuthInput = document.getElementById('offsetAzimuth');
+  const elevationInput = document.getElementById('offsetElevation');
+  const azimuthOutput = document.getElementById('offsetAzimuthValue');
+  const elevationOutput = document.getElementById('offsetElevationValue');
   let forecast = null;
   let projectedPoints = [];
   let drag = null;
   let azimuth = -0.72;
   let elevation = 0.58;
   let zoom = 1;
+  const MIN_ELEVATION = 5 * Math.PI / 180;
+  const MAX_ELEVATION = 85 * Math.PI / 180;
+
+  function syncRotationControls(){
+    const degrees = ((azimuth * 180 / Math.PI) % 360 + 360) % 360;
+    const azimuthDegrees = Math.round(degrees);
+    const elevationDegrees = Math.round(elevation * 180 / Math.PI);
+    azimuthInput.value = String(azimuthDegrees);
+    elevationInput.value = String(elevationDegrees);
+    azimuthOutput.value = `${azimuthDegrees}°`;
+    elevationOutput.value = `${elevationDegrees}°`;
+    azimuthOutput.textContent = `${azimuthDegrees}°`;
+    elevationOutput.textContent = `${elevationDegrees}°`;
+  }
+
+  function wrapAzimuth(){
+    azimuth = ((azimuth % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  }
 
   function bsPut(spot, strike, rate, years, volatility){
     if (years <= 0 || volatility <= 0) return Math.max(0, strike - spot);
@@ -230,8 +252,8 @@
       const rotatedY = x * sinA + y * cosA;
       return {
         x: centerX + rotatedX * scale,
-        y: centerY - (rotatedY * cosE - z * sinE) * scale,
-        depth: rotatedY * sinE + z * cosE
+        y: centerY - (rotatedY * cosE + z * sinE) * scale,
+        depth: rotatedY * sinE - z * cosE
       };
     };
     const xCoord = index => (index / 40 - 0.5) * 1.5;
@@ -361,9 +383,11 @@
   canvas.addEventListener('pointermove', event => {
     if (drag && drag.pointerId === event.pointerId){
       event.preventDefault();
-      azimuth += (event.clientX - drag.x) * 0.008;
-      elevation = Math.max(-0.15,Math.min(1.25,elevation + (event.clientY-drag.y)*0.006));
+      azimuth += (event.clientX - drag.x) * 0.014;
+      wrapAzimuth();
+      elevation = Math.max(MIN_ELEVATION,Math.min(MAX_ELEVATION,elevation - (event.clientY-drag.y)*0.01));
       drag.x = event.clientX; drag.y = event.clientY;
+      syncRotationControls();
       drawSurface();
     } else showPointTip(event);
   });
@@ -381,8 +405,8 @@
     const keyMap = {
       ArrowLeft: () => { azimuth -= 0.12; },
       ArrowRight: () => { azimuth += 0.12; },
-      ArrowUp: () => { elevation = Math.min(1.25, elevation + 0.10); },
-      ArrowDown: () => { elevation = Math.max(-0.15, elevation - 0.10); },
+      ArrowUp: () => { elevation = Math.min(MAX_ELEVATION, elevation + 0.10); },
+      ArrowDown: () => { elevation = Math.max(MIN_ELEVATION, elevation - 0.10); },
       '+': () => { zoom = Math.min(1.6, zoom * 1.08); },
       '=': () => { zoom = Math.min(1.6, zoom * 1.08); },
       '-': () => { zoom = Math.max(0.65, zoom * 0.92); }
@@ -390,6 +414,8 @@
     if (!keyMap[event.key]) return;
     event.preventDefault();
     keyMap[event.key]();
+    wrapAzimuth();
+    syncRotationControls();
     drawSurface();
   });
   canvas.tabIndex = 0;
@@ -397,17 +423,30 @@
 
   function rotateBy(horizontal, vertical){
     azimuth += horizontal;
-    elevation = Math.max(-0.15,Math.min(1.25,elevation + vertical));
+    wrapAzimuth();
+    elevation = Math.max(MIN_ELEVATION,Math.min(MAX_ELEVATION,elevation + vertical));
+    syncRotationControls();
     drawSurface();
   }
   document.getElementById('offsetRotateLeft').addEventListener('click', () => rotateBy(-0.18,0));
   document.getElementById('offsetRotateRight').addEventListener('click', () => rotateBy(0.18,0));
-  document.getElementById('offsetRotateUp').addEventListener('click', () => rotateBy(0,-0.12));
-  document.getElementById('offsetRotateDown').addEventListener('click', () => rotateBy(0,0.12));
+  document.getElementById('offsetRotateUp').addEventListener('click', () => rotateBy(0,0.12));
+  document.getElementById('offsetRotateDown').addEventListener('click', () => rotateBy(0,-0.12));
   document.getElementById('offsetRotateReset').addEventListener('click', () => {
     azimuth = -0.72;
     elevation = 0.58;
     zoom = 1;
+    syncRotationControls();
+    drawSurface();
+  });
+  azimuthInput.addEventListener('input', () => {
+    azimuth = Number(azimuthInput.value) * Math.PI / 180;
+    syncRotationControls();
+    drawSurface();
+  });
+  elevationInput.addEventListener('input', () => {
+    elevation = Number(elevationInput.value) * Math.PI / 180;
+    syncRotationControls();
     drawSurface();
   });
   window.addEventListener('resize', () => window.requestAnimationFrame(drawSurface));
@@ -425,5 +464,6 @@
       try { calculate(); } catch (error){ clearForecast(error.message); }
     }
   };
+  syncRotationControls();
   renderStrategyOptions();
 })();
