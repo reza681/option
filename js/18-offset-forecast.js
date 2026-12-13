@@ -1,34 +1,31 @@
 /* ============================================================
-   پیش‌بینی سود آفست استراتژی فعال
+   نمودار سه‌بعدی سود آفست استراتژی‌های ذخیره‌شده
    ============================================================ */
 (function(){
   const canvas = document.getElementById('offsetForecastChart');
   const ctx = canvas.getContext('2d');
+  const strategySelect = document.getElementById('offsetForecastStrategy');
   const empty = document.getElementById('offsetForecastEmpty');
   const hint = document.getElementById('offsetForecastHint');
   const summary = document.getElementById('offsetForecastSummary');
-  const legend = document.getElementById('offsetForecastLegend');
-  const colors = ['#2563eb','#dc2626','#16a34a','#9333ea','#ea580c','#0891b2','#be123c','#4f46e5','#65a30d','#c026d3'];
   let forecast = null;
-  let plot = null;
+  let projectedPoints = [];
+  let drag = null;
+  let azimuth = -0.72;
+  let elevation = 0.58;
 
-  function normalCdf(x){
-    const b1 = 0.319381530, b2 = -0.356563782, b3 = 1.781477937;
-    const b4 = -1.821255978, b5 = 1.330274429;
-    const a = Math.abs(x), k = 1 / (1 + 0.2316419 * a);
-    const tail = Math.exp(-a * a / 2) / Math.sqrt(2 * Math.PI) *
-      (b1 * k + b2 * k ** 2 + b3 * k ** 3 + b4 * k ** 4 + b5 * k ** 5);
-    return x >= 0 ? 1 - tail : tail;
-  }
-
-  function optionValue(type, spot, strike, rate, years, volatility){
-    const intrinsic = type === 'call' ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
-    if (years <= 0 || volatility <= 0) return intrinsic;
+  function bsPut(spot, strike, rate, years, volatility){
+    if (years <= 0 || volatility <= 0) return Math.max(0, strike - spot);
     const rootT = Math.sqrt(years);
     const d1 = (Math.log(spot / strike) + (rate + volatility * volatility / 2) * years) / (volatility * rootT);
     const d2 = d1 - volatility * rootT;
-    if (type === 'call') return spot * normalCdf(d1) - strike * Math.exp(-rate * years) * normalCdf(d2);
-    return strike * Math.exp(-rate * years) * normalCdf(-d2) - spot * normalCdf(-d1);
+    return strike * Math.exp(-rate * years) * normCdf(-d2) - spot * normCdf(-d1);
+  }
+
+  function optionValue(type, spot, strike, rate, years, volatility){
+    return type === 'call'
+      ? bsCall(spot, strike, rate, years, volatility)
+      : bsPut(spot, strike, rate, years, volatility);
   }
 
   function impliedVolatility(type, marketPrice, spot, strike, rate, years){
@@ -39,58 +36,127 @@
     if (optionValue(type, spot, strike, rate, years, high) < marketPrice) return high;
     for (let i = 0; i < 70; i++){
       const mid = (low + high) / 2;
-      if (optionValue(type, spot, strike, rate, years, mid) > marketPrice) high = mid;
+      const price = optionValue(type, spot, strike, rate, years, mid);
+      if (price > marketPrice) high = mid;
       else low = mid;
     }
     return (low + high) / 2;
   }
 
-  function activeLegs(){
-    const spot = toNum(document.getElementById('underlyingPrice').value) || state.underlyingPrice;
-    if (!(spot > 0)) throw new Error('قیمت دارایی پایه معتبر نیست؛ ابتدا داده‌های بازار را دریافت کنید.');
-    const legs = [];
-    for (const leg of state.legs){
-      if (leg.position !== 'buy' && leg.position !== 'sell') continue;
-      const direction = leg.position === 'buy' ? 1 : -1;
-      const qty = Number(leg.qty);
-      if (!(qty > 0)) throw new Error(`تعداد موقعیت «${leg.label}» باید بزرگ‌تر از صفر باشد.`);
-      if (leg.kind === 'underlying'){
-        legs.push({ kind: 'underlying', direction, qty, price: spot });
-      } else if (leg.kind === 'call' || leg.kind === 'put'){
-        const option = state.options.find(item => item.sym === leg.sym);
-        if (!option) throw new Error(`برای موقعیت «${leg.label}» اختیار معتبری انتخاب نشده است.`);
-        const price = option.price > 0 ? option.price : option.close;
-        if (!(price > 0) || !(option.strike > 0)) throw new Error(`قیمت یا قیمت اعمال اختیار ${option.sym} معتبر نیست.`);
-        legs.push({
-          kind: leg.kind, direction, qty, price, strike: option.strike,
-          days: Math.max(0, Number(option.days) || 0),
-          volatility: impliedVolatility(leg.kind, price, spot, option.strike, Number(state.ytm) || 0, (Number(option.days) || 0) / 365),
-          symbol: option.sym
-        });
-      }
+  function strategyGroups(){
+    const groups = new Map();
+    for (const position of state.savedPositions || []){
+      const name = String(position.strategyName || 'بدون نام');
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(position);
     }
+    return new Map([...groups].sort(([a],[b]) => a.localeCompare(b, 'fa')));
+  }
+
+  function renderStrategyOptions(){
+    const previous = strategySelect.value;
+    const groups = strategyGroups();
+    const options = [new Option('— انتخاب استراتژی فعال —', '')];
+    for (const [name, positions] of groups){
+      options.push(new Option(`${name} · ${positions.length} موقعیت`, name));
+    }
+    strategySelect.replaceChildren(...options);
+    if (groups.has(previous)) strategySelect.value = previous;
+    else strategySelect.value = '';
+    if (forecast && !groups.has(previous)){
+      forecast = null;
+      projectedPoints = [];
+      summary.textContent = '';
+    }
+    if (!groups.size){
+      hint.textContent = 'ابتدا در «گزارش موقعیت‌ها» یک استراتژی فعال ایجاد کنید.';
+      empty.textContent = 'استراتژی فعالی برای پیش‌بینی وجود ندارد؛ موقعیت‌ها را از بخش «گزارش موقعیت‌ها» اضافه کنید.';
+      empty.hidden = false;
+      forecast = null;
+    } else {
+      hint.textContent = `${groups.size} استراتژی فعال آمادهٔ انتخاب است.`;
+      empty.textContent = 'یک استراتژی را انتخاب کنید؛ سپس برای چرخاندن نمودار، آن را با ماوس یا انگشت بکشید.';
+      if (!forecast) empty.hidden = false;
+    }
+    return groups;
+  }
+
+  function buildLegs(strategyName){
+    const positions = (state.savedPositions || []).filter(p => String(p.strategyName || 'بدون نام') === strategyName);
+    if (!positions.length) throw new Error('استراتژی انتخاب‌شده موقعیت فعالی ندارد.');
+    const resolved = positions.map(position => {
+      if (!['buy','sell'].includes(position.direction) || !(Number(position.qty) > 0) ||
+          !Number.isFinite(Number(position.avgPremium)) || Number(position.avgPremium) < 0){
+        throw new Error(`اطلاعات ورود موقعیت «${position.sym || ''}» معتبر نیست.`);
+      }
+      if (position.type === 'underlying'){
+        return { source: position, kind: 'underlying', underlying: position.sym };
+      }
+      const record = (state.options || []).find(option => option.sym === position.sym);
+      const parsed = parseOptionName(position.sym);
+      const underlying = record?.underlying || parsed?.underlying;
+      const type = record?.type || parsed?.type;
+      const strike = Number(record?.strike) || Number(parsed?.strike);
+      if (!underlying || !['call','put'].includes(type) || !(strike > 0)){
+        throw new Error(`مشخصات اختیار «${position.sym}» در داده‌های فعلی پیدا نشد.`);
+      }
+      return { source: position, record, kind: type, underlying, strike, parsed };
+    });
+
+    const underlyingSymbols = [...new Set(resolved.map(leg => leg.underlying).filter(Boolean))];
+    if (underlyingSymbols.length !== 1){
+      throw new Error('همهٔ موقعیت‌های استراتژی باید به یک دارایی پایه مربوط باشند.');
+    }
+    const underlying = underlyingSymbols[0];
+    const asset = (state.market || []).find(item => item.sym === underlying && !item.isOption);
+    const spot = Number(asset?.price) > 0 ? Number(asset.price) : Number(asset?.close);
+    if (!(spot > 0)) throw new Error('قیمت فعلی دارایی پایه موجود نیست؛ ابتدا داده‌های بازار را دریافت کنید.');
+
+    const rate = Number(state.ytm) || 0;
+    const legs = resolved.map(item => {
+      const position = item.source;
+      const direction = position.direction === 'buy' ? 1 : -1;
+      const qty = Number(position.qty);
+      const entryPrice = Number(position.avgPremium);
+      if (item.kind === 'underlying'){
+        return { kind: 'underlying', direction, qty, entryPrice, symbol: position.sym };
+      }
+      const option = item.record;
+      const days = Number.isFinite(Number(option?.days))
+        ? Math.max(0, Number(option.days))
+        : daysToExpiry(item.parsed?.expiry);
+      const currentPrice = Number(option?.price) > 0
+        ? Number(option.price)
+        : Number(option?.close) > 0 ? Number(option.close) : entryPrice;
+      const volatility = impliedVolatility(item.kind, currentPrice, spot, item.strike, rate, days / 365);
+      return {
+        kind: item.kind, direction, qty, entryPrice, strike: item.strike, days,
+        volatility, symbol: position.sym
+      };
+    });
     const maxDays = Math.max(0, ...legs.filter(leg => leg.kind !== 'underlying').map(leg => leg.days));
-    if (!legs.length) throw new Error('هیچ موقعیت خرید یا فروشی در استراتژی فعلی انتخاب نشده است.');
-    if (!maxDays) throw new Error('برای پیش‌بینی تا سررسید، حداقل یک اختیار با روزهای باقی‌مانده انتخاب کنید.');
-    return { legs, spot, maxDays };
+    if (!(maxDays > 0)) throw new Error('این استراتژی اختیار سررسیددار با روزهای باقی‌مانده ندارد.');
+    return { legs, spot, underlying, maxDays, strategyName };
   }
 
-  function getDates(maxDays, interval){
-    const dates = [];
-    for (let day = 0; day < maxDays; day += interval) dates.push(day);
-    if (!dates.length || dates[dates.length - 1] !== maxDays) dates.push(maxDays);
-    return dates;
+  function getDays(maxDays, interval){
+    const days = [];
+    for (let day = 0; day < maxDays; day += interval) days.push(day);
+    if (!days.length || days[days.length - 1] !== maxDays) days.push(maxDays);
+    return days;
   }
 
-  function jalaliDateAfter(days){
+  function dateLabel(day){
     const date = new Date();
     date.setHours(0, 0, 0, 0);
-    date.setDate(date.getDate() + days);
+    date.setDate(date.getDate() + day);
     return jalaliStr(...gregorianToJalali(date.getFullYear(), date.getMonth() + 1, date.getDate()));
   }
 
   function calculate(){
-    const { legs, spot, maxDays } = activeLegs();
+    const strategyName = strategySelect.value;
+    if (!strategyName) throw new Error('ابتدا استراتژی موردنظر را انتخاب کنید.');
+    const { legs, spot, underlying, maxDays } = buildLegs(strategyName);
     let minPrice = toNum(document.getElementById('offsetPriceMin').value);
     let maxPrice = toNum(document.getElementById('offsetPriceMax').value);
     if (!(minPrice > 0) || !(maxPrice > minPrice)){
@@ -101,36 +167,43 @@
     }
     const interval = Math.max(1, Math.floor(toNum(document.getElementById('offsetDayStep').value) || 7));
     document.getElementById('offsetDayStep').value = interval;
-    const pricePoints = Array.from({length: 121}, (_, index) => minPrice + (maxPrice - minPrice) * index / 120);
-    const dates = getDates(maxDays, interval);
+    const prices = Array.from({length: 41}, (_, index) => minPrice + (maxPrice - minPrice) * index / 40);
+    const days = getDays(maxDays, interval);
     const rate = Number(state.ytm) || 0;
-    const series = dates.map((day, index) => ({
+    const rows = days.map(day => ({
       day,
-      label: day === 0 ? `امروز (${jalaliDateAfter(0)})` : `${jalaliDateAfter(day)} · ${day} روز`,
-      color: colors[index % colors.length],
-      points: pricePoints.map(price => {
+      date: dateLabel(day),
+      points: prices.map(price => {
         let pnl = 0;
         for (const leg of legs){
           if (leg.kind === 'underlying'){
-            pnl += leg.direction * (price - spot) * leg.qty;
+            pnl += leg.direction * (price - leg.entryPrice) * leg.qty;
           } else {
             const remainingDays = Math.max(0, leg.days - day);
             const value = optionValue(leg.kind, price, leg.strike, rate, remainingDays / 365, leg.volatility);
-            pnl += leg.direction * (value - leg.price) * leg.qty;
+            pnl += leg.direction * (value - leg.entryPrice) * leg.qty;
           }
         }
         return { price, pnl };
       })
     }));
-    forecast = { series, legs, spot, maxDays, minPrice, maxPrice };
-    hint.textContent = `${legs.length} موقعیت فعال · سررسید نهایی ${maxDays} روز دیگر`;
-    summary.textContent = `قیمت فعلی دارایی پایه: ${fmt0(spot)} · بازه قیمت سناریو: ${fmt0(minPrice)} تا ${fmt0(maxPrice)} · تعداد تاریخ‌های نمایش‌داده‌شده: ${dates.length}`;
-    legend.innerHTML = series.map(item => `<span><i style="background:${item.color}"></i>${item.label}</span>`).join('');
+    forecast = { rows, legs, spot, underlying, maxDays, minPrice, maxPrice };
+    hint.textContent = `${strategyName} · ${legs.length} موقعیت · تا ${maxDays} روز`;
+    summary.textContent = `دارایی پایه: ${underlying} · قیمت فعلی: ${fmt0(spot)} · بازه سناریو: ${fmt0(minPrice)} تا ${fmt0(maxPrice)} · فاصله زمانی: ${interval} روز`;
     empty.hidden = true;
-    drawChart();
+    drawSurface();
   }
 
-  function drawChart(){
+  function pnlColor(value, maxAbs){
+    const intensity = Math.min(1, Math.abs(value) / (maxAbs || 1));
+    const target = value >= 0 ? [22, 163, 74] : [220, 38, 38];
+    const white = 247;
+    const factor = 0.2 + intensity * 0.8;
+    const rgb = target.map(channel => Math.round(white + (channel - white) * factor));
+    return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  }
+
+  function drawSurface(){
     if (!forecast) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -139,112 +212,176 @@
     canvas.height = Math.round(rect.height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const width = rect.width, height = rect.height;
-    const margin = { top: 24, right: 24, bottom: 58, left: 80 };
-    const plotWidth = width - margin.left - margin.right;
-    const plotHeight = height - margin.top - margin.bottom;
-    const allValues = forecast.series.flatMap(item => item.points.map(point => point.pnl));
-    let yMin = Math.min(0, ...allValues), yMax = Math.max(0, ...allValues);
-    if (yMin === yMax){ yMin -= 1; yMax += 1; }
-    const padding = (yMax - yMin) * 0.08;
-    yMin -= padding; yMax += padding;
-    const sx = price => margin.left + (price - forecast.minPrice) / (forecast.maxPrice - forecast.minPrice) * plotWidth;
-    const sy = value => margin.top + (yMax - value) / (yMax - yMin) * plotHeight;
-    const style = getComputedStyle(document.documentElement);
-    const gridColor = style.getPropertyValue('--line').trim() || '#e5e7eb';
-    const textColor = style.getPropertyValue('--muted').trim() || '#64748b';
+    const values = [];
+    for (const row of forecast.rows) for (const point of row.points) values.push(point.pnl);
+    let minPnl = Infinity, maxPnl = -Infinity;
+    for (const value of values){ minPnl = Math.min(minPnl, value); maxPnl = Math.max(maxPnl, value); }
+    if (minPnl === maxPnl){ minPnl -= 1; maxPnl += 1; }
+    const midpoint = (minPnl + maxPnl) / 2;
+    const pnlRange = maxPnl - minPnl;
+    const maxAbs = Math.max(Math.abs(minPnl), Math.abs(maxPnl), 1);
+    const scale = Math.max(1, Math.min((width - 150) / 2.8, (height - 110) / 2.1));
+    const centerX = width * 0.51, centerY = height * 0.55;
+    const cosA = Math.cos(azimuth), sinA = Math.sin(azimuth);
+    const cosE = Math.cos(elevation), sinE = Math.sin(elevation);
+    const project = (x, y, z) => {
+      const rotatedX = x * cosA - y * sinA;
+      const rotatedY = x * sinA + y * cosA;
+      return {
+        x: centerX + rotatedX * scale,
+        y: centerY - (rotatedY * cosE - z * sinE) * scale,
+        depth: rotatedY * sinE + z * cosE
+      };
+    };
+    const xCoord = index => (index / 40 - 0.5) * 1.5;
+    const yCoord = day => (day / forecast.maxDays - 0.5) * 1.2;
+    const zCoord = pnl => ((pnl - midpoint) / pnlRange) * 1.1;
+    const points = forecast.rows.map(row => row.points.map((point, index) => ({
+      ...project(xCoord(index), yCoord(row.day), zCoord(point.pnl)), ...point, day: row.day, date: row.date
+    })));
+    projectedPoints = points.flat();
     ctx.clearRect(0, 0, width, height);
-    ctx.font = '12px Vazirmatn, Tahoma, sans-serif';
-    ctx.textAlign = 'right';
+
+    const faces = [];
+    for (let row = 0; row < points.length - 1; row++){
+      for (let col = 0; col < points[row].length - 1; col++){
+        const a = points[row][col], b = points[row][col + 1];
+        const c = points[row + 1][col + 1], d = points[row + 1][col];
+        faces.push({ vertices: [a,b,c], pnl: (a.pnl+b.pnl+c.pnl)/3, depth: (a.depth+b.depth+c.depth)/3 });
+        faces.push({ vertices: [a,c,d], pnl: (a.pnl+c.pnl+d.pnl)/3, depth: (a.depth+c.depth+d.depth)/3 });
+      }
+    }
+    faces.sort((a,b) => a.depth - b.depth);
+    for (const face of faces){
+      ctx.beginPath();
+      ctx.moveTo(face.vertices[0].x, face.vertices[0].y);
+      ctx.lineTo(face.vertices[1].x, face.vertices[1].y);
+      ctx.lineTo(face.vertices[2].x, face.vertices[2].y);
+      ctx.closePath();
+      ctx.fillStyle = pnlColor(face.pnl, maxAbs);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(51,65,85,.18)';
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(15,23,42,.27)';
+    ctx.lineWidth = 0.8;
+    for (const row of points){
+      ctx.beginPath();
+      row.forEach((point,index) => index ? ctx.lineTo(point.x,point.y) : ctx.moveTo(point.x,point.y));
+      ctx.stroke();
+    }
+    for (let col = 0; col < points[0].length; col++){
+      ctx.beginPath();
+      points.forEach((row,index) => index ? ctx.lineTo(row[col].x,row[col].y) : ctx.moveTo(row[col].x,row[col].y));
+      ctx.stroke();
+    }
+
+    const zBottom = -0.55, zTop = 0.55, xLeft = -0.75, xRight = 0.75, yNear = -0.6, yFar = 0.6;
+    const axes = [
+      [project(xLeft,yNear,zBottom),project(xRight,yNear,zBottom)],
+      [project(xLeft,yNear,zBottom),project(xLeft,yFar,zBottom)],
+      [project(xLeft,yNear,zBottom),project(xLeft,yNear,zTop)]
+    ];
+    ctx.strokeStyle = '#475569';
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#475569';
+    ctx.lineWidth = 1.4;
+    ctx.font = '11px Vazirmatn, Tahoma, sans-serif';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (let i = 0; i <= 5; i++){
-      const value = yMin + (yMax - yMin) * i / 5;
-      const y = sy(value);
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(width - margin.right, y); ctx.stroke();
-      ctx.fillStyle = textColor;
-      ctx.fillText(fmt0(value), margin.left - 10, y);
+    for (const axis of axes){
+      ctx.beginPath(); ctx.moveTo(axis[0].x,axis[0].y); ctx.lineTo(axis[1].x,axis[1].y); ctx.stroke();
     }
     for (let i = 0; i <= 4; i++){
-      const price = forecast.minPrice + (forecast.maxPrice - forecast.minPrice) * i / 4;
-      const x = sx(price);
-      ctx.strokeStyle = gridColor;
-      ctx.beginPath(); ctx.moveTo(x, margin.top); ctx.lineTo(x, height - margin.bottom); ctx.stroke();
-      ctx.fillStyle = textColor;
+      const ratio = i / 4;
+      const x = project(xLeft + (xRight-xLeft)*ratio,yNear,zBottom);
+      const price = forecast.minPrice + (forecast.maxPrice-forecast.minPrice)*ratio;
+      ctx.fillText(fmt0(price),x.x,x.y+14);
+      const y = project(xLeft,yNear+(yFar-yNear)*ratio,zBottom);
+      ctx.fillText(`${Math.round(forecast.maxDays*ratio)} روز`,y.x-8,y.y+13);
+      const z = project(xLeft,yNear,zBottom+(zTop-zBottom)*ratio);
+      const pnl = minPnl + pnlRange*ratio;
+      ctx.textAlign = 'right';
+      ctx.fillText(fmt0(pnl),z.x-7,z.y);
       ctx.textAlign = 'center';
-      ctx.fillText(fmt0(price), x, height - margin.bottom + 18);
     }
-    ctx.strokeStyle = '#64748b';
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.moveTo(margin.left, sy(0)); ctx.lineTo(width - margin.right, sy(0)); ctx.stroke();
-    ctx.setLineDash([]);
-    forecast.series.forEach(item => {
-      ctx.strokeStyle = item.color;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      item.points.forEach((point, index) => {
-        const x = sx(point.price), y = sy(point.pnl);
-        if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    });
+    ctx.font = '12px Vazirmatn, Tahoma, sans-serif';
+    ctx.fillText('قیمت دارایی پایه',width*0.5,height-20);
     ctx.save();
-    ctx.fillStyle = textColor;
-    ctx.textAlign = 'center';
-    ctx.font = '13px Vazirmatn, Tahoma, sans-serif';
-    ctx.fillText('قیمت دارایی پایه', margin.left + plotWidth / 2, height - 12);
-    ctx.translate(18, margin.top + plotHeight / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText('سود / زیان آفست', 0, 0);
+    ctx.textAlign = 'left';
+    ctx.fillText('زمان تا سررسید',12,20);
+    ctx.textAlign = 'right';
+    ctx.fillText('سود / زیان',width-12,20);
     ctx.restore();
-    plot = { margin, plotWidth, minPrice: forecast.minPrice, maxPrice: forecast.maxPrice };
+  }
+
+  function showPointTip(event){
+    if (!forecast || !projectedPoints.length) return;
+    const bounds = canvas.getBoundingClientRect();
+    const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+    let nearest = null, nearestDistance = Infinity;
+    for (const point of projectedPoints){
+      const distance = (point.x-x)**2 + (point.y-y)**2;
+      if (distance < nearestDistance){ nearest = point; nearestDistance = distance; }
+    }
+    if (!nearest || nearestDistance > 32*32){ hideChartTip(); return; }
+    const color = nearest.pnl >= 0 ? '#4ade80' : '#f87171';
+    showChartTip(event.clientX,event.clientY,
+      `<b>قیمت دارایی پایه: ${fmt0(nearest.price)}</b><br><span>تاریخ: ${nearest.date} · ${nearest.day} روز</span><br><b style="color:${color}">سود / زیان: ${fmt0(nearest.pnl)}</b>`);
+  }
+
+  function clearForecast(message){
+    forecast = null;
+    projectedPoints = [];
+    summary.textContent = '';
+    empty.textContent = message;
+    empty.hidden = false;
   }
 
   document.getElementById('offsetForecastBtn').addEventListener('click', () => {
-    try {
-      calculate();
-    } catch (error){
-      forecast = null;
-      empty.hidden = false;
-      empty.textContent = error.message;
-      summary.textContent = '';
-      legend.replaceChildren();
+    try { calculate(); }
+    catch (error){
+      clearForecast(error.message);
       hint.textContent = 'اطلاعات لازم برای پیش‌بینی کامل نیست.';
     }
   });
-
-  canvas.addEventListener('mousemove', event => {
-    if (!forecast || !plot) return;
-    const bounds = canvas.getBoundingClientRect();
-    const x = event.clientX - bounds.left;
-    const ratio = Math.max(0, Math.min(1, (x - plot.margin.left) / plot.plotWidth));
-    const price = plot.minPrice + ratio * (plot.maxPrice - plot.minPrice);
-    const index = Math.round(ratio * (forecast.series[0].points.length - 1));
-    const lines = forecast.series.map(item => {
-      const point = item.points[index];
-      const color = point.pnl >= 0 ? '#4ade80' : '#f87171';
-      return `<div style="display:flex;justify-content:space-between;gap:12px"><span>${item.label}</span><b style="color:${color}">${fmt0(point.pnl)}</b></div>`;
-    }).join('');
-    showChartTip(event.clientX, event.clientY, `<b>قیمت دارایی پایه: ${fmt0(price)}</b>${lines}`);
+  strategySelect.addEventListener('change', () => {
+    if (!strategySelect.value){ clearForecast('یک استراتژی فعال انتخاب کنید.'); return; }
+    try { calculate(); }
+    catch (error){ clearForecast(error.message); }
   });
-  canvas.addEventListener('mouseleave', hideChartTip);
-  window.addEventListener('resize', () => window.requestAnimationFrame(drawChart));
+  canvas.addEventListener('pointerdown', event => {
+    drag = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    canvas.setPointerCapture(event.pointerId);
+    hideChartTip();
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (drag && drag.pointerId === event.pointerId){
+      azimuth += (event.clientX - drag.x) * 0.008;
+      elevation = Math.max(-0.15,Math.min(1.25,elevation + (event.clientY-drag.y)*0.006));
+      drag.x = event.clientX; drag.y = event.clientY;
+      drawSurface();
+    } else showPointTip(event);
+  });
+  const endDrag = () => { drag = null; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', event => { if (!drag) hideChartTip(); });
+  window.addEventListener('resize', () => window.requestAnimationFrame(drawSurface));
+  document.addEventListener('report-positions-changed', () => {
+    const selected = strategySelect.value;
+    const groups = renderStrategyOptions();
+    if (selected && groups.has(selected)){
+      try { calculate(); } catch (error){ clearForecast(error.message); }
+    }
+  });
 
   window.renderOffsetForecast = function(){
-    const spot = toNum(document.getElementById('underlyingPrice').value) || state.underlyingPrice;
-    if (spot > 0){
-      if (!document.getElementById('offsetPriceMin').value) document.getElementById('offsetPriceMin').value = Math.max(1, Math.floor(spot * 0.6));
-      if (!document.getElementById('offsetPriceMax').value) document.getElementById('offsetPriceMax').value = Math.ceil(spot * 1.4);
-    }
-    if (forecast) {
-      try { calculate(); }
-      catch (error){
-        forecast = null;
-        empty.hidden = false;
-        empty.textContent = error.message;
-        summary.textContent = '';
-        legend.replaceChildren();
-      }
+    const groups = renderStrategyOptions();
+    if (forecast && groups.has(strategySelect.value)){
+      try { calculate(); } catch (error){ clearForecast(error.message); }
     }
   };
+  renderStrategyOptions();
 })();
