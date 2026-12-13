@@ -13,6 +13,7 @@
   let drag = null;
   let azimuth = -0.72;
   let elevation = 0.58;
+  let zoom = 1;
 
   function bsPut(spot, strike, rate, years, volatility){
     if (years <= 0 || volatility <= 0) return Math.max(0, strike - spot);
@@ -220,7 +221,7 @@
     const midpoint = (minPnl + maxPnl) / 2;
     const pnlRange = maxPnl - minPnl;
     const maxAbs = Math.max(Math.abs(minPnl), Math.abs(maxPnl), 1);
-    const scale = Math.max(1, Math.min((width - 150) / 2.8, (height - 110) / 2.1));
+    const scale = Math.max(1, Math.min((width - 150) / 2.8, (height - 110) / 2.1)) * zoom;
     const centerX = width * 0.51, centerY = height * 0.55;
     const cosA = Math.cos(azimuth), sinA = Math.sin(azimuth);
     const cosE = Math.cos(elevation), sinE = Math.sin(elevation);
@@ -352,12 +353,14 @@
     catch (error){ clearForecast(error.message); }
   });
   canvas.addEventListener('pointerdown', event => {
+    event.preventDefault();
     drag = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-    canvas.setPointerCapture(event.pointerId);
+    if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
     hideChartTip();
   });
   canvas.addEventListener('pointermove', event => {
     if (drag && drag.pointerId === event.pointerId){
+      event.preventDefault();
       azimuth += (event.clientX - drag.x) * 0.008;
       elevation = Math.max(-0.15,Math.min(1.25,elevation + (event.clientY-drag.y)*0.006));
       drag.x = event.clientX; drag.y = event.clientY;
@@ -367,7 +370,46 @@
   const endDrag = () => { drag = null; };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', endDrag);
   canvas.addEventListener('pointerleave', event => { if (!drag) hideChartTip(); });
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    zoom = Math.max(0.65, Math.min(1.6, zoom * (event.deltaY < 0 ? 1.08 : 0.92)));
+    drawSurface();
+  }, {passive:false});
+  canvas.addEventListener('keydown', event => {
+    const keyMap = {
+      ArrowLeft: () => { azimuth -= 0.12; },
+      ArrowRight: () => { azimuth += 0.12; },
+      ArrowUp: () => { elevation = Math.min(1.25, elevation + 0.10); },
+      ArrowDown: () => { elevation = Math.max(-0.15, elevation - 0.10); },
+      '+': () => { zoom = Math.min(1.6, zoom * 1.08); },
+      '=': () => { zoom = Math.min(1.6, zoom * 1.08); },
+      '-': () => { zoom = Math.max(0.65, zoom * 0.92); }
+    };
+    if (!keyMap[event.key]) return;
+    event.preventDefault();
+    keyMap[event.key]();
+    drawSurface();
+  });
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label','سطح سه‌بعدی سود آفست؛ برای چرخش از کلیدهای جهتنما یا کشیدن ماوس استفاده کنید');
+
+  function rotateBy(horizontal, vertical){
+    azimuth += horizontal;
+    elevation = Math.max(-0.15,Math.min(1.25,elevation + vertical));
+    drawSurface();
+  }
+  document.getElementById('offsetRotateLeft').addEventListener('click', () => rotateBy(-0.18,0));
+  document.getElementById('offsetRotateRight').addEventListener('click', () => rotateBy(0.18,0));
+  document.getElementById('offsetRotateUp').addEventListener('click', () => rotateBy(0,-0.12));
+  document.getElementById('offsetRotateDown').addEventListener('click', () => rotateBy(0,0.12));
+  document.getElementById('offsetRotateReset').addEventListener('click', () => {
+    azimuth = -0.72;
+    elevation = 0.58;
+    zoom = 1;
+    drawSurface();
+  });
   window.addEventListener('resize', () => window.requestAnimationFrame(drawSurface));
   document.addEventListener('report-positions-changed', () => {
     const selected = strategySelect.value;
