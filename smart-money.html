@@ -742,10 +742,14 @@ header{flex-wrap:wrap}
     $("watchNetFlow").textContent=(net>0?"+":net<0?"−":"")+formatMoney(Math.abs(net));
     $("watchNetFlow").style.color=net>0?"#16834a":net<0?"#bd3445":"#172238";
     const extendedReady=data.signals.some(item=>watchHasValue(item,"lastPriceIRR")||watchHasValue(item,"tradeVolumeShares")||watchHasValue(item,"buyPerCapitaToman"));
-    const historyReady=Number(data.technicalCoverage&&data.technicalCoverage.relativeVolume)||0;
+    const technicalCoverage=data.technicalCoverage||null;
+    const historyReady=Number(technicalCoverage&&technicalCoverage.relativeVolume)||0;
+    const thresholdReady=Number(technicalCoverage&&technicalCoverage.staticThresholds)||0;
     $("watchDataStatus").textContent="واچ‌لیست ذخیره‌شده در این مرورگر: "+fmt(watchlist.size)+" نماد | تاریخ بازار: "+dateLabel(data.marketDate)+
-      (extendedReady?" | داده‌های تکمیلی TSETMC فعال است.":" | برای فعال‌شدن ستون‌های قیمت، حجم و سرانه، نسخه جدید Worker باید در Cloudflare مستقر شود.")+
-      " | تاریخچهٔ حجم آماده برای "+fmt(historyReady)+" نماد؛ تکمیل تاریخچه به‌صورت چرخشی ادامه دارد.";
+      (extendedReady?" | داده‌های تکمیلی TSETMC فعال است.":" | داده‌های تکمیلی قیمت و حجم در snapshot فعلی موجود نیست.")+
+      (technicalCoverage
+        ?" | تاریخچه حجم: "+fmt(historyReady)+" نماد | حدود مجاز قیمت: "+fmt(thresholdReady)+" نماد؛ دریافت تاریخچه به‌صورت چرخشی ادامه دارد."
+        :" | Worker فعال قدیمی است؛ برای فیلترهای حجم، تکنیکال، کندل و صف خرید/فروش، نسخه جدید worker.js باید در Cloudflare Deploy شود.");
 
     const columns=watchAvailableColumns().filter(col=>col.base||visibleWatchColumns.has(col.key));
     renderWatchColumnPicker(watchAvailableColumns());
