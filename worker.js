@@ -1059,7 +1059,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
   );
   const calculationStarted = performance.now();
   const signals = [];
-  let relativeVolumeCount = 0, ma60Count = 0, macdCount = 0, ichimokuCount = 0;
+  let relativeVolumeCount = 0, ma60Count = 0, macdCount = 0, ichimokuCount = 0, staticThresholdCount = 0;
   const clientDates = [];
   let missingMarketSymbols = 0;
   let missingPriceSymbols = 0;
@@ -1149,6 +1149,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
     if (dailyRange > 0 && Number(quote.closingPriceIRR) > 0)
       signal.pricePosition = Math.max(0, Math.min(1,
         (Number(quote.closingPriceIRR) - Number(quote.lowPriceIRR)) / dailyRange));
+    if (signal.upperLimitIRR > 0 && signal.lowerLimitIRR > 0) staticThresholdCount++;
     if (signal.ma60 !== undefined) ma60Count++;
     if (signal.macdHistogram !== undefined) macdCount++;
     if (signal.senkouSpanB !== undefined) ichimokuCount++;
@@ -1207,6 +1208,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
       movingAverages60: ma60Count,
       macd: macdCount,
       ichimoku: ichimokuCount,
+      staticThresholds: staticThresholdCount,
       refreshBatchSize: SMART_MONEY_HISTORY_BATCH_SIZE,
     },
     signals,
