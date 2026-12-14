@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-14T10:55:48.752Z",
+  "updatedAt": "2026-12-14T10:56:48.677Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,20 +10,20 @@ window.__PRICES__ = {
       "change": -83256,
       "changePercent": -0.019902200582512762,
       "endDateTime": "2026-12-14T14:25:15+03:30",
-      "fetchedAt": "2026-12-14T10:55:48.752Z",
-      "checkedAt": "2026-12-14T10:55:48.752Z",
+      "fetchedAt": "2026-12-14T10:56:48.677Z",
+      "checkedAt": "2026-12-14T10:56:48.677Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32540000,
-      "change": -1071331,
-      "changePercent": -0.03187410221868334,
-      "endDateTime": "2026-12-14T14:24:52+03:30",
-      "fetchedAt": "2026-12-14T10:55:48.752Z",
-      "checkedAt": "2026-12-14T10:55:48.752Z",
+      "price": 32533030,
+      "change": -1078301,
+      "changePercent": -0.03208147276286084,
+      "endDateTime": "2026-12-14T14:25:58+03:30",
+      "fetchedAt": "2026-12-14T10:56:48.677Z",
+      "checkedAt": "2026-12-14T10:56:48.677Z",
       "error": null
     },
     "bitumen": {
@@ -33,13 +33,13 @@ window.__PRICES__ = {
       "price": 931980,
       "change": -13366,
       "changePercent": -0.014138738620568555,
-      "endDateTime": "2026-12-14T14:25:16+03:30",
-      "fetchedAt": "2026-12-14T10:55:48.752Z",
-      "checkedAt": "2026-12-14T10:55:48.752Z",
+      "endDateTime": "2026-12-14T14:26:36+03:30",
+      "fetchedAt": "2026-12-14T10:56:48.677Z",
+      "checkedAt": "2026-12-14T10:56:48.677Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-14T10:55:48.752Z",
+  "lastCheckedAt": "2026-12-14T10:56:48.677Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,7 +51,7 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 32540000,
+      "price": 32533030,
       "changed": true
     },
     {
