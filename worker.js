@@ -879,16 +879,42 @@ async function refreshSmartMoneyHistoryIndicators(env, marketByCode, marketDate,
     while (nextIndex < selected.length) {
       const code = selected[nextIndex++];
       try {
-        const payload = await fetchSmartMoneyTsetmcJson(
-          "ClosingPrice/GetClosingPriceDailyList/" + encodeURIComponent(code) + "/0",
-          "closingPriceDaily", 18000, metrics
-        );
+        const quote = marketByCode.get(code);
+        const thresholdDate = smartMoneyDate(quote && quote.marketDate || marketDate);
+        const [payload, thresholdPayload] = await Promise.all([
+          fetchSmartMoneyTsetmcJson(
+            "ClosingPrice/GetClosingPriceDailyList/" + encodeURIComponent(code) + "/0",
+            "closingPriceDaily", 18000, metrics
+          ),
+          thresholdDate
+            ? fetchSmartMoneyTsetmcJson(
+                "MarketData/GetStaticThreshold/" + encodeURIComponent(code) + "/" + thresholdDate,
+                "staticThreshold", 14000, metrics
+              ).catch(error => {
+                console.warn("TSETMC static thresholds unavailable for " + code + ":", String(error && error.message || error));
+                return null;
+              })
+            : Promise.resolve(null),
+        ]);
         const rows = payload.closingPriceDaily;
         if (!Array.isArray(rows) || rows.length < 20)
           throw new Error("TSETMC returned fewer than 20 historical sessions");
-        const quote = marketByCode.get(code);
         const indicators = calculateSmartMoneyHistoryIndicators(rows, quote && quote.marketDate || marketDate);
         if (!indicators) throw new Error("TSETMC history contained no valid daily prices");
+
+        const thresholdRows = thresholdPayload && Array.isArray(thresholdPayload.staticThreshold)
+          ? thresholdPayload.staticThreshold : [];
+        const latestThreshold = thresholdRows
+          .filter(row => row && smartMoneyNumber(row.psGelStaMax) > 0 && smartMoneyNumber(row.psGelStaMin) > 0)
+          .sort((a, b) => smartMoneyNumber(b.hEven) - smartMoneyNumber(a.hEven))[0];
+        if (latestThreshold) {
+          indicators.upperLimitIRR = smartMoneyNumber(latestThreshold.psGelStaMax);
+          indicators.lowerLimitIRR = smartMoneyNumber(latestThreshold.psGelStaMin);
+        } else {
+          const previous = state.indicators[code] || {};
+          if (Number(previous.upperLimitIRR) > 0) indicators.upperLimitIRR = previous.upperLimitIRR;
+          if (Number(previous.lowerLimitIRR) > 0) indicators.lowerLimitIRR = previous.lowerLimitIRR;
+        }
         state.indicators[code] = { ...indicators, checkedAt: new Date().toISOString() };
         succeeded++;
       } catch (error) {
@@ -1111,6 +1137,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
     for (const key of [
       "ma5", "ma20", "ma60", "macd", "macdSignal", "macdHistogram",
       "tenkanSen", "kijunSen", "senkouSpanA", "senkouSpanB",
+      "upperLimitIRR", "lowerLimitIRR",
     ]) {
       if (Number.isFinite(Number(historical[key]))) signal[key] = historical[key];
     }
@@ -1330,7 +1357,7 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-cloudflare-cron-2026-12-13-r1",
+        build: "smart-money-cloudflare-cron-2026-12-14-r1",
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,
