@@ -97,7 +97,7 @@ header{flex-wrap:wrap}
 .column-picker{position:relative;font-size:12px;color:#475569}
 .column-picker summary{cursor:pointer;border:1px solid #dbe3f0;border-radius:9px;padding:8px 11px;list-style:none;background:#f8faff}
 .column-picker summary::-webkit-details-marker{display:none}
-.column-options{position:absolute;z-index:5;right:0;top:38px;min-width:190px;background:white;border:1px solid var(--line);box-shadow:0 10px 24px #17255418;border-radius:10px;padding:10px;display:grid;gap:8px}
+.column-options{position:absolute;z-index:5;right:0;top:38px;min-width:240px;max-height:65vh;overflow:auto;background:white;border:1px solid var(--line);box-shadow:0 10px 24px #17255418;border-radius:10px;padding:10px;display:grid;gap:5px}
 .column-options label{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .watch-status{font-size:11px;color:var(--muted);line-height:1.9;margin-top:10px}
 .watch-source-note{font-size:11px;line-height:2;color:#64748b;margin:12px 0 0}
@@ -696,7 +696,7 @@ header{flex-wrap:wrap}
   }
   function watchColumnValue(item,key){
     if (key === "absNetFlow") return Math.abs(Number(item.netFlowToman)||0);
-    if (key === "priceDifferenceIRR") return Number(item.lastPriceIRR)-Number(item.closingPriceIRR);
+    if (key === "priceDifferenceIRR") return watchHasValue(item,"lastPriceIRR")&&watchHasValue(item,"closingPriceIRR")?Number(item.lastPriceIRR)-Number(item.closingPriceIRR):null;
     if (key === "symbol") return String(item.symbol||"");
     return item[key] === null || item[key] === undefined ? null : item[key];
   }
@@ -708,8 +708,8 @@ header{flex-wrap:wrap}
       check.type="checkbox";check.checked=col.base||visibleWatchColumns.has(col.key);check.disabled=!!col.base;check.dataset.watchColumn=col.key;
       label.append(check,document.createTextNode(col.label));
       const order=document.createElement("span");order.className="column-order-actions";
-      const position=watchColumnOrder.indexOf(col.key);
-      [{dir:"up",symbol:"↑",disabled:position<=0},{dir:"down",symbol:"↓",disabled:position<0||position>=watchColumnOrder.length-1}].forEach(spec=>{
+      const position=columns.findIndex(item=>item.key===col.key);
+      [{dir:"up",symbol:"↑",disabled:position<=0},{dir:"down",symbol:"↓",disabled:position<0||position>=columns.length-1}].forEach(spec=>{
         const button=document.createElement("button");button.type="button";button.textContent=spec.symbol;button.dataset.watchMove=col.key;button.dataset.watchMoveDir=spec.dir;button.disabled=spec.disabled;
         button.title=spec.dir==="up"?"انتقال ستون به راست‌تر":"انتقال ستون به چپ‌تر";order.appendChild(button);
       });
@@ -778,7 +778,8 @@ header{flex-wrap:wrap}
   function applyPersonalFilter(item){
     if(!customFilterRules.length)return true;
     const checks=customFilterRules.map(rule=>{
-      const value=Number(watchColumnValue(item,rule.key));if(!Number.isFinite(value))return false;
+      const raw=watchColumnValue(item,rule.key);if(raw===null||raw===undefined||raw==="")return false;
+      const value=Number(raw);if(!Number.isFinite(value))return false;
       if(rule.min!==""&&value<Number(rule.min))return false;if(rule.max!==""&&value>Number(rule.max))return false;return true;
     });
     return customFilterLogic==="any"?checks.some(Boolean):checks.every(Boolean);
@@ -1020,9 +1021,12 @@ header{flex-wrap:wrap}
   $("deletePersonalFilter").addEventListener("click",deletePersonalFilter);
   $("watchColumnOptions").addEventListener("click",event=>{
     const button=event.target.closest("[data-watch-move]");if(!button)return;
-    const index=watchColumnOrder.indexOf(button.dataset.watchMove),target=index+(button.dataset.watchMoveDir==="up"?-1:1);
-    if(index<0||target<0||target>=watchColumnOrder.length)return;
-    [watchColumnOrder[index],watchColumnOrder[target]]=[watchColumnOrder[target],watchColumnOrder[index]];
+    const available=watchAvailableColumns().map(column=>column.key);
+    const index=available.indexOf(button.dataset.watchMove),target=index+(button.dataset.watchMoveDir==="up"?-1:1);
+    if(index<0||target<0||target>=available.length)return;
+    const first=watchColumnOrder.indexOf(available[index]),second=watchColumnOrder.indexOf(available[target]);
+    if(first<0||second<0)return;
+    [watchColumnOrder[first],watchColumnOrder[second]]=[watchColumnOrder[second],watchColumnOrder[first]];
     persistWatchColumnOrder();renderWatchView();
   });
   renderCustomFilterRules();renderSavedPersonalFilters();
