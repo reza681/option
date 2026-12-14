@@ -62,7 +62,11 @@ jobs:
             pClosing: index + 1,
             priceMax: index + 3,
             priceMin: index,
+            priceFirst: index + 0.5,
+            priceYesterday: index + 0.25,
             qTotTran5J: index === 59 ? 999999 : 1000,
+            qTotCap: (index + 1) * 10000,
+            zTotTran: index + 10,
           }));
           const result = context.calculate(rows, "20260060");
           for (const key of [
@@ -72,10 +76,14 @@ jobs:
             if (!Number.isFinite(result[key])) throw new Error("Missing indicator: " + key);
           }
           if (result.ma5 !== 58 || result.ma20 !== 50.5 || result.ma60 !== 30.5 ||
-              result.averageVolume20 !== 1000) {
+              result.averageVolume20 !== 1000 || result.latestDailyDate !== "20260060" ||
+              result.latestClose !== 60 || result.latestHigh !== 62 || result.latestLow !== 59 ||
+              result.latestOpen !== 59.5 || result.latestYesterday !== 59.25 ||
+              result.latestVolume !== 999999 || result.latestValue !== 600000 ||
+              result.latestCount !== 69) {
             throw new Error("Unexpected indicator values: " + JSON.stringify(result));
           }
-          console.log("Historical volume and technical indicator calculations passed.");
+          console.log("Historical indicators and same-session TSETMC quote fallback passed.");
           JS
 
       - name: Check dashboard JavaScript syntax
