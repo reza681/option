@@ -1199,7 +1199,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
     const dailyRange = Number(currentHighPriceIRR) - Number(currentLowPriceIRR);
     if (dailyRange > 0 && Number(currentClosingPriceIRR) > 0) {
       signal.pricePosition = Math.max(0, Math.min(1,
-        (Number(currentClosingPriceIRR) - Number(currentLowPricePriceIRR)) / dailyRange));
+        (Number(currentClosingPriceIRR) - Number(currentLowPriceIRR)) / dailyRange));
       signal.pricePositionDate = quote.marketDate || historical.latestDailyDate || null;
       pricePositionCount++;
     }
