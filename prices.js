@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-14T11:02:48.822Z",
+  "updatedAt": "2026-12-14T11:03:48.707Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,9 +9,9 @@ window.__PRICES__ = {
       "price": 4099900,
       "change": -83356,
       "changePercent": -0.019926105406888796,
-      "endDateTime": "2026-12-14T14:32:35+03:30",
-      "fetchedAt": "2026-12-14T11:02:48.822Z",
-      "checkedAt": "2026-12-14T11:02:48.822Z",
+      "endDateTime": "2026-12-14T14:33:10+03:30",
+      "fetchedAt": "2026-12-14T11:03:48.707Z",
+      "checkedAt": "2026-12-14T11:03:48.707Z",
       "error": null
     },
     "gold": {
@@ -22,24 +22,24 @@ window.__PRICES__ = {
       "change": -1078001,
       "changePercent": -0.03207254720141847,
       "endDateTime": "2026-12-14T14:31:25+03:30",
-      "fetchedAt": "2026-12-14T11:01:48.761Z",
-      "checkedAt": "2026-12-14T11:02:48.822Z",
+      "fetchedAt": "2026-12-14T11:03:48.707Z",
+      "checkedAt": "2026-12-14T11:03:48.707Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 931900,
-      "change": -13446,
-      "changePercent": -0.014223363720796406,
-      "endDateTime": "2026-12-14T14:29:12+03:30",
-      "fetchedAt": "2026-12-14T11:01:48.761Z",
-      "checkedAt": "2026-12-14T11:02:48.822Z",
+      "price": 931050,
+      "change": -14296,
+      "changePercent": -0.015122505410717345,
+      "endDateTime": "2026-12-14T14:33:34+03:30",
+      "fetchedAt": "2026-12-14T11:03:48.707Z",
+      "checkedAt": "2026-12-14T11:03:48.707Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-14T11:02:48.822Z",
+  "lastCheckedAt": "2026-12-14T11:03:48.707Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -52,13 +52,13 @@ window.__PRICES__ = {
       "key": "gold",
       "ok": true,
       "price": 32533330,
-      "changed": false
+      "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 931900,
-      "changed": false
+      "price": 931050,
+      "changed": true
     }
   ]
 };
