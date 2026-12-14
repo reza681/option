@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-14T12:45:48.840Z",
+  "updatedAt": "2026-12-14T12:46:48.891Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -11,20 +11,20 @@ window.__PRICES__ = {
       "changePercent": -0.018955569537221724,
       "endDateTime": "2026-12-14T16:15:47+03:30",
       "fetchedAt": "2026-12-14T12:45:48.840Z",
-      "checkedAt": "2026-12-14T12:45:48.840Z",
+      "checkedAt": "2026-12-14T12:46:48.891Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
-      "ok": false,
-      "price": 32575010,
-      "change": -1036321,
-      "changePercent": -0.030832489198359923,
-      "endDateTime": "2026-12-14T16:14:42+03:30",
-      "fetchedAt": "2026-12-14T12:44:48.773Z",
-      "checkedAt": "2026-12-14T12:45:48.840Z",
-      "error": "The operation was aborted due to timeout"
+      "ok": true,
+      "price": 32575020,
+      "change": -1036311,
+      "changePercent": -0.030832191679645175,
+      "endDateTime": "2026-12-14T16:16:05+03:30",
+      "fetchedAt": "2026-12-14T12:46:48.891Z",
+      "checkedAt": "2026-12-14T12:46:48.891Z",
+      "error": null
     },
     "bitumen": {
       "id": "44056",
@@ -33,31 +33,32 @@ window.__PRICES__ = {
       "price": 920000,
       "change": -25346,
       "changePercent": -0.026811347379689553,
-      "endDateTime": "2026-12-14T16:14:33+03:30",
-      "fetchedAt": "2026-12-14T12:44:48.773Z",
-      "checkedAt": "2026-12-14T12:45:48.840Z",
+      "endDateTime": "2026-12-14T16:16:24+03:30",
+      "fetchedAt": "2026-12-14T12:46:48.891Z",
+      "checkedAt": "2026-12-14T12:46:48.891Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-14T12:45:48.840Z",
-  "lastCheckOk": false,
+  "lastCheckedAt": "2026-12-14T12:46:48.891Z",
+  "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
       "price": 4103960,
-      "changed": true
+      "changed": false
     },
     {
       "key": "gold",
-      "ok": false,
-      "error": "The operation was aborted due to timeout"
+      "ok": true,
+      "price": 32575020,
+      "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
       "price": 920000,
-      "changed": false
+      "changed": true
     }
   ]
 };
