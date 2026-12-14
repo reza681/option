@@ -122,18 +122,6 @@ header{flex-wrap:wrap}
 @media(max-width:560px){.preset-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-library-head{align-items:flex-start;flex-direction:column}.filter-clear{width:100%}}
 
 
-/* Advanced market-watch filter builder */
-.custom-filter-box{margin-top:15px;padding:14px;border:1px solid #dfe7f3;border-radius:12px;background:#fbfcff}
-.custom-filter-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.custom-filter-title strong{font-size:13px;color:#24324a}.custom-filter-title small{font-size:11px;color:#718096}
-.custom-filter-grid{display:grid;grid-template-columns:minmax(210px,1.6fr) repeat(2,minmax(120px,1fr)) auto;gap:9px;align-items:end}
-.custom-filter-grid .field select,.custom-filter-grid .field input,.custom-filter-actions .field select{font-size:12px;padding:9px}
-.custom-filter-actions{display:grid;grid-template-columns:minmax(190px,1.4fr) auto minmax(190px,1.2fr) auto auto;gap:9px;align-items:end;margin-top:12px}
-.custom-filter-actions .field{min-width:0}.custom-filter-actions .btn{padding:10px 13px;font-size:11px}
-.custom-rule-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-.custom-rule{display:inline-flex;align-items:center;gap:8px;border:1px solid #d7e2f0;background:#eef4ff;color:#34445f;border-radius:9px;padding:6px 8px;font-size:11px}
-.custom-rule button{border:0;background:#fff0f1;color:#b42332;border-radius:6px;width:22px;height:22px;cursor:pointer;font:inherit}
-.custom-empty{font-size:11px;color:#8793a7}
 .column-option-row{display:flex;align-items:center;gap:6px;min-width:100%;padding:3px 0;border-bottom:1px solid #f0f3f8}
 .column-option-row label{flex:1;display:flex;align-items:center;gap:6px;font-size:11px}
 .column-order-actions{display:flex;gap:3px}.column-order-actions button{border:1px solid #dbe3f0;background:#f8faff;color:#42536e;border-radius:5px;width:23px;height:22px;line-height:1;cursor:pointer}
@@ -270,39 +258,6 @@ header{flex-wrap:wrap}
       <button type="button" class="preset-filter" data-market-filter="trend-bull">روند صعودی</button>
       <button type="button" class="preset-filter" data-market-filter="trend-bear">روند نزولی</button>
     </div>
-    <div class="custom-filter-box">
-      <div class="custom-filter-title"><strong>فیلترساز شخصی</strong><small>برای هر ستون حداقل و حداکثر تعیین کن و چند شرط را هم‌زمان اجرا کن.</small></div>
-      <div class="custom-filter-grid">
-        <div class="field"><label for="customFilterField">ستون موردنظر</label><select id="customFilterField">
-          <option value="netFlowToman">خالص پول حقیقی (تومان)</option><option value="buyerPower">قدرت خریدار</option>
-          <option value="flowPercent">درصد خالص معاملات حقیقی</option><option value="lastPriceIRR">آخرین قیمت (ریال)</option>
-          <option value="closingPriceIRR">قیمت پایانی (ریال)</option><option value="priceDifferenceIRR">اختلاف آخرین و پایانی (ریال)</option>
-          <option value="priceChangePercent">درصد تغییر روز</option><option value="tradeVolumeShares">حجم معاملات</option>
-          <option value="tradeValueToman">ارزش معاملات (تومان)</option><option value="tradeCount">تعداد معاملات</option>
-          <option value="buyPerCapitaToman">سرانه خرید حقیقی (تومان)</option><option value="sellPerCapitaToman">سرانه فروش حقیقی (تومان)</option>
-          <option value="buyCount">تعداد خریداران حقیقی</option><option value="sellCount">تعداد فروشندگان حقیقی</option>
-          <option value="buyValueToman">ارزش خرید حقیقی (تومان)</option><option value="sellValueToman">ارزش فروش حقیقی (تومان)</option>
-          <option value="relativeVolume">حجم نسبت به میانگین ۲۰روزه</option><option value="pricePosition">موقعیت قیمت در دامنه روز</option>
-          <option value="ma5">میانگین متحرک ۵روزه</option><option value="ma20">میانگین متحرک ۲۰روزه</option><option value="ma60">میانگین متحرک ۶۰روزه</option>
-          <option value="macd">MACD</option><option value="macdSignal">خط سیگنال MACD</option><option value="macdHistogram">هیستوگرام MACD</option>
-          <option value="tenkanSen">تنکان‌سن</option><option value="kijunSen">کیجون‌سن</option><option value="senkouSpanA">سنکو اسپن A</option><option value="senkouSpanB">سنکو اسپن B</option>
-          <option value="highPriceIRR">بیشترین قیمت روز</option><option value="lowPriceIRR">کمترین قیمت روز</option><option value="openPriceIRR">قیمت اولین معامله</option>
-          <option value="yesterdayPriceIRR">قیمت دیروز</option><option value="realNetBuyVolume">خالص حجم خرید حقیقی</option><option value="legalNetBuyVolume">خالص حجم خرید حقوقی</option>
-        </select></div>
-        <div class="field"><label for="customFilterMin">حداقل مقدار</label><input id="customFilterMin" type="number" step="any" placeholder="بدون محدودیت"></div>
-        <div class="field"><label for="customFilterMax">حداکثر مقدار</label><input id="customFilterMax" type="number" step="any" placeholder="بدون محدودیت"></div>
-        <button type="button" class="btn" id="addCustomRule">افزودن شرط</button>
-      </div>
-      <div class="custom-filter-actions">
-        <div class="field"><label for="customFilterLogic">نحوه ترکیب شرط‌ها</label><select id="customFilterLogic"><option value="all">همه شرط‌ها برقرار باشند (AND)</option><option value="any">حداقل یکی از شرط‌ها برقرار باشد (OR)</option></select></div>
-        <button type="button" class="btn secondary" id="savePersonalFilter">ذخیره فیلتر شخصی</button>
-        <div class="field saved-filter-select"><label for="savedPersonalFilter">فیلترهای ذخیره‌شده</label><select id="savedPersonalFilter"><option value="">انتخاب فیلتر ذخیره‌شده</option></select></div>
-        <button type="button" class="btn light" id="loadPersonalFilter">بارگذاری</button>
-        <button type="button" class="btn light" id="deletePersonalFilter">حذف</button>
-      </div>
-      <div id="customRuleList" class="custom-rule-list"><span class="custom-empty">هنوز شرط شخصی اضافه نشده است.</span></div>
-      <div id="customFilterStatus" class="filter-explanation">شرط‌های شخصی با فیلتر آماده و فیلترهای عددی بالا ترکیب می‌شوند.</div>
-    </div>
     <div class="filter-explanation" id="marketFilterStatus">هنوز فیلتری انتخاب نشده است.</div>
   </div>
 
@@ -434,7 +389,6 @@ header{flex-wrap:wrap}
   const WATCHLIST_KEY = "smart-money-watchlist-v1";
   const WATCH_COLUMNS_KEY = "smart-money-watch-columns-v1";
   const WATCH_COLUMN_ORDER_KEY = "smart-money-watch-column-order-v1";
-  const PERSONAL_FILTERS_KEY = "smart-money-personal-filters-v1";
   const WATCH_COLUMNS = [
     {key:"symbol",label:"نماد / شرکت",base:true},{key:"direction",label:"جهت جریان پول",base:true},
     {key:"lastPriceIRR",label:"آخرین قیمت (ریال)",optional:true},{key:"closingPriceIRR",label:"قیمت پایانی (ریال)",optional:true},
@@ -462,10 +416,6 @@ header{flex-wrap:wrap}
   let filteredWatchSignals = [];
   let activeMarketFilter = "all";
   let watchColumnOrder = WATCH_COLUMNS.map(column=>column.key);
-  let customFilterRules = [];
-  let customFilterLogic = "all";
-  let savedPersonalFilters = [];
-
   const MARKET_FILTERS = {
     "smart-in": {
       label:"ورود پول هوشمند",
@@ -593,12 +543,16 @@ header{flex-wrap:wrap}
     return fields.every(field => item[field] !== undefined && item[field] !== null && item[field] !== "" && Number.isFinite(Number(item[field])));
   }
   function marketFilterIsReady(key, list){
-    if(key==="all") return {ready:true};
+    if(key==="all") return {ready:true,availableCount:list.length};
     const filter=MARKET_FILTERS[key];
-    if(!filter) return {ready:false,reason:"فیلتر شناخته نشد."};
-    return list.some(item=>marketFilterHasFields(item,filter.required))
-      ? {ready:true}
-      : {ready:false,reason:"داده لازم برای این فیلتر هنوز در snapshot دریافت نشده است. این مورد به تاریخچه قیمت، اندیکاتورها یا اطلاعات تکمیلی بازار نیاز دارد؛ نتیجه ساختگی نمایش داده نمی‌شود."};
+    if(!filter) return {ready:false,availableCount:0,reason:"فیلتر شناخته نشد."};
+    const availableCount=list.filter(item=>marketFilterHasFields(item,filter.required)).length;
+    if(availableCount>0) return {ready:true,availableCount};
+    const missing=filter.required.join("، ");
+    return {
+      ready:false,availableCount:0,
+      reason:"دادهٔ لازم برای این فیلتر از Worker دریافت نشده است ("+missing+"). نسخهٔ جدید Worker باید در Cloudflare مستقر شود؛ تا آن زمان نتیجهٔ ساختگی نمایش داده نمی‌شود."
+    };
   }
   function candleParts(item){
     const open=Number(item.openPriceIRR), high=Number(item.highPriceIRR);
@@ -610,8 +564,6 @@ header{flex-wrap:wrap}
   }
   function applyMarketFilter(key,list){
     if(key==="all") return list;
-    const ready=marketFilterIsReady(key,list);
-    if(!ready.ready) return [];
     const num=(item,field)=>Number(item[field]);
     const maBull=item=>num(item,"ma5")>num(item,"ma20")&&num(item,"ma20")>num(item,"ma60");
     const maBear=item=>num(item,"ma5")<num(item,"ma20")&&num(item,"ma20")<num(item,"ma60");
@@ -666,11 +618,6 @@ header{flex-wrap:wrap}
       watchColumnOrder = [...valid,...WATCH_COLUMNS.map(column=>column.key).filter(key=>!valid.includes(key))];
     }
   } catch (_) {}
-  try {
-    const savedFilters = JSON.parse(localStorage.getItem(PERSONAL_FILTERS_KEY) || "[]");
-    if (Array.isArray(savedFilters)) savedPersonalFilters = savedFilters.filter(item=>item&&item.id&&item.name);
-  } catch (_) {}
-
   function persistWatchlist(){
     try { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(Array.from(watchlist))); } catch (_) {}
   }
@@ -679,9 +626,6 @@ header{flex-wrap:wrap}
   }
   function persistWatchColumnOrder(){
     try { localStorage.setItem(WATCH_COLUMN_ORDER_KEY, JSON.stringify(watchColumnOrder)); } catch (_) {}
-  }
-  function persistPersonalFilters(){
-    try { localStorage.setItem(PERSONAL_FILTERS_KEY, JSON.stringify(savedPersonalFilters)); } catch (_) {}
   }
   function watchHasValue(item,key){
     if(!item) return false;
@@ -733,81 +677,6 @@ header{flex-wrap:wrap}
     if(key==="buyerPower") return Number(value)>0?fmtDecimal(value)+" ×":"—";
     return fmtDecimal(value);
   }
-  const PERSONAL_FILTER_FIELDS = {
-    netFlowToman:"خالص پول حقیقی (تومان)",buyerPower:"قدرت خریدار",flowPercent:"درصد خالص",
-    lastPriceIRR:"آخرین قیمت (ریال)",closingPriceIRR:"قیمت پایانی (ریال)",priceDifferenceIRR:"اختلاف آخرین و پایانی (ریال)",
-    priceChangePercent:"درصد تغییر روز",tradeVolumeShares:"حجم معاملات",tradeValueToman:"ارزش معاملات (تومان)",
-    tradeCount:"تعداد معاملات",buyPerCapitaToman:"سرانه خرید حقیقی",sellPerCapitaToman:"سرانه فروش حقیقی",
-    buyCount:"تعداد خریداران حقیقی",sellCount:"تعداد فروشندگان حقیقی",buyValueToman:"ارزش خرید حقیقی",
-    sellValueToman:"ارزش فروش حقیقی",relativeVolume:"حجم نسبت به میانگین ۲۰روزه",pricePosition:"موقعیت قیمت در دامنه روز",
-    ma5:"میانگین متحرک ۵روزه",ma20:"میانگین متحرک ۲۰روزه",ma60:"میانگین متحرک ۶۰روزه",
-    macd:"MACD",macdSignal:"خط سیگنال MACD",macdHistogram:"هیستوگرام MACD",
-    tenkanSen:"تنکان‌سن",kijunSen:"کیجون‌سن",senkouSpanA:"سنکو اسپن A",senkouSpanB:"سنکو اسپن B",
-    highPriceIRR:"بیشترین قیمت روز",lowPriceIRR:"کمترین قیمت روز",openPriceIRR:"قیمت اولین معامله",
-    yesterdayPriceIRR:"قیمت دیروز",realNetBuyVolume:"خالص حجم خرید حقیقی",legalNetBuyVolume:"خالص حجم خرید حقوقی"
-  };
-  function renderCustomFilterRules(){
-    const host=$("customRuleList");if(!host)return;host.replaceChildren();
-    if(!customFilterRules.length){const empty=document.createElement("span");empty.className="custom-empty";empty.textContent="هنوز شرط شخصی اضافه نشده است.";host.appendChild(empty);}
-    customFilterRules.forEach((rule,index)=>{
-      const chip=document.createElement("span");chip.className="custom-rule";const label=document.createElement("span");
-      const bounds=(rule.min!==""?"از "+fmtDecimal(rule.min):"")+(rule.min!==""&&rule.max!==""?" تا ":"")+(rule.max!==""?fmtDecimal(rule.max):"");
-      label.textContent=(PERSONAL_FILTER_FIELDS[rule.key]||rule.key)+" : "+bounds;
-      const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.dataset.removeCustomRule=String(index);remove.title="حذف شرط";
-      chip.append(label,remove);host.appendChild(chip);
-    });
-    $("customFilterStatus").textContent=customFilterRules.length
-      ?fmt(customFilterRules.length)+" شرط شخصی فعال است؛ منطق ترکیب: "+(customFilterLogic==="all"?"همه شرط‌ها (AND)":"حداقل یکی از شرط‌ها (OR)")+"."
-      :"شرط‌های شخصی با فیلتر آماده و فیلترهای عددی بالا ترکیب می‌شوند.";
-  }
-  function renderSavedPersonalFilters(){
-    const select=$("savedPersonalFilter");if(!select)return;const previous=select.value;select.replaceChildren();
-    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="انتخاب فیلتر ذخیره‌شده";select.appendChild(placeholder);
-    savedPersonalFilters.forEach(item=>{const option=document.createElement("option");option.value=String(item.id);option.textContent=item.name;select.appendChild(option);});
-    if(savedPersonalFilters.some(item=>String(item.id)===previous))select.value=previous;
-  }
-  function addCustomFilterRule(){
-    const key=$("customFilterField").value,minText=$("customFilterMin").value.trim(),maxText=$("customFilterMax").value.trim();
-    if(minText===""&&maxText===""){$("customFilterStatus").textContent="حداقل یا حداکثر را وارد کن.";return;}
-    const min=minText===""?"":Number(minText),max=maxText===""?"":Number(maxText);
-    if((min!==""&&!Number.isFinite(min))||(max!==""&&!Number.isFinite(max))){$("customFilterStatus").textContent="مقدار شرط معتبر نیست.";return;}
-    if(min!==""&&max!==""&&min>max){$("customFilterStatus").textContent="حداقل نمی‌تواند از حداکثر بیشتر باشد.";return;}
-    customFilterRules.push({key,min,max});$("customFilterMin").value="";$("customFilterMax").value="";
-    renderCustomFilterRules();renderWatchView();
-  }
-  function applyPersonalFilter(item){
-    if(!customFilterRules.length)return true;
-    const checks=customFilterRules.map(rule=>{
-      const raw=watchColumnValue(item,rule.key);if(raw===null||raw===undefined||raw==="")return false;
-      const value=Number(raw);if(!Number.isFinite(value))return false;
-      if(rule.min!==""&&value<Number(rule.min))return false;if(rule.max!==""&&value>Number(rule.max))return false;return true;
-    });
-    return customFilterLogic==="any"?checks.some(Boolean):checks.every(Boolean);
-  }
-  function savePersonalFilter(){
-    const name=window.prompt("برای این فیلتر یک نام وارد کن:");if(!name||!name.trim())return;
-    const item={id:String(Date.now()),name:name.trim(),direction:$("watchDirection").value,query:$("watchSearch").value,
-      minFlow:$("watchMinFlow").value,minPower:$("watchMinPower").value,minBuyers:$("watchMinBuyers").value,
-      favoritesOnly:$("watchFavoritesOnly").checked,activeMarketFilter,customFilterLogic,
-      customFilterRules:customFilterRules.map(rule=>({...rule}))};
-    savedPersonalFilters=savedPersonalFilters.filter(saved=>saved.name!==item.name);savedPersonalFilters.push(item);
-    persistPersonalFilters();renderSavedPersonalFilters();$("savedPersonalFilter").value=item.id;
-    $("customFilterStatus").textContent="فیلتر «"+item.name+"» در همین مرورگر ذخیره شد.";
-  }
-  function loadPersonalFilter(){
-    const selected=$("savedPersonalFilter").value,item=savedPersonalFilters.find(saved=>String(saved.id)===selected);if(!item)return;
-    $("watchDirection").value=item.direction||"all";$("watchSearch").value=item.query||"";
-    $("watchMinFlow").value=item.minFlow||"";$("watchMinPower").value=item.minPower||"";$("watchMinBuyers").value=item.minBuyers||"";
-    $("watchFavoritesOnly").checked=!!item.favoritesOnly;activeMarketFilter=item.activeMarketFilter||"all";
-    customFilterLogic=item.customFilterLogic==="any"?"any":"all";$("customFilterLogic").value=customFilterLogic;
-    customFilterRules=Array.isArray(item.customFilterRules)?item.customFilterRules.map(rule=>({...rule})):[];
-    renderCustomFilterRules();renderWatchView();$("customFilterStatus").textContent="فیلتر «"+item.name+"» بارگذاری شد.";
-  }
-  function deletePersonalFilter(){
-    const selected=$("savedPersonalFilter").value;if(!selected)return;
-    savedPersonalFilters=savedPersonalFilters.filter(item=>String(item.id)!==selected);persistPersonalFilters();renderSavedPersonalFilters();
-    $("customFilterStatus").textContent="فیلتر انتخاب‌شده حذف شد.";
-  }
   function renderWatchView(){
     const data=currentData;
     const rows=$("watchRows");
@@ -846,13 +715,13 @@ header{flex-wrap:wrap}
     }else{
       const meta=MARKET_FILTERS[activeMarketFilter];
       const ready=marketFilterIsReady(activeMarketFilter,data.signals);
-      filterStatus.textContent=meta.label+" — "+(ready.ready?meta.note:ready.reason);
+      filterStatus.textContent=meta.label+" — "+(ready.ready
+        ?meta.note+" | دادهٔ معتبر برای "+fmt(ready.availableCount)+" نماد موجود است."
+        :ready.reason);
       filterStatus.classList.toggle("warning",!ready.ready);
       if(!ready.ready) list=[];
       else list=applyMarketFilter(activeMarketFilter,list);
     }
-    if(customFilterRules.length) list=list.filter(applyPersonalFilter);
-
     list.sort((a,b)=>{
       let av=watchColumnValue(a,watchSortKey), bv=watchColumnValue(b,watchSortKey);
       let result;
@@ -1010,15 +879,6 @@ header{flex-wrap:wrap}
     else {watchSortKey=key;watchSortDirection=key==="symbol"?"asc":"desc";}
     renderWatchView();
   });
-  $("addCustomRule").addEventListener("click",addCustomFilterRule);
-  $("customFilterLogic").addEventListener("change",event=>{customFilterLogic=event.target.value==="any"?"any":"all";renderCustomFilterRules();renderWatchView();});
-  $("customRuleList").addEventListener("click",event=>{
-    const button=event.target.closest("[data-remove-custom-rule]");if(!button)return;
-    const index=Number(button.dataset.removeCustomRule);if(Number.isInteger(index)&&index>=0){customFilterRules.splice(index,1);renderCustomFilterRules();renderWatchView();}
-  });
-  $("savePersonalFilter").addEventListener("click",savePersonalFilter);
-  $("loadPersonalFilter").addEventListener("click",loadPersonalFilter);
-  $("deletePersonalFilter").addEventListener("click",deletePersonalFilter);
   $("watchColumnOptions").addEventListener("click",event=>{
     const button=event.target.closest("[data-watch-move]");if(!button)return;
     const available=watchAvailableColumns().map(column=>column.key);
@@ -1029,7 +889,6 @@ header{flex-wrap:wrap}
     [watchColumnOrder[first],watchColumnOrder[second]]=[watchColumnOrder[second],watchColumnOrder[first]];
     persistWatchColumnOrder();renderWatchView();
   });
-  renderCustomFilterRules();renderSavedPersonalFilters();
   $("watchColumnOptions").addEventListener("change",event=>{
     const check=event.target.closest("[data-watch-column]");
     if(!check) return;
