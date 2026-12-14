@@ -793,24 +793,50 @@ function calculateSmartMoneyHistoryIndicators(rawRows, marketDate) {
   if (!Array.isArray(rawRows)) return null;
   const rows = rawRows.map(row => ({
     date: smartMoneyDate(smartMoneyFirst(row, ["dEven", "deven", "date"], "")),
-    close: smartMoneyNumber(smartMoneyFirst(row, ["pClosing", "pc"], 0), 0),
+    close: smartMoneyNumber(smartMoneyFirst(row, ["pClosing", "pc", "close"], 0), 0),
+    last: smartMoneyNumber(smartMoneyFirst(row, ["pDrCotVal", "pl"], 0), 0),
     high: smartMoneyNumber(smartMoneyFirst(row, ["priceMax", "pMax", "high"], 0), 0),
     low: smartMoneyNumber(smartMoneyFirst(row, ["priceMin", "pMin", "low"], 0), 0),
+    open: smartMoneyNumber(smartMoneyFirst(row, ["priceFirst", "pFirst", "pf", "open"], 0), 0),
+    yesterday: smartMoneyNumber(smartMoneyFirst(row, ["priceYesterday", "py", "yesterday"], 0), 0),
     volume: smartMoneyNumber(smartMoneyFirst(row, ["qTotTran5J", "qTotTran", "volume"], 0), 0),
-  })).filter(row => row.date && row.close > 0).sort((a, b) => a.date.localeCompare(b.date)).slice(-60);
+    value: smartMoneyNumber(smartMoneyFirst(row, ["qTotCap", "value"], 0), 0),
+    count: smartMoneyNumber(smartMoneyFirst(row, ["zTotTran", "count", "tno"], 0), 0),
+  })).filter(row => row.date && (row.close > 0 || row.last > 0))
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(-60);
   if (!rows.length) return null;
 
-  const result = { historyDate: rows[rows.length - 1].date };
+  const latest = rows[rows.length - 1];
+  const result = { historyDate: latest.date, latestDailyDate: latest.date };
+  const latestClose = latest.close > 0 ? latest.close : latest.last;
+  const latestLast = latest.last > 0 ? latest.last : latestClose;
+  for (const [key, value] of Object.entries({
+    latestClose,
+    latestLast,
+    latestHigh: latest.high,
+    latestLow: latest.low,
+    latestOpen: latest.open,
+    latestYesterday: latest.yesterday,
+    latestVolume: latest.volume,
+    latestValue: latest.value,
+    latestCount: latest.count,
+  })) {
+    if (Number.isFinite(value) && value > 0) result[key] = value;
+  }
+
   for (const period of [5, 20, 60]) {
     const average = smartMoneyAverage(rows, "close", period);
     if (average !== null) result["ma" + period] = Math.round(average * 100) / 100;
   }
 
-  const completedRows = marketDate ? rows.filter(row => row.date !== marketDate) : rows;
+  // The baseline must contain the 20 sessions before the measured market day.
+  // If today's row has not yet been published, the previous sessions remain in the baseline.
+  const baselineDate = marketDate || latest.date;
+  const completedRows = rows.filter(row => row.date < baselineDate);
   const averageVolume20 = smartMoneyAverage(completedRows, "volume", 20);
   if (averageVolume20 !== null) result.averageVolume20 = Math.round(averageVolume20);
 
-  const closes = rows.map(row => row.close);
+  const closes = rows.map(row => row.close > 0 ? row.close : row.last);
   const ema12 = smartMoneyEma(closes, 12);
   const ema26 = smartMoneyEma(closes, 26);
   const macdValues = closes.map((_, index) =>
@@ -868,7 +894,8 @@ async function refreshSmartMoneyHistoryIndicators(env, marketByCode, marketDate,
     const entry = state.indicators[code];
     const lastAttempt = Date.parse(entry && entry.checkedAt || "");
     const retryDelay = entry && entry.error ? 60 * 60 * 1000 : SMART_MONEY_HISTORY_REFRESH_MS;
-    if (!Number.isFinite(lastAttempt) || now - lastAttempt >= retryDelay) {
+    const missingDailySnapshot = entry && !entry.latestDailyDate && !entry.error;
+    if (!entry || missingDailySnapshot || !Number.isFinite(lastAttempt) || now - lastAttempt >= retryDelay) {
       selected.push(code);
       nextCursor = (index + 1) % codes.length;
     }
@@ -1059,7 +1086,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
   );
   const calculationStarted = performance.now();
   const signals = [];
-  let relativeVolumeCount = 0, ma60Count = 0, macdCount = 0, ichimokuCount = 0, staticThresholdCount = 0;
+  let relativeVolumeCount = 0, pricePositionCount = 0, ma60Count = 0, macdCount = 0, ichimokuCount = 0, staticThresholdCount = 0;
   const clientDates = [];
   let missingMarketSymbols = 0;
   let missingPriceSymbols = 0;
@@ -1082,7 +1109,14 @@ async function buildSmartMoneyMarketSnapshot(env) {
       ["buy_CountI", "buy_I_Count", "buyCountI"], 0)));
     const sellCount = Math.trunc(smartMoneyNumber(smartMoneyFirst(client,
       ["sell_CountI", "sell_I_Count", "sellCountI"], 0)));
-    const priceIRR = smartMoneyNumber(quote.priceIRR);
+    const historical = historyIndicators[code] || {};
+    const historyMatchesMarket = Boolean(quote.marketDate && historical.latestDailyDate === quote.marketDate);
+    const historyForToday = historyMatchesMarket ? historical : {};
+    const historyCloseIRR = smartMoneyNumber(historyForToday.latestClose);
+    const historyLastIRR = smartMoneyNumber(historyForToday.latestLast);
+    const priceIRR = smartMoneyNumber(quote.lastPriceIRR) ||
+      smartMoneyNumber(quote.closingPriceIRR) || historyLastIRR || historyCloseIRR ||
+      smartMoneyNumber(quote.priceIRR);
     if (!(priceIRR > 0)) { missingPriceSymbols++; continue; }
 
     const buyValueRaw = smartMoneyFirst(client, ["buy_I_Value", "buyIValue"], null);
@@ -1105,7 +1139,20 @@ async function buildSmartMoneyMarketSnapshot(env) {
     const clientDate = smartMoneyDate(smartMoneyFirst(client, ["dEven", "deven", "date", "recDate"], ""));
     if (clientDate) clientDates.push(clientDate);
     if (!(buyVolume || sellVolume || buyCount || sellCount)) continue;
-    const historical = historyIndicators[code] || {};
+    const currentLastPriceIRR = quote.lastPriceIRR || historyLastIRR || historyCloseIRR || null;
+    const currentClosingPriceIRR = quote.closingPriceIRR || historyCloseIRR || null;
+    const currentTradeVolumeShares = quote.tradeVolumeShares || historyForToday.latestVolume || null;
+    const currentTradeValueIRR = quote.tradeValueIRR || historyForToday.latestValue || null;
+    const currentTradeCount = quote.tradeCount || historyForToday.latestCount || null;
+    const currentLowPriceIRR = quote.lowPriceIRR || historyForToday.latestLow || null;
+    const currentHighPriceIRR = quote.highPriceIRR || historyForToday.latestHigh || null;
+    const currentOpenPriceIRR = quote.openPriceIRR || historyForToday.latestOpen || null;
+    const currentYesterdayPriceIRR = quote.yesterdayPriceIRR || historyForToday.latestYesterday || null;
+    const currentPriceChangePercent = quote.priceChangePercent !== null && quote.priceChangePercent !== undefined
+      ? quote.priceChangePercent
+      : currentClosingPriceIRR > 0 && currentYesterdayPriceIRR > 0
+        ? Math.round(((currentClosingPriceIRR / currentYesterdayPriceIRR) - 1) * 10000) / 100
+        : null;
     const signal = {
       symbol: quote.symbol,
       name: quote.name,
@@ -1121,16 +1168,17 @@ async function buildSmartMoneyMarketSnapshot(env) {
       legalNetBuyVolume,
       buyPerCapitaToman: buyCount > 0 ? Math.round((buyValueIRR / 10) / buyCount) : null,
       sellPerCapitaToman: sellCount > 0 ? Math.round((sellValueIRR / 10) / sellCount) : null,
-      lastPriceIRR: quote.lastPriceIRR,
-      closingPriceIRR: quote.closingPriceIRR,
-      yesterdayPriceIRR: quote.yesterdayPriceIRR,
-      priceChangePercent: quote.priceChangePercent,
-      tradeVolumeShares: quote.tradeVolumeShares,
-      tradeValueToman: quote.tradeValueIRR ? Math.round(quote.tradeValueIRR / 10) : null,
-      tradeCount: quote.tradeCount,
-      lowPriceIRR: quote.lowPriceIRR,
-      highPriceIRR: quote.highPriceIRR,
-      openPriceIRR: quote.openPriceIRR,
+      lastPriceIRR: currentLastPriceIRR,
+      closingPriceIRR: currentClosingPriceIRR,
+      yesterdayPriceIRR: currentYesterdayPriceIRR,
+      priceChangePercent: currentPriceChangePercent,
+      tradeVolumeShares: currentTradeVolumeShares,
+      tradeValueToman: currentTradeValueIRR ? Math.round(currentTradeValueIRR / 10) : null,
+      tradeCount: currentTradeCount,
+      lowPriceIRR: currentLowPriceIRR,
+      highPriceIRR: currentHighPriceIRR,
+      openPriceIRR: currentOpenPriceIRR,
+      technicalDataDate: quote.marketDate || historical.latestDailyDate || null,
       direction,
       directionLabel,
     };
@@ -1141,14 +1189,20 @@ async function buildSmartMoneyMarketSnapshot(env) {
     ]) {
       if (Number.isFinite(Number(historical[key]))) signal[key] = historical[key];
     }
-    if (Number(historical.averageVolume20) > 0 && quote.tradeVolumeShares !== null &&
-        quote.tradeVolumeShares !== undefined && Number.isFinite(Number(quote.tradeVolumeShares)))
-      signal.relativeVolume = Math.round((quote.tradeVolumeShares / historical.averageVolume20) * 100) / 100;
-    if (signal.relativeVolume !== undefined) relativeVolumeCount++;
-    const dailyRange = Number(quote.highPriceIRR) - Number(quote.lowPriceIRR);
-    if (dailyRange > 0 && Number(quote.closingPriceIRR) > 0)
+    const currentVolume = smartMoneyNumber(currentTradeVolumeShares);
+    if (Number(historical.averageVolume20) > 0 && currentVolume > 0)
+      signal.relativeVolume = Math.round((currentVolume / historical.averageVolume20) * 100) / 100;
+    if (signal.relativeVolume !== undefined) {
+      signal.relativeVolumeDate = quote.marketDate || historical.latestDailyDate || null;
+      relativeVolumeCount++;
+    }
+    const dailyRange = Number(currentHighPriceIRR) - Number(currentLowPriceIRR);
+    if (dailyRange > 0 && Number(currentClosingPriceIRR) > 0) {
       signal.pricePosition = Math.max(0, Math.min(1,
-        (Number(quote.closingPriceIRR) - Number(quote.lowPriceIRR)) / dailyRange));
+        (Number(currentClosingPriceIRR) - Number(currentLowPricePriceIRR)) / dailyRange));
+      signal.pricePositionDate = quote.marketDate || historical.latestDailyDate || null;
+      pricePositionCount++;
+    }
     if (signal.upperLimitIRR > 0 && signal.lowerLimitIRR > 0) staticThresholdCount++;
     if (signal.ma60 !== undefined) ma60Count++;
     if (signal.macdHistogram !== undefined) macdCount++;
@@ -1205,6 +1259,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
     totalNetFlowToman: Math.round(signals.reduce((sum, row) => sum + row.netFlowToman, 0)),
     technicalCoverage: {
       relativeVolume: relativeVolumeCount,
+      pricePosition: pricePositionCount,
       movingAverages60: ma60Count,
       macd: macdCount,
       ichimoku: ichimokuCount,
@@ -1359,7 +1414,7 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-cloudflare-cron-2026-12-14-r1",
+        build: "smart-money-cloudflare-cron-2026-12-14-r2",
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,
