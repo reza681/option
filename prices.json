@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T09:35:48.847Z",
+  "updatedAt": "2026-12-15T09:36:48.905Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,7 +10,7 @@
       "changePercent": -0.0006271101499816065,
       "endDateTime": "2026-12-15T13:05:35+03:30",
       "fetchedAt": "2026-12-15T09:35:48.847Z",
-      "checkedAt": "2026-12-15T09:35:48.847Z",
+      "checkedAt": "2026-12-15T09:36:48.905Z",
       "error": null
     },
     "gold": {
@@ -20,43 +20,43 @@
       "price": 32825000,
       "change": 199977,
       "changePercent": 0.006129558897169206,
-      "endDateTime": "2026-12-15T13:04:26+03:30",
-      "fetchedAt": "2026-12-15T09:34:49.010Z",
-      "checkedAt": "2026-12-15T09:35:48.847Z",
+      "endDateTime": "2026-12-15T13:06:33+03:30",
+      "fetchedAt": "2026-12-15T09:36:48.905Z",
+      "checkedAt": "2026-12-15T09:36:48.905Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 907470,
-      "change": -18772,
-      "changePercent": -0.02026684171091356,
-      "endDateTime": "2026-12-15T13:05:05+03:30",
-      "fetchedAt": "2026-12-15T09:35:48.847Z",
-      "checkedAt": "2026-12-15T09:35:48.847Z",
+      "price": 908240,
+      "change": -18002,
+      "changePercent": -0.019435525489019067,
+      "endDateTime": "2026-12-15T13:06:13+03:30",
+      "fetchedAt": "2026-12-15T09:36:48.905Z",
+      "checkedAt": "2026-12-15T09:36:48.905Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-15T09:35:48.847Z",
+  "lastCheckedAt": "2026-12-15T09:36:48.905Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
       "price": 4094000,
-      "changed": true
+      "changed": false
     },
     {
       "key": "gold",
       "ok": true,
       "price": 32825000,
-      "changed": false
+      "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 907470,
+      "price": 908240,
       "changed": true
     }
   ]
