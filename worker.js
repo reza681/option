@@ -870,6 +870,23 @@ function calculateSmartMoneyHistoryIndicators(rawRows, marketDate) {
   }
   return result;
 }
+function smartMoneyLatestMarketDate(marketDates, clientRows) {
+  const dates = Array.isArray(marketDates) ? marketDates.slice() : [];
+  for (const row of Array.isArray(clientRows) ? clientRows : []) {
+    const date = smartMoneyDate(smartMoneyFirst(row, ["dEven", "deven", "date", "recDate"], ""));
+    if (date) dates.push(date);
+  }
+  return dates.sort().pop() || "";
+}
+function smartMoneyHistoryMatchesMarket(quote, historical, marketDate) {
+  const targetDate = smartMoneyDate(
+    smartMoneyFirst(quote, ["marketDate"], "") || marketDate || ""
+  );
+  const historyDate = smartMoneyDate(
+    smartMoneyFirst(historical, ["latestDailyDate", "historyDate"], "")
+  );
+  return Boolean(targetDate && historyDate && targetDate === historyDate);
+}
 async function refreshSmartMoneyHistoryIndicators(env, marketByCode, marketDate, metrics) {
   const storage = env.TGJU_NEWS_KV;
   const now = Date.now();
@@ -895,7 +912,9 @@ async function refreshSmartMoneyHistoryIndicators(env, marketByCode, marketDate,
     const lastAttempt = Date.parse(entry && entry.checkedAt || "");
     const retryDelay = entry && entry.error ? 60 * 60 * 1000 : SMART_MONEY_HISTORY_REFRESH_MS;
     const missingDailySnapshot = entry && !entry.latestDailyDate && !entry.error;
-    if (!entry || missingDailySnapshot || !Number.isFinite(lastAttempt) || now - lastAttempt >= retryDelay) {
+    const marketSessionChanged = Boolean(marketDate && (!entry || entry.latestDailyDate !== marketDate));
+    if (!entry || missingDailySnapshot || marketSessionChanged ||
+        !Number.isFinite(lastAttempt) || now - lastAttempt >= retryDelay) {
       selected.push(code);
       nextCursor = (index + 1) % codes.length;
     }
@@ -1080,7 +1099,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
     });
   }
 
-  const marketDate = [...marketDates].sort().pop() || "";
+  const marketDate = smartMoneyLatestMarketDate(marketDates, clientRows);
   const historyIndicators = await refreshSmartMoneyHistoryIndicators(
     env, marketByCode, marketDate, metrics
   );
@@ -1110,7 +1129,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
     const sellCount = Math.trunc(smartMoneyNumber(smartMoneyFirst(client,
       ["sell_CountI", "sell_I_Count", "sellCountI"], 0)));
     const historical = historyIndicators[code] || {};
-    const historyMatchesMarket = Boolean(quote.marketDate && historical.latestDailyDate === quote.marketDate);
+    const historyMatchesMarket = smartMoneyHistoryMatchesMarket(quote, historical, marketDate);
     const historyForToday = historyMatchesMarket ? historical : {};
     const historyCloseIRR = smartMoneyNumber(historyForToday.latestClose);
     const historyLastIRR = smartMoneyNumber(historyForToday.latestLast);
@@ -1178,7 +1197,7 @@ async function buildSmartMoneyMarketSnapshot(env) {
       lowPriceIRR: currentLowPriceIRR,
       highPriceIRR: currentHighPriceIRR,
       openPriceIRR: currentOpenPriceIRR,
-      technicalDataDate: quote.marketDate || historical.latestDailyDate || null,
+      technicalDataDate: quote.marketDate || marketDate || historical.latestDailyDate || null,
       direction,
       directionLabel,
     };
@@ -1193,14 +1212,14 @@ async function buildSmartMoneyMarketSnapshot(env) {
     if (Number(historical.averageVolume20) > 0 && currentVolume > 0)
       signal.relativeVolume = Math.round((currentVolume / historical.averageVolume20) * 100) / 100;
     if (signal.relativeVolume !== undefined) {
-      signal.relativeVolumeDate = quote.marketDate || historical.latestDailyDate || null;
+      signal.relativeVolumeDate = quote.marketDate || marketDate || historical.latestDailyDate || null;
       relativeVolumeCount++;
     }
     const dailyRange = Number(currentHighPriceIRR) - Number(currentLowPriceIRR);
     if (dailyRange > 0 && Number(currentClosingPriceIRR) > 0) {
       signal.pricePosition = Math.max(0, Math.min(1,
         (Number(currentClosingPriceIRR) - Number(currentLowPriceIRR)) / dailyRange));
-      signal.pricePositionDate = quote.marketDate || historical.latestDailyDate || null;
+      signal.pricePositionDate = quote.marketDate || marketDate || historical.latestDailyDate || null;
       pricePositionCount++;
     }
     if (signal.upperLimitIRR > 0 && signal.lowerLimitIRR > 0) staticThresholdCount++;
@@ -1414,7 +1433,7 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-cloudflare-cron-2026-12-14-r2",
+        build: "smart-money-cloudflare-cron-2026-12-16-r3",
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,
