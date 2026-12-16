@@ -1473,6 +1473,7 @@ export default {
         const fetchedAt = Date.parse(snapshot.fetchedAt || "");
         return new Response(JSON.stringify({
           ...snapshot,
+          workerBuild: "smart-money-cloudflare-cron-2026-12-16-r3",
           stale: !Number.isFinite(fetchedAt) || Date.now() - fetchedAt > 12 * 60 * 1000,
         }), {
           status: 200,
