@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-16T08:54:49.157Z",
+  "updatedAt": "2026-12-16T08:55:48.708Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,8 +10,8 @@ window.__PRICES__ = {
       "change": 2607,
       "changePercent": 0.0006378148614532539,
       "endDateTime": "2026-12-16T12:24:42+03:30",
-      "fetchedAt": "2026-12-16T08:54:49.157Z",
-      "checkedAt": "2026-12-16T08:54:49.157Z",
+      "fetchedAt": "2026-12-16T08:55:48.708Z",
+      "checkedAt": "2026-12-16T08:55:48.708Z",
       "error": null
     },
     "gold": {
@@ -21,25 +21,25 @@ window.__PRICES__ = {
       "price": 33079970,
       "change": 480090,
       "changePercent": 0.014726741325428191,
-      "endDateTime": "2026-12-16T12:24:21+03:30",
-      "fetchedAt": "2026-12-16T08:54:49.157Z",
-      "checkedAt": "2026-12-16T08:54:49.157Z",
+      "endDateTime": "2026-12-16T12:25:30+03:30",
+      "fetchedAt": "2026-12-16T08:55:48.708Z",
+      "checkedAt": "2026-12-16T08:55:48.708Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 911000,
-      "change": 1792,
-      "changePercent": 0.001970946142136893,
-      "endDateTime": "2026-12-16T12:21:27+03:30",
-      "fetchedAt": "2026-12-16T08:51:48.679Z",
-      "checkedAt": "2026-12-16T08:54:49.157Z",
+      "price": 915190,
+      "change": 5982,
+      "changePercent": 0.006579352579387775,
+      "endDateTime": "2026-12-16T12:25:42+03:30",
+      "fetchedAt": "2026-12-16T08:55:48.708Z",
+      "checkedAt": "2026-12-16T08:55:48.708Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-16T08:54:49.157Z",
+  "lastCheckedAt": "2026-12-16T08:55:48.708Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -57,8 +57,8 @@ window.__PRICES__ = {
     {
       "key": "bitumen",
       "ok": true,
-      "price": 911000,
-      "changed": false
+      "price": 915190,
+      "changed": true
     }
   ]
 };
