@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-16T12:07:49.307Z",
+  "updatedAt": "2026-12-16T12:08:49.072Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,21 +9,21 @@ window.__PRICES__ = {
       "price": 4079990,
       "change": -7403,
       "changePercent": -0.0018111789103714764,
-      "endDateTime": "2026-12-16T15:37:04+03:30",
-      "fetchedAt": "2026-12-16T12:07:49.307Z",
-      "checkedAt": "2026-12-16T12:07:49.307Z",
+      "endDateTime": "2026-12-16T15:38:35+03:30",
+      "fetchedAt": "2026-12-16T12:08:49.072Z",
+      "checkedAt": "2026-12-16T12:08:49.072Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33220220,
-      "change": 620340,
-      "changePercent": 0.019028904400875096,
-      "endDateTime": "2026-12-16T15:37:42+03:30",
-      "fetchedAt": "2026-12-16T12:07:49.307Z",
-      "checkedAt": "2026-12-16T12:07:49.307Z",
+      "price": 33220230,
+      "change": 620350,
+      "changePercent": 0.01902921115047049,
+      "endDateTime": "2026-12-16T15:38:24+03:30",
+      "fetchedAt": "2026-12-16T12:08:49.072Z",
+      "checkedAt": "2026-12-16T12:08:49.072Z",
       "error": null
     },
     "bitumen": {
@@ -33,13 +33,13 @@ window.__PRICES__ = {
       "price": 911130,
       "change": 1922,
       "changePercent": 0.0021139277261088773,
-      "endDateTime": "2026-12-16T15:37:18+03:30",
-      "fetchedAt": "2026-12-16T12:07:49.307Z",
-      "checkedAt": "2026-12-16T12:07:49.307Z",
+      "endDateTime": "2026-12-16T15:38:09+03:30",
+      "fetchedAt": "2026-12-16T12:08:49.072Z",
+      "checkedAt": "2026-12-16T12:08:49.072Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-16T12:07:49.307Z",
+  "lastCheckedAt": "2026-12-16T12:08:49.072Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,7 +51,7 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 33220220,
+      "price": 33220230,
       "changed": true
     },
     {
