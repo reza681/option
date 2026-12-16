@@ -689,7 +689,11 @@ function excelImportRows(rows){
   const imported=rows.map((r,i)=>{
     const type=String(pick(r,['نوع دارایی','نوع','type','Type'])).trim();
     const name=String(pick(r,['نام دارایی','نام','نماد','name','Name','symbol'])).trim();
-    const num=v=>Number(String(v??'').replace(/[٬,،\s]/g,''));
+    const num=v=>{
+      const s=String(v??'').trim().replace(/[۰-۹]/g,ch=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(ch))
+        .replace(/[٠-٩]/g,ch=>'٠١٢٣٤٥٦٧٨٩'.indexOf(ch)).replace(/[٬,،\s]/g,'');
+      return s===''?NaN:Number(s);
+    };
     const qty=num(pick(r,['تعداد','مقدار','qty','Qty','quantity']));
     const price=num(pick(r,['قیمت (ریال)','قیمت','قیمت ریال','price','Price']));
     if(!type||!name||!Number.isFinite(qty)||!Number.isFinite(price))throw new Error('ردیف '+(i+2)+' ناقص است؛ نوع، نام، تعداد و قیمت باید معتبر باشند.');
