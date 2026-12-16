@@ -925,6 +925,7 @@ header{flex-wrap:wrap}
         throw new Error(data.error||("دریافت snapshot ناموفق بود؛ HTTP "+response.status));
       if(!Array.isArray(data.signals)||data.signals.length<500)
         throw new Error("snapshot دریافتی ناقص است؛ نسخه قبلی حفظ شد.");
+      data.sourceOrigin="Cloudflare";
       return {data,source:"Cloudflare"};
     }catch(error){
       workerError=error;
@@ -943,6 +944,7 @@ header{flex-wrap:wrap}
       const data=await response.json();
       if(!data.ok||!Array.isArray(data.signals)||data.signals.length<500)
         throw new Error("snapshot mirror ناقص است.");
+      data.sourceOrigin="GitHub mirror";
       return {data,source:"GitHub mirror"};
     }catch(error){
       if(error&&error.name==="AbortError")
@@ -968,12 +970,24 @@ header{flex-wrap:wrap}
         ? new Date(fetched).toLocaleTimeString("fa-IR")
         : "نامشخص";
       const stale=!!data.stale||(Number.isFinite(fetched)&&Date.now()-fetched>12*60*1000);
+      const coverage=data.technicalCoverage||{};
+      const sourceLabel=data.sourceOrigin||result.source||"نامشخص";
+      const buildLabel=data.workerBuild||"در پاسخ گزارش نشده";
+      const coverageLabel=" | پوشش حجم مشکوک: "+fmt(coverage.relativeVolume||0)+
+        " | موقعیت قیمت: "+fmt(coverage.pricePosition||0);
+      const mirrorWarning=sourceLabel==="GitHub mirror"
+        ?" | هشدار: Worker پاسخ نداده؛ داده از فایل پشتیبان GitHub خوانده شده است."
+        :"";
       showStatus(
         "آخرین دریافت از TSETMC: "+timeLabel+
         " | تاریخ بازار: "+dateLabel(data.marketDate)+
+        " | منبع: "+sourceLabel+
+        " | نسخه Worker: "+buildLabel+
+        coverageLabel+
         " | اسکن خودکار Cloudflare هر ۵ دقیقه"+
+        mirrorWarning+
         (stale?" | هشدار: داده بیش از ۱۲ دقیقه به‌روزرسانی نشده است.":""),
-        stale
+        stale||sourceLabel==="GitHub mirror"||!coverage.relativeVolume||!coverage.pricePosition
       );
     }catch(error){
       if(!silent||!currentData){
