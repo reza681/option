@@ -39,7 +39,7 @@ jobs:
                   print("SMART_MONEY_GITHUB_MIRROR_TOKEN:", data.get("smartMoneyGitHubTokenPresent"))
                   if not data.get("ok"):
                       raise SystemExit("Worker health response is not ok")
-                  if data.get("build") != "smart-money-cloudflare-cron-2026-12-14-r2":
+                  if data.get("build") != "smart-money-cloudflare-cron-2026-12-16-r3":
                       print("DEPLOY REQUIRED: publish the current worker.js from the main branch in Cloudflare.")
                       raise SystemExit(0)
                   for name in ("githubTokenConfigured", "turnstileConfigured", "allowedOriginConfigured", "smartMoneyStorageConfigured", "smartMoneyGitHubTokenPresent"):
