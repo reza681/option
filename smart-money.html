@@ -981,6 +981,8 @@ header{flex-wrap:wrap}
       const coverage=data.technicalCoverage||{};
       const sourceLabel=data.sourceOrigin||result.source||"نامشخص";
       const buildLabel=data.workerBuild||"در پاسخ گزارش نشده";
+      const cronLabel=data.smartMoneyCronExpression||"در پاسخ گزارش نشده";
+      const batchLabel=data.historyBatchSize?fmt(data.historyBatchSize):"نامشخص";
       const coverageLabel=" | پوشش حجم مشکوک: "+fmt(coverage.relativeVolume||0)+
         " | موقعیت قیمت: "+fmt(coverage.pricePosition||0);
       const mirrorWarning=sourceLabel==="GitHub mirror"
@@ -991,6 +993,8 @@ header{flex-wrap:wrap}
         " | تاریخ بازار: "+dateLabel(data.marketDate)+
         " | منبع: "+sourceLabel+
         " | نسخه Worker: "+buildLabel+
+        " | Cron پول هوشمند: "+cronLabel+
+        " | دسته تاریخچه: "+batchLabel+" نماد"+
         coverageLabel+
         " | اسکن خودکار Cloudflare هر ۵ دقیقه"+
         mirrorWarning+
