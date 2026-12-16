@@ -57,7 +57,9 @@ jobs:
             source.slice(start, end) +
               "\nglobalThis.calculate = calculateSmartMoneyHistoryIndicators;" +
               "\nglobalThis.latestMarketDate = smartMoneyLatestMarketDate;" +
-              "\nglobalThis.historyMatchesMarket = smartMoneyHistoryMatchesMarket;",
+              "\nglobalThis.historyMatchesMarket = smartMoneyHistoryMatchesMarket;" +
+              "\nglobalThis.first = smartMoneyFirst;" +
+              "\nglobalThis.num = smartMoneyNumber;",
             context
           );
           const rows = Array.from({ length: 60 }, (_, index) => ({
@@ -72,6 +74,12 @@ jobs:
             zTotTran: index + 10,
           }));
           const result = context.calculate(rows, "20260060");
+          if (context.first({ qtottran5j: "123,456" }, ["qTotTran5J"]) !== "123,456") {
+            throw new Error("Case-insensitive TSETMC market-watch field lookup failed");
+          }
+          if (context.num("123,456") !== 123456) {
+            throw new Error("TSETMC string-number normalization failed");
+          }
           const sessionDate = context.latestMarketDate([], [{ dEven: "20261216" }]);
           if (sessionDate !== "20261216") throw new Error("Client-type market date fallback failed");
           if (!context.historyMatchesMarket(
@@ -254,8 +262,8 @@ jobs:
           assert 'GetClientTypeAll' in worker
           assert 'SMART_MONEY_MARKET_KV_KEY' in worker
           assert 'smart-money-market-latest' in worker
-          assert 'smart-money-cloudflare-cron-2026-12-16-r3' in worker
-          assert 'smart-money-cloudflare-cron-2026-12-16-r3' in health
+          assert 'smart-money-cloudflare-cron-2026-12-16-r4' in worker
+          assert 'smart-money-cloudflare-cron-2026-12-16-r4' in health
           assert 'smartMoneyStorageConfigured' in health
           assert 'smartMoneyGitHubTokenPresent' in health
           assert 'smartMoneyStorageConfigured: !!env.TGJU_NEWS_KV' in worker
@@ -274,7 +282,10 @@ jobs:
           assert 'scheduledMinute % 5 === 0' in worker
           assert 'refreshAndStoreSmartMoneyMarket(env)' in worker
           assert 'ClosingPrice/GetClosingPriceDailyList/' in worker
-          assert 'SMART_MONEY_HISTORY_BATCH_SIZE = 60' in worker
+          assert 'SMART_MONEY_HISTORY_BATCH_SIZE = 16' in worker
+          assert 'controller.cron' in worker
+          assert 'cronExpression === "*/5 * * * *"' in worker
+          assert 'smartMoneyCronExpression: "*/5 * * * *"' in worker
           assert 'smartMoneyLatestMarketDate' in worker
           assert 'smartMoneyHistoryMatchesMarket' in worker
           assert 'currentSessionDataPending' in worker
