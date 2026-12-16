@@ -1436,7 +1436,9 @@ export default {
       );
       return;
     }
-    // Preserve the existing one-minute trigger for portfolio prices and TGJU news.
+    // The deployed Cloudflare Worker commonly has only the existing one-minute
+    // Cron trigger. Keep that trigger compatible and run the market scan every
+    // fifth minute from it, rather than silently requiring a second Cron entry.
     if (cronExpression && cronExpression !== "* * * * *") {
       console.warn("Ignoring unrecognized scheduled trigger:", cronExpression);
       return;
@@ -1448,6 +1450,13 @@ export default {
     );
     const scheduledAt = Number(controller && controller.scheduledTime) || Date.now();
     const scheduledMinute = new Date(scheduledAt).getUTCMinutes();
+    if (scheduledMinute % 5 === 0) {
+      ctx.waitUntil(
+        refreshAndStoreSmartMoneyMarket(env).catch(error => {
+          console.error("Scheduled smart-money market scan failed; keeping the previous snapshot:", error);
+        })
+      );
+    }
     if (scheduledMinute % 10 === 0) {
       ctx.waitUntil(
         refreshAndStoreTgjuNews(env).catch(error => {
@@ -1467,8 +1476,9 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-cloudflare-cron-2026-12-16-r4",
-        smartMoneyCronExpression: "*/5 * * * *",
+        build: "smart-money-cloudflare-cron-2026-12-16-r5",
+        smartMoneyCronExpression: "* * * * *",
+        smartMoneyIntervalMinutes: 5,
         historyBatchSize: SMART_MONEY_HISTORY_BATCH_SIZE,
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
@@ -1488,7 +1498,7 @@ export default {
         const fetchedAt = Date.parse(snapshot.fetchedAt || "");
         return new Response(JSON.stringify({
           ...snapshot,
-          workerBuild: "smart-money-cloudflare-cron-2026-12-16-r4",
+          workerBuild: "smart-money-cloudflare-cron-2026-12-16-r5",
           smartMoneyCronExpression: "*/5 * * * *",
           historyBatchSize: SMART_MONEY_HISTORY_BATCH_SIZE,
           stale: !Number.isFinite(fetchedAt) || Date.now() - fetchedAt > 12 * 60 * 1000,
