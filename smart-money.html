@@ -746,10 +746,12 @@ header{flex-wrap:wrap}
     const historyReady=Number(technicalCoverage&&technicalCoverage.relativeVolume)||0;
     const positionReady=Number(technicalCoverage&&technicalCoverage.pricePosition)||0;
     const thresholdReady=Number(technicalCoverage&&technicalCoverage.staticThresholds)||0;
+    const dailyHistoryReady=Number(technicalCoverage&&technicalCoverage.dailyHistoryForMarketDate)||0;
+    const dailyHistoryErrors=Number(technicalCoverage&&technicalCoverage.dailyHistoryErrors)||0;
     $("watchDataStatus").textContent="واچ‌لیست ذخیره‌شده در این مرورگر: "+fmt(watchlist.size)+" نماد | تاریخ بازار: "+dateLabel(data.marketDate)+
       (extendedReady?" | داده‌های تکمیلی TSETMC فعال است.":" | داده‌های تکمیلی قیمت و حجم در snapshot فعلی موجود نیست.")+
       (technicalCoverage
-        ?" | پوشش حجم مشکوک: "+fmt(historyReady)+" نماد | موقعیت قیمت در دامنه روز: "+fmt(positionReady)+" نماد | حدود مجاز قیمت: "+fmt(thresholdReady)+" نماد؛ دریافت تاریخچه به‌صورت چرخشی ادامه دارد."
+        ?" | پوشش حجم مشکوک: "+fmt(historyReady)+" نماد | موقعیت قیمت در دامنه روز: "+fmt(positionReady)+" نماد | تاریخچه هم‌تاریخ بازار: "+fmt(dailyHistoryReady)+" نماد | خطای دریافت تاریخچه: "+fmt(dailyHistoryErrors)+" نماد | حدود مجاز قیمت: "+fmt(thresholdReady)+" نماد."
         :" | Worker فعال قدیمی است؛ برای فیلترهای حجم، تکنیکال، کندل و صف خرید/فروش، نسخه جدید worker.js باید در Cloudflare Deploy شود.");
 
     const columns=watchAvailableColumns().filter(col=>col.base||visibleWatchColumns.has(col.key));
@@ -811,6 +813,8 @@ header{flex-wrap:wrap}
     $("watchTableStatus").textContent="نمایش "+fmt(list.length)+" نماد از "+fmt(data.matchedInstruments||data.signals.length)+
       " نماد | پوشش حجم مشکوک: "+fmt(coverage.relativeVolume||0)+" نماد"+
       " | پوشش موقعیت قیمت: "+fmt(coverage.pricePosition||0)+" نماد"+
+      " | تاریخچه هم‌تاریخ بازار: "+fmt(coverage.dailyHistoryForMarketDate||0)+" نماد"+
+      " | خطای دریافت تاریخچه: "+fmt(coverage.dailyHistoryErrors||0)+" نماد"+
       " | منبع: TSETMC | مرتب‌سازی: با کلیک روی عنوان ستون";
   }
   function applyWatchPreset(preset){
