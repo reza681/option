@@ -753,7 +753,7 @@ async function refreshAndStoreTgjuNews(env) {
 const SMART_MONEY_MARKET_KV_KEY = "smart-money:market:v1";
 const SMART_MONEY_HISTORY_KV_KEY = "smart-money:history-indicators:v1";
 const SMART_MONEY_MARKET_SOURCE = "TSETMC ClientType/GetClientTypeAll + ClosingPrice/GetMarketWatch";
-const SMART_MONEY_HISTORY_BATCH_SIZE = 60;
+const SMART_MONEY_HISTORY_BATCH_SIZE = 16;
 const SMART_MONEY_HISTORY_REFRESH_MS = 20 * 60 * 60 * 1000;
 
 function smartMoneyFirst(row, keys, fallback = null) {
@@ -762,10 +762,16 @@ function smartMoneyFirst(row, keys, fallback = null) {
     const value = row[key];
     if (value !== undefined && value !== null && value !== "") return value;
   }
+  const normalizedKeys = new Set(keys.map(key => String(key).toLowerCase()));
+  for (const [key, value] of Object.entries(row)) {
+    if (normalizedKeys.has(String(key).toLowerCase()) &&
+        value !== undefined && value !== null && value !== "") return value;
+  }
   return fallback;
 }
 function smartMoneyNumber(value, fallback = 0) {
-  const number = Number(value);
+  const normalized = typeof value === "string" ? value.replace(/[\\s,٬]/g, "") : value;
+  const number = Number(normalized);
   return Number.isFinite(number) ? number : fallback;
 }
 function smartMoneyDate(value) {
@@ -1234,9 +1240,11 @@ async function buildSmartMoneyMarketSnapshot(env) {
       relativeVolumeCount++;
     }
     const dailyRange = Number(currentHighPriceIRR) - Number(currentLowPriceIRR);
-    if (dailyRange > 0 && Number(currentClosingPriceIRR) > 0) {
+    const priceForPosition = Number(currentLastPriceIRR) > 0
+      ? Number(currentLastPriceIRR) : Number(currentClosingPriceIRR);
+    if (dailyRange > 0 && priceForPosition > 0) {
       signal.pricePosition = Math.max(0, Math.min(1,
-        (Number(currentClosingPriceIRR) - Number(currentLowPriceIRR)) / dailyRange));
+        (priceForPosition - Number(currentLowPriceIRR)) / dailyRange));
       signal.pricePositionDate = quote.marketDate || marketDate || historical.latestDailyDate || null;
       pricePositionCount++;
     }
@@ -1417,28 +1425,33 @@ async function refreshAndStoreSmartMoneyMarket(env) {
 
 export default {
   async scheduled(controller, env, ctx) {
+    const cronExpression = String(controller && controller.cron || "");
+    // Run the market scan as a separate Cron invocation. This keeps its
+    // TSETMC/GitHub subrequests separate from the existing portfolio price job.
+    if (cronExpression === "*/5 * * * *") {
+      ctx.waitUntil(
+        refreshAndStoreSmartMoneyMarket(env).catch(error => {
+          console.error("Scheduled smart-money market scan failed; keeping the previous snapshot:", error);
+        })
+      );
+      return;
+    }
+    // Preserve the existing one-minute trigger for portfolio prices and TGJU news.
+    if (cronExpression && cronExpression !== "* * * * *") {
+      console.warn("Ignoring unrecognized scheduled trigger:", cronExpression);
+      return;
+    }
     ctx.waitUntil(
       runScheduledRahavardUpdate(env).catch(error => {
         console.error("Scheduled Rahavard price update failed:", error);
       })
     );
-    // The existing one-minute price cron also refreshes headlines on each
-    // ten-minute UTC boundary, so no additional Cron Trigger is required.
     const scheduledAt = Number(controller && controller.scheduledTime) || Date.now();
     const scheduledMinute = new Date(scheduledAt).getUTCMinutes();
     if (scheduledMinute % 10 === 0) {
       ctx.waitUntil(
         refreshAndStoreTgjuNews(env).catch(error => {
           console.error("Scheduled TGJU news refresh failed; keeping the last cached headlines:", error);
-        })
-      );
-    }
-    // The existing one-minute cron computes the whole-market real-person flow
-    // every five minutes and persists the compact snapshot in the existing KV.
-    if (scheduledMinute % 5 === 0) {
-      ctx.waitUntil(
-        refreshAndStoreSmartMoneyMarket(env).catch(error => {
-          console.error("Scheduled smart-money market scan failed; keeping the previous snapshot:", error);
         })
       );
     }
@@ -1454,7 +1467,9 @@ export default {
       return json({
         ok: true,
         service: "smart-money",
-        build: "smart-money-cloudflare-cron-2026-12-16-r3",
+        build: "smart-money-cloudflare-cron-2026-12-16-r4",
+        smartMoneyCronExpression: "*/5 * * * *",
+        historyBatchSize: SMART_MONEY_HISTORY_BATCH_SIZE,
         githubTokenConfigured: String(env.GITHUB_TOKEN || "").trim().length >= 20,
         turnstileConfigured: String(env.TURNSTILE_SECRET_KEY || "").trim().length >= 20,
         allowedOriginConfigured: !!allowedOrigin,
@@ -1473,7 +1488,9 @@ export default {
         const fetchedAt = Date.parse(snapshot.fetchedAt || "");
         return new Response(JSON.stringify({
           ...snapshot,
-          workerBuild: "smart-money-cloudflare-cron-2026-12-16-r3",
+          workerBuild: "smart-money-cloudflare-cron-2026-12-16-r4",
+          smartMoneyCronExpression: "*/5 * * * *",
+          historyBatchSize: SMART_MONEY_HISTORY_BATCH_SIZE,
           stale: !Number.isFinite(fetchedAt) || Date.now() - fetchedAt > 12 * 60 * 1000,
         }), {
           status: 200,
