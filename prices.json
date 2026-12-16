@@ -1,28 +1,28 @@
 {
-  "updatedAt": "2026-12-16T09:52:48.701Z",
+  "updatedAt": "2026-12-16T09:53:48.836Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4079900,
-      "change": -7493,
-      "changePercent": -0.0018331978353928777,
-      "endDateTime": "2026-12-16T13:21:01+03:30",
-      "fetchedAt": "2026-12-16T09:52:48.701Z",
-      "checkedAt": "2026-12-16T09:52:48.701Z",
+      "price": 4079730,
+      "change": -7663,
+      "changePercent": -0.0018747891382110797,
+      "endDateTime": "2026-12-16T13:23:37+03:30",
+      "fetchedAt": "2026-12-16T09:53:48.836Z",
+      "checkedAt": "2026-12-16T09:53:48.836Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33084980,
-      "change": 485100,
-      "changePercent": 0.01488042287272223,
-      "endDateTime": "2026-12-16T13:22:24+03:30",
-      "fetchedAt": "2026-12-16T09:52:48.701Z",
-      "checkedAt": "2026-12-16T09:52:48.701Z",
+      "price": 33100000,
+      "change": 500120,
+      "changePercent": 0.015341160765008952,
+      "endDateTime": "2026-12-16T13:23:45+03:30",
+      "fetchedAt": "2026-12-16T09:53:48.836Z",
+      "checkedAt": "2026-12-16T09:53:48.836Z",
       "error": null
     },
     "bitumen": {
@@ -34,23 +34,23 @@
       "changePercent": 0.010769812848105164,
       "endDateTime": "2026-12-16T13:15:18+03:30",
       "fetchedAt": "2026-12-16T09:45:48.664Z",
-      "checkedAt": "2026-12-16T09:52:48.701Z",
+      "checkedAt": "2026-12-16T09:53:48.836Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-16T09:52:48.701Z",
+  "lastCheckedAt": "2026-12-16T09:53:48.836Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4079900,
+      "price": 4079730,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 33084980,
+      "price": 33100000,
       "changed": true
     },
     {
