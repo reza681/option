@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-16T14:17:48.927Z",
+  "updatedAt": "2026-12-16T14:18:49.007Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,9 +9,9 @@ window.__PRICES__ = {
       "price": 4070000,
       "change": -17393,
       "changePercent": -0.004255279587747006,
-      "endDateTime": "2026-12-16T17:47:43+03:30",
-      "fetchedAt": "2026-12-16T14:17:48.927Z",
-      "checkedAt": "2026-12-16T14:17:48.927Z",
+      "endDateTime": "2026-12-16T17:48:41+03:30",
+      "fetchedAt": "2026-12-16T14:18:49.007Z",
+      "checkedAt": "2026-12-16T14:18:49.007Z",
       "error": null
     },
     "gold": {
@@ -21,25 +21,25 @@ window.__PRICES__ = {
       "price": 33275000,
       "change": 675120,
       "changePercent": 0.020709278684461416,
-      "endDateTime": "2026-12-16T17:47:35+03:30",
-      "fetchedAt": "2026-12-16T14:17:48.927Z",
-      "checkedAt": "2026-12-16T14:17:48.927Z",
+      "endDateTime": "2026-12-16T17:48:35+03:30",
+      "fetchedAt": "2026-12-16T14:18:49.007Z",
+      "checkedAt": "2026-12-16T14:18:49.007Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 911040,
-      "change": 1832,
-      "changePercent": 0.002014940475666734,
-      "endDateTime": "2026-12-16T17:47:38+03:30",
-      "fetchedAt": "2026-12-16T14:17:48.927Z",
-      "checkedAt": "2026-12-16T14:17:48.927Z",
+      "price": 916790,
+      "change": 7582,
+      "changePercent": 0.00833912592058143,
+      "endDateTime": "2026-12-16T17:48:21+03:30",
+      "fetchedAt": "2026-12-16T14:18:49.007Z",
+      "checkedAt": "2026-12-16T14:18:49.007Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-16T14:17:48.927Z",
+  "lastCheckedAt": "2026-12-16T14:18:49.007Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -57,7 +57,7 @@ window.__PRICES__ = {
     {
       "key": "bitumen",
       "ok": true,
-      "price": 911040,
+      "price": 916790,
       "changed": true
     }
   ]
