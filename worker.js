@@ -912,8 +912,13 @@ async function refreshSmartMoneyHistoryIndicators(env, marketByCode, marketDate,
     const lastAttempt = Date.parse(entry && entry.checkedAt || "");
     const retryDelay = entry && entry.error ? 60 * 60 * 1000 : SMART_MONEY_HISTORY_REFRESH_MS;
     const missingDailySnapshot = entry && !entry.latestDailyDate && !entry.error;
-    const marketSessionChanged = Boolean(marketDate && (!entry || entry.latestDailyDate !== marketDate));
-    if (!entry || missingDailySnapshot || marketSessionChanged ||
+    const newMarketSession = Boolean(marketDate && entry && entry.requestedMarketDate !== marketDate);
+    const currentSessionDataPending = Boolean(
+      marketDate && entry && entry.requestedMarketDate === marketDate &&
+      entry.latestDailyDate !== marketDate && Number.isFinite(lastAttempt) &&
+      now - lastAttempt >= 60 * 60 * 1000
+    );
+    if (!entry || missingDailySnapshot || newMarketSession || currentSessionDataPending ||
         !Number.isFinite(lastAttempt) || now - lastAttempt >= retryDelay) {
       selected.push(code);
       nextCursor = (index + 1) % codes.length;
@@ -961,12 +966,18 @@ async function refreshSmartMoneyHistoryIndicators(env, marketByCode, marketDate,
           if (Number(previous.upperLimitIRR) > 0) indicators.upperLimitIRR = previous.upperLimitIRR;
           if (Number(previous.lowerLimitIRR) > 0) indicators.lowerLimitIRR = previous.lowerLimitIRR;
         }
-        state.indicators[code] = { ...indicators, checkedAt: new Date().toISOString() };
+        state.indicators[code] = {
+          ...indicators,
+          requestedMarketDate: marketDate || entry && entry.requestedMarketDate || "",
+          checkedAt: new Date().toISOString(),
+          error: "",
+        };
         succeeded++;
       } catch (error) {
         const previous = state.indicators[code] || {};
         state.indicators[code] = {
           ...previous,
+          requestedMarketDate: marketDate || previous.requestedMarketDate || "",
           checkedAt: new Date().toISOString(),
           error: String(error && error.message || error).slice(0, 180),
         };
@@ -1103,6 +1114,13 @@ async function buildSmartMoneyMarketSnapshot(env) {
   const historyIndicators = await refreshSmartMoneyHistoryIndicators(
     env, marketByCode, marketDate, metrics
   );
+  const historyEntries = Object.values(historyIndicators).filter(item =>
+    item && typeof item === "object" && (item.latestDailyDate || item.error || item.checkedAt)
+  );
+  const historyForMarketDateCount = historyEntries.filter(item =>
+    marketDate && item.latestDailyDate === marketDate
+  ).length;
+  const historyErrorCount = historyEntries.filter(item => item.error).length;
   const calculationStarted = performance.now();
   const signals = [];
   let relativeVolumeCount = 0, pricePositionCount = 0, ma60Count = 0, macdCount = 0, ichimokuCount = 0, staticThresholdCount = 0;
@@ -1283,6 +1301,9 @@ async function buildSmartMoneyMarketSnapshot(env) {
       macd: macdCount,
       ichimoku: ichimokuCount,
       staticThresholds: staticThresholdCount,
+      dailyHistoryStored: historyEntries.length,
+      dailyHistoryForMarketDate: historyForMarketDateCount,
+      dailyHistoryErrors: historyErrorCount,
       refreshBatchSize: SMART_MONEY_HISTORY_BATCH_SIZE,
     },
     signals,
