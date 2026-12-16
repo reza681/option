@@ -542,16 +542,24 @@ header{flex-wrap:wrap}
   function marketFilterHasFields(item, fields){
     return fields.every(field => item[field] !== undefined && item[field] !== null && item[field] !== "" && Number.isFinite(Number(item[field])));
   }
-  function marketFilterIsReady(key, list){
+  function marketFilterIsReady(key, list, snapshot){
     if(key==="all") return {ready:true,availableCount:list.length};
     const filter=MARKET_FILTERS[key];
     if(!filter) return {ready:false,availableCount:0,reason:"فیلتر شناخته نشد."};
     const availableCount=list.filter(item=>marketFilterHasFields(item,filter.required)).length;
     if(availableCount>0) return {ready:true,availableCount};
     const missing=filter.required.join("، ");
+    const build=snapshot&&snapshot.workerBuild?String(snapshot.workerBuild):"نامشخص";
+    const source=snapshot&&snapshot.sourceOrigin?String(snapshot.sourceOrigin):"نامشخص";
+    const coverage=snapshot&&snapshot.technicalCoverage?snapshot.technicalCoverage:null;
+    const relative=coverage?Number(coverage.relativeVolume)||0:0;
+    const position=coverage?Number(coverage.pricePosition)||0:0;
+    const diagnostic=build!=="نامشخص"
+      ?"نسخهٔ پاسخ‌گو: "+build+"؛ پوشش حجم: "+fmt(relative)+"، پوشش موقعیت قیمت: "+fmt(position)+"."
+      :"نسخهٔ Worker در snapshot مشخص نیست؛ منبع داده: "+source+".";
     return {
       ready:false,availableCount:0,
-      reason:"دادهٔ لازم برای این فیلتر از Worker دریافت نشده است ("+missing+"). نسخهٔ جدید Worker باید در Cloudflare مستقر شود؛ تا آن زمان نتیجهٔ ساختگی نمایش داده نمی‌شود."
+      reason:"دادهٔ لازم برای این فیلتر در snapshot فعلی موجود نیست ("+missing+"). "+diagnostic+" نتیجهٔ ساختگی نمایش داده نمی‌شود."
     };
   }
   function candleParts(item){
@@ -714,7 +722,7 @@ header{flex-wrap:wrap}
       filterStatus.classList.remove("warning");
     }else{
       const meta=MARKET_FILTERS[activeMarketFilter];
-      const ready=marketFilterIsReady(activeMarketFilter,data.signals);
+      const ready=marketFilterIsReady(activeMarketFilter,data.signals,data);
       filterStatus.textContent=meta.label+" — "+(ready.ready
         ?meta.note+" | دادهٔ معتبر برای "+fmt(ready.availableCount)+" نماد موجود است."
         :ready.reason);
