@@ -191,8 +191,7 @@ CORS به‌تنهایی کنترل دسترسی نیست؛ به همین دلی
 4. مقدارهای موجود را حفظ کنید: `GITHUB_TOKEN`، `TURNSTILE_SECRET_KEY` و `ALLOWED_ORIGIN=https://reza681.github.io`.
 5. در **Settings → Bindings** بررسی کنید KV Namespace با نام متغیر `TGJU_NEWS_KV` متصل باشد. اگر قبلاً برای نوار اخبار TGJU همین Binding را ساخته‌اید، همان را نگه دارید و KV جدید نسازید. اگر متصل نیست، آن را به همان Namespace اخبار وصل کنید.
 
-پس از Deploy، نسخهٔ سلامت Worker باید مقدار `build=smart-money-cloudflare-cron-2026-12-16-r4` و `smartMoneyCronExpression=*/
- * * * *` را نشان دهد. دو مقدار `smartMoneyStorageConfigured=true` و `smartMoneyGitHubTokenPresent=true` نیز باید فعال باشند. مقدار دوم فقط وجود Secret را تأیید می‌کند؛ مجوز `Contents: Read and write` هم باید برای مخزن `option` فعال باشد. پس از اضافه‌شدن Cron دوم، اولین snapshot در نوبت پنج‌دقیقه‌ای بعدی ساخته می‌شود و پوشش تاریخچه تدریجی افزایش می‌یابد.
+پس از Deploy، نسخهٔ سلامت Worker باید مقدار `build=smart-money-cloudflare-cron-2026-12-16-r4` و `smartMoneyCronExpression` با مقدار `*/5 * * * *` را نشان دهد. دو مقدار `smartMoneyStorageConfigured=true` و `smartMoneyGitHubTokenPresent=true` نیز باید فعال باشند. مقدار دوم فقط وجود Secret را تأیید می‌کند؛ مجوز `Contents: Read and write` هم باید برای مخزن `option` فعال باشد. پس از اضافه‌شدن Cron دوم، اولین snapshot در نوبت پنج‌دقیقه‌ای بعدی ساخته می‌شود و پوشش تاریخچه تدریجی افزایش می‌یابد.
 
 ### کنترل دریافت
 - صفحه: `https://reza681.github.io/option/smart-money-20261206.html?v=20261208-7`
