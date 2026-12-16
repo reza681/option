@@ -685,27 +685,40 @@ function excelBool(v){
   return ['بله','بلی','yes','true','1','دستی','فروش'].includes(String(v??'').trim().toLowerCase());
 }
 function excelImportRows(rows){
-  const pick=(r,keys)=>{for(const k of keys)if(r[k]!==undefined&&r[k]!==null&&String(r[k]).trim()!=='')return r[k];return '';};
-  const imported=rows.map((r,i)=>{
-    const type=String(pick(r,['نوع دارایی','نوع','type','Type'])).trim();
-    const name=String(pick(r,['نام دارایی','نام','نماد','name','Name','symbol'])).trim();
+  // عنوان ستون‌ها در فایل‌های فارسی ممکن است نیم‌فاصله، ي/ی، ك/ک یا فاصله نامرئی داشته باشد.
+  const norm=s=>String(s??'').normalize('NFKC').replace(/[\u200c\u200e\u200f\ufeff\s]/g,'')
+    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[()（）]/g,'').toLowerCase();
+  const pick=(r,keys)=>{
+    const wanted=keys.map(norm);
+    for(const [k,v] of Object.entries(r))if(wanted.includes(norm(k))&&v!==undefined&&v!==null&&String(v).trim()!=='')return v;
+    return '';
+  };
+  const clean=rows.filter(r=>r&&Object.values(r).some(v=>String(v??'').trim()!==''));
+  const imported=clean.map((r,i)=>{
+    const type=String(pick(r,['نوع دارایی','نوع','type','asset type'])).trim();
+    const name=String(pick(r,['نام دارایی','نام','نماد','name','symbol'])).trim();
     const num=v=>{
       const s=String(v??'').trim().replace(/[۰-۹]/g,ch=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(ch))
         .replace(/[٠-٩]/g,ch=>'٠١٢٣٤٥٦٧٨٩'.indexOf(ch)).replace(/[٬,،\s]/g,'');
       return s===''?NaN:Number(s);
     };
-    const qty=num(pick(r,['تعداد','مقدار','qty','Qty','quantity']));
-    const price=num(pick(r,['قیمت (ریال)','قیمت','قیمت ریال','price','Price']));
-    if(!type||!name||!Number.isFinite(qty)||!Number.isFinite(price))throw new Error('ردیف '+(i+2)+' ناقص است؛ نوع، نام، تعداد و قیمت باید معتبر باشند.');
+    const qty=num(pick(r,['تعداد','مقدار','qty','quantity']));
+    const price=num(pick(r,['قیمت (ریال)','قیمت','قیمت ریال','price']));
+    const missing=[];
+    if(!type)missing.push('نوع دارایی');
+    if(!name)missing.push('نام دارایی');
+    if(!Number.isFinite(qty))missing.push('تعداد');
+    if(!Number.isFinite(price))missing.push('قیمت');
+    if(missing.length)throw new Error('ردیف داده شماره '+(i+1)+'؛ ستون‌های نامعتبر یا تشخیص‌داده‌نشده: '+missing.join('، ')+'. عنوان ستون‌ها را تغییر ندهید؛ فایل نمونه خروجی برنامه نیز قابل استفاده است.');
     const d={type,name,qty,price};
-    if(excelBool(pick(r,['قیمت دستی','دستی','manual','Manual'])))d.auto=false;
-    if(excelBool(pick(r,['موقعیت فروش','فروش','short','Short'])))d.sign=-1;
-    const rv=pick(r,['شناسه ره‌آورد','شناسه رهآورد','rv','RV']);if(rv!==''&&Number.isFinite(Number(rv)))d.rv=Number(rv);
-    if(excelBool(pick(r,['وجه نقد','نقد','cash','Cash'])))d.cash=true;
+    if(excelBool(pick(r,['قیمت دستی','دستی','manual'])))d.auto=false;
+    if(excelBool(pick(r,['موقعیت فروش','فروش','short'])))d.sign=-1;
+    const rv=pick(r,['شناسه ره‌آورد','شناسه رهآورد','شناسه ره اورد','rv']);if(rv!==''&&Number.isFinite(num(rv)))d.rv=num(rv);
+    if(excelBool(pick(r,['وجه نقد','نقد','cash'])))d.cash=true;
     if(d.cash)d.auto=false;
     if(RV[d.name]&&!d.rv){d.rv=RV[d.name];if(d.auto!==false)d.auto=true;}
     return d;
-  }).filter(d=>d.name);
+  });
   if(!imported.length)throw new Error('هیچ دارایی معتبری در فایل پیدا نشد.');
   return imported;
 }
