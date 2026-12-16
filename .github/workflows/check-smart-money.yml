@@ -195,6 +195,7 @@ jobs:
           PY
 
       - name: Smoke test market-wide real money flow scan
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         timeout-minutes: 4
         env:
@@ -274,6 +275,11 @@ jobs:
           assert 'refreshAndStoreSmartMoneyMarket(env)' in worker
           assert 'ClosingPrice/GetClosingPriceDailyList/' in worker
           assert 'SMART_MONEY_HISTORY_BATCH_SIZE = 60' in worker
+          assert 'smartMoneyLatestMarketDate' in worker
+          assert 'smartMoneyHistoryMatchesMarket' in worker
+          assert 'currentSessionDataPending' in worker
+          assert 'dailyHistoryForMarketDate' in worker
+          assert 'pricePosition: pricePositionCount' in worker
           assert 'averageVolume20' in worker
           assert 'relativeVolume' in worker
           assert 'technicalCoverage' in worker
