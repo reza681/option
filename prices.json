@@ -10,7 +10,7 @@
       "changePercent": -0.004257726134971607,
       "endDateTime": "2026-12-16T17:59:57+03:30",
       "fetchedAt": "2026-12-16T14:30:48.936Z",
-      "checkedAt": "2026-12-17T15:32:48.679Z",
+      "checkedAt": "2026-12-17T15:33:49.264Z",
       "error": null
     },
     "gold": {
@@ -22,7 +22,7 @@
       "changePercent": 0.022089038364558396,
       "endDateTime": "2026-12-16T17:59:58+03:30",
       "fetchedAt": "2026-12-16T14:30:48.936Z",
-      "checkedAt": "2026-12-17T15:32:48.679Z",
+      "checkedAt": "2026-12-17T15:33:49.264Z",
       "error": null
     },
     "bitumen": {
@@ -34,11 +34,11 @@
       "changePercent": 0.001970946142136893,
       "endDateTime": "2026-12-16T17:59:59+03:30",
       "fetchedAt": "2026-12-16T14:30:48.936Z",
-      "checkedAt": "2026-12-17T15:32:48.679Z",
+      "checkedAt": "2026-12-17T15:33:49.264Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-17T15:32:48.679Z",
+  "lastCheckedAt": "2026-12-17T15:33:49.264Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
