@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T08:09:48.737Z",
+  "updatedAt": "2026-12-19T08:07:48.699Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,7 +10,7 @@
       "changePercent": 0.0032819697705564633,
       "endDateTime": "2026-12-17T18:09:39+03:30",
       "fetchedAt": "2026-12-19T07:44:48.667Z",
-      "checkedAt": "2026-12-19T08:16:48.932Z",
+      "checkedAt": "2026-12-19T08:17:48.785Z",
       "error": null
     },
     "gold": {
@@ -22,7 +22,7 @@
       "changePercent": 0.00838281141710011,
       "endDateTime": "2026-12-17T18:00:00+03:30",
       "fetchedAt": "2026-12-19T07:39:48.695Z",
-      "checkedAt": "2026-12-19T08:16:48.932Z",
+      "checkedAt": "2026-12-19T08:17:48.785Z",
       "error": null
     },
     "bitumen": {
@@ -33,12 +33,12 @@
       "change": 11479,
       "changePercent": 0.012579574383212914,
       "endDateTime": "2026-12-17T18:34:45+03:30",
-      "fetchedAt": "2026-12-19T08:09:48.737Z",
-      "checkedAt": "2026-12-19T08:16:48.932Z",
+      "fetchedAt": "2026-12-19T08:07:48.699Z",
+      "checkedAt": "2026-12-19T08:17:48.785Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-19T08:16:48.932Z",
+  "lastCheckedAt": "2026-12-19T08:17:48.785Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
