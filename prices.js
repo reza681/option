@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-19T10:12:49.037Z",
+  "updatedAt": "2026-12-19T10:13:48.794Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,20 +10,20 @@ window.__PRICES__ = {
       "change": -81386,
       "changePercent": -0.019843632584850997,
       "endDateTime": "2026-12-19T13:42:40+03:30",
-      "fetchedAt": "2026-12-19T10:12:49.037Z",
-      "checkedAt": "2026-12-19T10:12:49.037Z",
+      "fetchedAt": "2026-12-19T10:13:48.794Z",
+      "checkedAt": "2026-12-19T10:13:48.794Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33004020,
-      "change": -356737,
-      "changePercent": -0.010693312504869119,
-      "endDateTime": "2026-12-19T13:41:26+03:30",
-      "fetchedAt": "2026-12-19T10:11:48.741Z",
-      "checkedAt": "2026-12-19T10:12:49.037Z",
+      "price": 33070000,
+      "change": -290757,
+      "changePercent": -0.008715539638384106,
+      "endDateTime": "2026-12-19T13:43:43+03:30",
+      "fetchedAt": "2026-12-19T10:13:48.794Z",
+      "checkedAt": "2026-12-19T10:13:48.794Z",
       "error": null
     },
     "bitumen": {
@@ -33,13 +33,13 @@ window.__PRICES__ = {
       "price": 930000,
       "change": 18188,
       "changePercent": 0.01994709435717012,
-      "endDateTime": "2026-12-19T13:42:25+03:30",
-      "fetchedAt": "2026-12-19T10:12:49.037Z",
-      "checkedAt": "2026-12-19T10:12:49.037Z",
+      "endDateTime": "2026-12-19T13:42:49+03:30",
+      "fetchedAt": "2026-12-19T10:13:48.794Z",
+      "checkedAt": "2026-12-19T10:13:48.794Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-19T10:12:49.037Z",
+  "lastCheckedAt": "2026-12-19T10:13:48.794Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,8 +51,8 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 33004020,
-      "changed": false
+      "price": 33070000,
+      "changed": true
     },
     {
       "key": "bitumen",
