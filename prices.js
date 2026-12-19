@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-19T14:15:48.669Z",
+  "updatedAt": "2026-12-19T14:16:49.017Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,21 +9,21 @@ window.__PRICES__ = {
       "price": 3980700,
       "change": -120666,
       "changePercent": -0.02942092951470315,
-      "endDateTime": "2026-12-19T17:45:41+03:30",
-      "fetchedAt": "2026-12-19T14:15:48.669Z",
-      "checkedAt": "2026-12-19T14:15:48.669Z",
+      "endDateTime": "2026-12-19T17:46:16+03:30",
+      "fetchedAt": "2026-12-19T14:16:49.017Z",
+      "checkedAt": "2026-12-19T14:16:49.017Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32590000,
-      "change": -770757,
-      "changePercent": -0.023103702353037135,
-      "endDateTime": "2026-12-19T17:45:33+03:30",
-      "fetchedAt": "2026-12-19T14:15:48.669Z",
-      "checkedAt": "2026-12-19T14:15:48.669Z",
+      "price": 32540000,
+      "change": -820757,
+      "changePercent": -0.024602469302480157,
+      "endDateTime": "2026-12-19T17:46:44+03:30",
+      "fetchedAt": "2026-12-19T14:16:49.017Z",
+      "checkedAt": "2026-12-19T14:16:49.017Z",
       "error": null
     },
     "bitumen": {
@@ -35,11 +35,11 @@ window.__PRICES__ = {
       "changePercent": -0.007448903940724623,
       "endDateTime": "2026-12-19T17:42:53+03:30",
       "fetchedAt": "2026-12-19T14:15:48.669Z",
-      "checkedAt": "2026-12-19T14:15:48.669Z",
+      "checkedAt": "2026-12-19T14:16:49.017Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-19T14:15:48.669Z",
+  "lastCheckedAt": "2026-12-19T14:16:49.017Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,14 +51,14 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 32590000,
+      "price": 32540000,
       "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
       "price": 905020,
-      "changed": true
+      "changed": false
     }
   ]
 };
