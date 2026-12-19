@@ -1,16 +1,16 @@
 {
-  "updatedAt": "2026-12-19T11:08:48.742Z",
+  "updatedAt": "2026-12-19T11:09:48.666Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4020000,
-      "change": -81366,
-      "changePercent": -0.019838756160752296,
-      "endDateTime": "2026-12-19T14:38:28+03:30",
-      "fetchedAt": "2026-12-19T11:08:48.742Z",
-      "checkedAt": "2026-12-19T11:08:48.742Z",
+      "price": 4024900,
+      "change": -76466,
+      "changePercent": -0.018644032256570128,
+      "endDateTime": "2026-12-19T14:39:44+03:30",
+      "fetchedAt": "2026-12-19T11:09:48.666Z",
+      "checkedAt": "2026-12-19T11:09:48.666Z",
       "error": null
     },
     "gold": {
@@ -21,8 +21,8 @@
       "change": -380757,
       "changePercent": -0.011413320147381547,
       "endDateTime": "2026-12-19T14:36:02+03:30",
-      "fetchedAt": "2026-12-19T11:08:48.742Z",
-      "checkedAt": "2026-12-19T11:08:48.742Z",
+      "fetchedAt": "2026-12-19T11:09:48.666Z",
+      "checkedAt": "2026-12-19T11:09:48.666Z",
       "error": null
     },
     "bitumen": {
@@ -33,18 +33,18 @@
       "change": 18168,
       "changePercent": 0.01992516001105491,
       "endDateTime": "2026-12-19T14:35:51+03:30",
-      "fetchedAt": "2026-12-19T11:08:48.742Z",
-      "checkedAt": "2026-12-19T11:08:48.742Z",
+      "fetchedAt": "2026-12-19T11:09:48.666Z",
+      "checkedAt": "2026-12-19T11:09:48.666Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-19T11:08:48.742Z",
+  "lastCheckedAt": "2026-12-19T11:09:48.666Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4020000,
+      "price": 4024900,
       "changed": true
     },
     {
