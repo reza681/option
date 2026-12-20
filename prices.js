@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-20T11:53:48.820Z",
+  "updatedAt": "2026-12-20T11:54:48.816Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,21 +9,21 @@ window.__PRICES__ = {
       "price": 3969980,
       "change": -43998,
       "changePercent": -0.010961196100227754,
-      "endDateTime": "2026-12-20T15:23:24+03:30",
-      "fetchedAt": "2026-12-20T11:53:48.820Z",
-      "checkedAt": "2026-12-20T11:53:48.820Z",
+      "endDateTime": "2026-12-20T15:24:44+03:30",
+      "fetchedAt": "2026-12-20T11:54:48.816Z",
+      "checkedAt": "2026-12-20T11:54:48.816Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32150260,
-      "change": -924738,
-      "changePercent": -0.027958822552309755,
-      "endDateTime": "2026-12-20T15:23:43+03:30",
-      "fetchedAt": "2026-12-20T11:53:48.820Z",
-      "checkedAt": "2026-12-20T11:53:48.820Z",
+      "price": 32150090,
+      "change": -924908,
+      "changePercent": -0.027963962386331816,
+      "endDateTime": "2026-12-20T15:24:47+03:30",
+      "fetchedAt": "2026-12-20T11:54:48.816Z",
+      "checkedAt": "2026-12-20T11:54:48.816Z",
       "error": null
     },
     "bitumen": {
@@ -34,12 +34,12 @@ window.__PRICES__ = {
       "change": -20628,
       "changePercent": -0.02230710003373965,
       "endDateTime": "2026-12-20T15:22:53+03:30",
-      "fetchedAt": "2026-12-20T11:53:48.820Z",
-      "checkedAt": "2026-12-20T11:53:48.820Z",
+      "fetchedAt": "2026-12-20T11:54:48.816Z",
+      "checkedAt": "2026-12-20T11:54:48.816Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-20T11:53:48.820Z",
+  "lastCheckedAt": "2026-12-20T11:54:48.816Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,7 +51,7 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 32150260,
+      "price": 32150090,
       "changed": true
     },
     {
