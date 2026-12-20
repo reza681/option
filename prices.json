@@ -1,63 +1,63 @@
 {
-  "updatedAt": "2026-12-20T11:48:48.702Z",
+  "updatedAt": "2026-12-20T11:49:48.829Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3969980,
-      "change": -43998,
-      "changePercent": -0.010961196100227754,
-      "endDateTime": "2026-12-20T15:17:30+03:30",
-      "fetchedAt": "2026-12-20T11:48:48.702Z",
-      "checkedAt": "2026-12-20T11:48:48.702Z",
+      "price": 3965600,
+      "change": -48378,
+      "changePercent": -0.012052382947788952,
+      "endDateTime": "2026-12-20T15:19:22+03:30",
+      "fetchedAt": "2026-12-20T11:49:48.829Z",
+      "checkedAt": "2026-12-20T11:49:48.829Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32160000,
-      "change": -914998,
-      "changePercent": -0.027664340297163435,
-      "endDateTime": "2026-12-20T15:17:34+03:30",
-      "fetchedAt": "2026-12-20T11:48:48.702Z",
-      "checkedAt": "2026-12-20T11:48:48.702Z",
+      "price": 32159990,
+      "change": -915008,
+      "changePercent": -0.027664642640341203,
+      "endDateTime": "2026-12-20T15:19:27+03:30",
+      "fetchedAt": "2026-12-20T11:49:48.829Z",
+      "checkedAt": "2026-12-20T11:49:48.829Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 904090,
-      "change": -20638,
-      "changePercent": -0.02231791402444827,
-      "endDateTime": "2026-12-20T15:11:14+03:30",
-      "fetchedAt": "2026-12-20T11:43:48.777Z",
-      "checkedAt": "2026-12-20T11:48:48.702Z",
+      "price": 900840,
+      "change": -23888,
+      "changePercent": -0.025832461004749504,
+      "endDateTime": "2026-12-20T15:19:23+03:30",
+      "fetchedAt": "2026-12-20T11:49:48.829Z",
+      "checkedAt": "2026-12-20T11:49:48.829Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-20T11:48:48.702Z",
+  "lastCheckedAt": "2026-12-20T11:49:48.829Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3969980,
+      "price": 3965600,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 32160000,
+      "price": 32159990,
       "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 904090,
-      "changed": false
+      "price": 900840,
+      "changed": true
     }
   ]
 }
