@@ -1,16 +1,16 @@
 {
-  "updatedAt": "2026-12-20T11:57:48.710Z",
+  "updatedAt": "2026-12-20T11:59:48.872Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3965630,
-      "change": -48348,
-      "changePercent": -0.01204490906527141,
-      "endDateTime": "2026-12-20T15:26:42+03:30",
-      "fetchedAt": "2026-12-20T11:57:48.710Z",
-      "checkedAt": "2026-12-20T11:58:48.830Z",
+      "price": 3969940,
+      "change": -44038,
+      "changePercent": -0.01097116127691781,
+      "endDateTime": "2026-12-20T15:29:38+03:30",
+      "fetchedAt": "2026-12-20T11:59:48.872Z",
+      "checkedAt": "2026-12-20T11:59:48.872Z",
       "error": null
     },
     "gold": {
@@ -22,30 +22,30 @@
       "changePercent": -0.02796668347493173,
       "endDateTime": "2026-12-20T15:27:43+03:30",
       "fetchedAt": "2026-12-20T11:57:48.710Z",
-      "checkedAt": "2026-12-20T11:58:48.830Z",
+      "checkedAt": "2026-12-20T11:59:48.872Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 900000,
-      "change": -24728,
-      "changePercent": -0.026740836224273517,
-      "endDateTime": "2026-12-20T15:25:13+03:30",
-      "fetchedAt": "2026-12-20T11:57:48.710Z",
-      "checkedAt": "2026-12-20T11:58:48.830Z",
+      "price": 904100,
+      "change": -20628,
+      "changePercent": -0.02230710003373965,
+      "endDateTime": "2026-12-20T15:29:21+03:30",
+      "fetchedAt": "2026-12-20T11:59:48.872Z",
+      "checkedAt": "2026-12-20T11:59:48.872Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-20T11:58:48.830Z",
+  "lastCheckedAt": "2026-12-20T11:59:48.872Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3965630,
-      "changed": false
+      "price": 3969940,
+      "changed": true
     },
     {
       "key": "gold",
@@ -56,8 +56,8 @@
     {
       "key": "bitumen",
       "ok": true,
-      "price": 900000,
-      "changed": false
+      "price": 904100,
+      "changed": true
     }
   ]
 }
