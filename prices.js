@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-20T11:41:48.953Z",
+  "updatedAt": "2026-12-20T11:42:48.748Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3965590,
-      "change": -48388,
-      "changePercent": -0.012054874241961465,
-      "endDateTime": "2026-12-20T15:09:45+03:30",
-      "fetchedAt": "2026-12-20T11:40:48.736Z",
-      "checkedAt": "2026-12-20T11:41:48.953Z",
+      "price": 3969980,
+      "change": -43998,
+      "changePercent": -0.010961196100227754,
+      "endDateTime": "2026-12-20T15:12:38+03:30",
+      "fetchedAt": "2026-12-20T11:42:48.748Z",
+      "checkedAt": "2026-12-20T11:42:48.748Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 32150350,
       "change": -924648,
       "changePercent": -0.02795610146370984,
-      "endDateTime": "2026-12-20T15:11:07+03:30",
-      "fetchedAt": "2026-12-20T11:41:48.953Z",
-      "checkedAt": "2026-12-20T11:41:48.953Z",
+      "endDateTime": "2026-12-20T15:12:44+03:30",
+      "fetchedAt": "2026-12-20T11:42:48.748Z",
+      "checkedAt": "2026-12-20T11:42:48.748Z",
       "error": null
     },
     "bitumen": {
@@ -35,18 +35,18 @@ window.__PRICES__ = {
       "changePercent": -0.02231791402444827,
       "endDateTime": "2026-12-20T15:11:14+03:30",
       "fetchedAt": "2026-12-20T11:41:48.953Z",
-      "checkedAt": "2026-12-20T11:41:48.953Z",
+      "checkedAt": "2026-12-20T11:42:48.748Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-20T11:41:48.953Z",
+  "lastCheckedAt": "2026-12-20T11:42:48.748Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3965590,
-      "changed": false
+      "price": 3969980,
+      "changed": true
     },
     {
       "key": "gold",
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 904090,
-      "changed": true
+      "changed": false
     }
   ]
 };
