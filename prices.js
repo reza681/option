@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-21T12:08:48.703Z",
+  "updatedAt": "2026-12-21T12:09:48.997Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4005970,
-      "change": 18001,
-      "changePercent": 0.004513826461539696,
-      "endDateTime": "2026-12-21T15:36:12+03:30",
-      "fetchedAt": "2026-12-21T12:06:48.692Z",
-      "checkedAt": "2026-12-21T12:08:48.703Z",
+      "price": 4000000,
+      "change": 12031,
+      "changePercent": 0.0030168238519406748,
+      "endDateTime": "2026-12-21T15:39:41+03:30",
+      "fetchedAt": "2026-12-21T12:09:48.997Z",
+      "checkedAt": "2026-12-21T12:09:48.997Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 32084990,
       "change": -90431,
       "changePercent": -0.002810561515263468,
-      "endDateTime": "2026-12-21T15:37:09+03:30",
-      "fetchedAt": "2026-12-21T12:08:48.703Z",
-      "checkedAt": "2026-12-21T12:08:48.703Z",
+      "endDateTime": "2026-12-21T15:39:25+03:30",
+      "fetchedAt": "2026-12-21T12:09:48.997Z",
+      "checkedAt": "2026-12-21T12:09:48.997Z",
       "error": null
     },
     "bitumen": {
@@ -35,18 +35,18 @@ window.__PRICES__ = {
       "changePercent": -0.011186309452298,
       "endDateTime": "2026-12-21T15:38:34+03:30",
       "fetchedAt": "2026-12-21T12:08:48.703Z",
-      "checkedAt": "2026-12-21T12:08:48.703Z",
+      "checkedAt": "2026-12-21T12:09:48.997Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-21T12:08:48.703Z",
+  "lastCheckedAt": "2026-12-21T12:09:48.997Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4005970,
-      "changed": false
+      "price": 4000000,
+      "changed": true
     },
     {
       "key": "gold",
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 888900,
-      "changed": true
+      "changed": false
     }
   ]
 };
