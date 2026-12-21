@@ -1,28 +1,28 @@
 {
-  "updatedAt": "2026-12-21T10:33:48.796Z",
+  "updatedAt": "2026-12-21T10:34:48.893Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3999000,
-      "change": 11031,
-      "changePercent": 0.002766069645977689,
-      "endDateTime": "2026-12-21T14:03:45+03:30",
-      "fetchedAt": "2026-12-21T10:33:48.796Z",
-      "checkedAt": "2026-12-21T10:33:48.796Z",
+      "price": 3999010,
+      "change": 11041,
+      "changePercent": 0.002768577188037319,
+      "endDateTime": "2026-12-21T14:04:20+03:30",
+      "fetchedAt": "2026-12-21T10:34:48.893Z",
+      "checkedAt": "2026-12-21T10:34:48.893Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32180010,
-      "change": 4589,
-      "changePercent": 0.00014262439642980895,
-      "endDateTime": "2026-12-21T14:03:32+03:30",
-      "fetchedAt": "2026-12-21T10:33:48.796Z",
-      "checkedAt": "2026-12-21T10:33:48.796Z",
+      "price": 32155050,
+      "change": -20371,
+      "changePercent": -0.000633123028910795,
+      "endDateTime": "2026-12-21T14:04:41+03:30",
+      "fetchedAt": "2026-12-21T10:34:48.893Z",
+      "checkedAt": "2026-12-21T10:34:48.893Z",
       "error": null
     },
     "bitumen": {
@@ -34,23 +34,23 @@
       "changePercent": -0.009662319401616987,
       "endDateTime": "2026-12-21T13:59:55+03:30",
       "fetchedAt": "2026-12-21T10:31:48.714Z",
-      "checkedAt": "2026-12-21T10:33:48.796Z",
+      "checkedAt": "2026-12-21T10:34:48.893Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-21T10:33:48.796Z",
+  "lastCheckedAt": "2026-12-21T10:34:48.893Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3999000,
+      "price": 3999010,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 32180010,
+      "price": 32155050,
       "changed": true
     },
     {
