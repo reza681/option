@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T09:45:48.992Z",
+  "updatedAt": "2026-12-24T09:46:48.961Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,7 +10,7 @@
       "changePercent": 0.0025434591144210725,
       "endDateTime": "2026-12-24T13:11:58+03:30",
       "fetchedAt": "2026-12-24T09:43:48.779Z",
-      "checkedAt": "2026-12-24T09:45:48.992Z",
+      "checkedAt": "2026-12-24T09:46:48.961Z",
       "error": null
     },
     "gold": {
@@ -20,9 +20,9 @@
       "price": 32771000,
       "change": 685415,
       "changePercent": 0.021362085185605936,
-      "endDateTime": "2026-12-24T13:15:19+03:30",
-      "fetchedAt": "2026-12-24T09:45:48.992Z",
-      "checkedAt": "2026-12-24T09:45:48.992Z",
+      "endDateTime": "2026-12-24T13:16:46+03:30",
+      "fetchedAt": "2026-12-24T09:46:48.961Z",
+      "checkedAt": "2026-12-24T09:46:48.961Z",
       "error": null
     },
     "bitumen": {
@@ -34,11 +34,11 @@
       "changePercent": 0.026063062971530108,
       "endDateTime": "2026-12-24T13:15:43+03:30",
       "fetchedAt": "2026-12-24T09:45:48.992Z",
-      "checkedAt": "2026-12-24T09:45:48.992Z",
+      "checkedAt": "2026-12-24T09:46:48.961Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-24T09:45:48.992Z",
+  "lastCheckedAt": "2026-12-24T09:46:48.961Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -57,7 +57,7 @@
       "key": "bitumen",
       "ok": true,
       "price": 908900,
-      "changed": true
+      "changed": false
     }
   ]
 }
