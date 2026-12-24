@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-24T11:29:48.894Z",
+  "updatedAt": "2026-12-24T11:30:49.041Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,21 +9,21 @@ window.__PRICES__ = {
       "price": 3999990,
       "change": 10148,
       "changePercent": 0.0025434591144210725,
-      "endDateTime": "2026-12-24T14:58:31+03:30",
-      "fetchedAt": "2026-12-24T11:28:48.997Z",
-      "checkedAt": "2026-12-24T11:29:48.894Z",
+      "endDateTime": "2026-12-24T14:59:52+03:30",
+      "fetchedAt": "2026-12-24T11:30:49.041Z",
+      "checkedAt": "2026-12-24T11:30:49.041Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32903000,
-      "change": 817415,
-      "changePercent": 0.02547608217210314,
-      "endDateTime": "2026-12-24T14:59:41+03:30",
-      "fetchedAt": "2026-12-24T11:29:48.894Z",
-      "checkedAt": "2026-12-24T11:29:48.894Z",
+      "price": 32900000,
+      "change": 814415,
+      "changePercent": 0.025382582240591842,
+      "endDateTime": "2026-12-24T14:59:57+03:30",
+      "fetchedAt": "2026-12-24T11:30:49.041Z",
+      "checkedAt": "2026-12-24T11:30:49.041Z",
       "error": null
     },
     "bitumen": {
@@ -33,25 +33,25 @@ window.__PRICES__ = {
       "price": 906000,
       "change": 20187,
       "changePercent": 0.0227892342966292,
-      "endDateTime": "2026-12-24T14:59:40+03:30",
-      "fetchedAt": "2026-12-24T11:29:48.894Z",
-      "checkedAt": "2026-12-24T11:29:48.894Z",
+      "endDateTime": "2026-12-24T14:59:57+03:30",
+      "fetchedAt": "2026-12-24T11:30:49.041Z",
+      "checkedAt": "2026-12-24T11:30:49.041Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-24T11:29:48.894Z",
+  "lastCheckedAt": "2026-12-24T11:30:49.041Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
       "price": 3999990,
-      "changed": false
+      "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 32903000,
+      "price": 32900000,
       "changed": true
     },
     {
