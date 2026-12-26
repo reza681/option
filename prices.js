@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-26T13:17:48.919Z",
+  "updatedAt": "2026-12-26T13:18:49.060Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3970000,
-      "change": -27412,
-      "changePercent": -0.0068574367615847455,
-      "endDateTime": "2026-12-26T16:46:32+03:30",
-      "fetchedAt": "2026-12-26T13:16:49.050Z",
-      "checkedAt": "2026-12-26T13:17:48.919Z",
+      "price": 3969000,
+      "change": -28412,
+      "changePercent": -0.007107598616304749,
+      "endDateTime": "2026-12-26T16:48:32+03:30",
+      "fetchedAt": "2026-12-26T13:18:49.060Z",
+      "checkedAt": "2026-12-26T13:18:49.060Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 32399990,
       "change": -329896,
       "changePercent": -0.010079350719400611,
-      "endDateTime": "2026-12-26T16:47:06+03:30",
-      "fetchedAt": "2026-12-26T13:17:48.919Z",
-      "checkedAt": "2026-12-26T13:17:48.919Z",
+      "endDateTime": "2026-12-26T16:48:10+03:30",
+      "fetchedAt": "2026-12-26T13:18:49.060Z",
+      "checkedAt": "2026-12-26T13:18:49.060Z",
       "error": null
     },
     "bitumen": {
@@ -35,18 +35,18 @@ window.__PRICES__ = {
       "changePercent": 0.002685725750046831,
       "endDateTime": "2026-12-26T16:47:20+03:30",
       "fetchedAt": "2026-12-26T13:17:48.919Z",
-      "checkedAt": "2026-12-26T13:17:48.919Z",
+      "checkedAt": "2026-12-26T13:18:49.060Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-26T13:17:48.919Z",
+  "lastCheckedAt": "2026-12-26T13:18:49.060Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3970000,
-      "changed": false
+      "price": 3969000,
+      "changed": true
     },
     {
       "key": "gold",
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 904600,
-      "changed": true
+      "changed": false
     }
   ]
 };
