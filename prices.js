@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-26T08:45:48.738Z",
+  "updatedAt": "2026-12-26T08:46:48.781Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,21 +9,21 @@ window.__PRICES__ = {
       "price": 3980000,
       "change": -17412,
       "changePercent": -0.004355818214384707,
-      "endDateTime": "2026-12-26T12:15:38+03:30",
-      "fetchedAt": "2026-12-26T08:45:48.738Z",
-      "checkedAt": "2026-12-26T08:45:48.738Z",
+      "endDateTime": "2026-12-26T12:16:39+03:30",
+      "fetchedAt": "2026-12-26T08:46:48.781Z",
+      "checkedAt": "2026-12-26T08:46:48.781Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32623960,
-      "change": -105926,
-      "changePercent": -0.003236369353684886,
-      "endDateTime": "2026-12-26T12:15:41+03:30",
-      "fetchedAt": "2026-12-26T08:45:48.738Z",
-      "checkedAt": "2026-12-26T08:45:48.738Z",
+      "price": 32650000,
+      "change": -79886,
+      "changePercent": -0.0024407662159287693,
+      "endDateTime": "2026-12-26T12:16:43+03:30",
+      "fetchedAt": "2026-12-26T08:46:48.781Z",
+      "checkedAt": "2026-12-26T08:46:48.781Z",
       "error": null
     },
     "bitumen": {
@@ -33,13 +33,13 @@ window.__PRICES__ = {
       "price": 900260,
       "change": -1917,
       "changePercent": -0.002124860199273535,
-      "endDateTime": "2026-12-26T12:15:38+03:30",
-      "fetchedAt": "2026-12-26T08:45:48.738Z",
-      "checkedAt": "2026-12-26T08:45:48.738Z",
+      "endDateTime": "2026-12-26T12:16:40+03:30",
+      "fetchedAt": "2026-12-26T08:46:48.781Z",
+      "checkedAt": "2026-12-26T08:46:48.781Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-26T08:45:48.738Z",
+  "lastCheckedAt": "2026-12-26T08:46:48.781Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,7 +51,7 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 32623960,
+      "price": 32650000,
       "changed": true
     },
     {
