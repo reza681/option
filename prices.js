@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-26T10:17:48.816Z",
+  "updatedAt": "2026-12-26T10:18:48.741Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4000000,
-      "change": 2588,
-      "changePercent": 0.0006474188800153699,
-      "endDateTime": "2026-12-26T13:47:26+03:30",
-      "fetchedAt": "2026-12-26T10:17:48.816Z",
-      "checkedAt": "2026-12-26T10:17:48.816Z",
+      "price": 3999990,
+      "change": 2578,
+      "changePercent": 0.0006449172614681699,
+      "endDateTime": "2026-12-26T13:48:00+03:30",
+      "fetchedAt": "2026-12-26T10:18:48.741Z",
+      "checkedAt": "2026-12-26T10:18:48.741Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 32620000,
       "change": -109886,
       "changePercent": -0.0033573596926063233,
-      "endDateTime": "2026-12-26T13:47:45+03:30",
-      "fetchedAt": "2026-12-26T10:17:48.816Z",
-      "checkedAt": "2026-12-26T10:17:48.816Z",
+      "endDateTime": "2026-12-26T13:47:59+03:30",
+      "fetchedAt": "2026-12-26T10:18:48.741Z",
+      "checkedAt": "2026-12-26T10:18:48.741Z",
       "error": null
     },
     "bitumen": {
@@ -34,18 +34,18 @@ window.__PRICES__ = {
       "change": 7833,
       "changePercent": 0.008682331737563694,
       "endDateTime": "2026-12-26T13:45:04+03:30",
-      "fetchedAt": "2026-12-26T10:15:48.737Z",
-      "checkedAt": "2026-12-26T10:17:48.816Z",
+      "fetchedAt": "2026-12-26T10:18:48.741Z",
+      "checkedAt": "2026-12-26T10:18:48.741Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-26T10:17:48.816Z",
+  "lastCheckedAt": "2026-12-26T10:18:48.741Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4000000,
+      "price": 3999990,
       "changed": true
     },
     {
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 910010,
-      "changed": false
+      "changed": true
     }
   ]
 };
