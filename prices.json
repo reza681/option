@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27T11:49:49.031Z",
+  "updatedAt": "2026-12-27T11:50:48.840Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -8,37 +8,37 @@
       "price": 3964990,
       "change": -11636,
       "changePercent": -0.0029260986575051313,
-      "endDateTime": "2026-12-27T15:19:24+03:30",
-      "fetchedAt": "2026-12-27T11:49:49.031Z",
-      "checkedAt": "2026-12-27T11:49:49.031Z",
+      "endDateTime": "2026-12-27T15:20:38+03:30",
+      "fetchedAt": "2026-12-27T11:50:48.840Z",
+      "checkedAt": "2026-12-27T11:50:48.840Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32385320,
-      "change": -123164,
-      "changePercent": -0.003788672520071991,
-      "endDateTime": "2026-12-27T15:19:46+03:30",
-      "fetchedAt": "2026-12-27T11:49:49.031Z",
-      "checkedAt": "2026-12-27T11:49:49.031Z",
+      "price": 32380000,
+      "change": -128484,
+      "changePercent": -0.0039523221076688785,
+      "endDateTime": "2026-12-27T15:20:25+03:30",
+      "fetchedAt": "2026-12-27T11:50:48.840Z",
+      "checkedAt": "2026-12-27T11:50:48.840Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 910990,
-      "change": -1999,
-      "changePercent": -0.002189511593239349,
-      "endDateTime": "2026-12-27T15:17:59+03:30",
-      "fetchedAt": "2026-12-27T11:48:48.743Z",
-      "checkedAt": "2026-12-27T11:49:49.031Z",
+      "price": 919990,
+      "change": 7001,
+      "changePercent": 0.007668219441855269,
+      "endDateTime": "2026-12-27T15:20:37+03:30",
+      "fetchedAt": "2026-12-27T11:50:48.840Z",
+      "checkedAt": "2026-12-27T11:50:48.840Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-27T11:49:49.031Z",
+  "lastCheckedAt": "2026-12-27T11:50:48.840Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -50,14 +50,14 @@
     {
       "key": "gold",
       "ok": true,
-      "price": 32385320,
+      "price": 32380000,
       "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 910990,
-      "changed": false
+      "price": 919990,
+      "changed": true
     }
   ]
 }
