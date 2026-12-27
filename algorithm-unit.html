@@ -122,9 +122,10 @@ function algIsLeapJalaliYear(jy){return algJalCal(jy).leap===0}
 function algIsValidJalaliDate(jy,jm,jd){
  try{
   if(!Number.isInteger(jy)||!Number.isInteger(jm)||!Number.isInteger(jd)||jm<1||jm>12||jd<1)return false;
+  // اعتبارسنجی مستقل از تبدیل رفت‌وبرگشت؛ تبدیل معکوس در بعضی مرزهای سال
+  // ممکن است تاریخ معتبر را به‌اشتباه رد کند.
   const max=jm<=6?31:jm<=11?30:(algIsLeapJalaliYear(jy)?30:29);
-  const x=algD2j(algJ2d(jy,jm,jd));
-  return jd<=max&&x.jy===jy&&x.jm===jm&&x.jd===jd;
+  return jd<=max;
  }catch(e){return false}
 }
 function algParseJalali(v){
