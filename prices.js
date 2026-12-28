@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-28T10:16:48.867Z",
+  "updatedAt": "2026-12-28T10:17:49.002Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,21 +9,21 @@ window.__PRICES__ = {
       "price": 3985500,
       "change": 10184,
       "changePercent": 0.0025618089228629875,
-      "endDateTime": "2026-12-28T13:46:28+03:30",
-      "fetchedAt": "2026-12-28T10:16:48.867Z",
-      "checkedAt": "2026-12-28T10:16:48.867Z",
+      "endDateTime": "2026-12-28T13:47:44+03:30",
+      "fetchedAt": "2026-12-28T10:17:49.002Z",
+      "checkedAt": "2026-12-28T10:17:49.002Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32540070,
-      "change": 155686,
-      "changePercent": 0.004807440524420659,
-      "endDateTime": "2026-12-28T13:45:52+03:30",
-      "fetchedAt": "2026-12-28T10:16:48.867Z",
-      "checkedAt": "2026-12-28T10:16:48.867Z",
+      "price": 32549990,
+      "change": 165606,
+      "changePercent": 0.005113761002833958,
+      "endDateTime": "2026-12-28T13:46:57+03:30",
+      "fetchedAt": "2026-12-28T10:17:49.002Z",
+      "checkedAt": "2026-12-28T10:17:49.002Z",
       "error": null
     },
     "bitumen": {
@@ -33,13 +33,13 @@ window.__PRICES__ = {
       "price": 925980,
       "change": 7973,
       "changePercent": 0.008685118958787897,
-      "endDateTime": "2026-12-28T13:46:29+03:30",
-      "fetchedAt": "2026-12-28T10:16:48.867Z",
-      "checkedAt": "2026-12-28T10:16:48.867Z",
+      "endDateTime": "2026-12-28T13:47:42+03:30",
+      "fetchedAt": "2026-12-28T10:17:49.002Z",
+      "checkedAt": "2026-12-28T10:17:49.002Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-28T10:16:48.867Z",
+  "lastCheckedAt": "2026-12-28T10:17:49.002Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,7 +51,7 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 32540070,
+      "price": 32549990,
       "changed": true
     },
     {
