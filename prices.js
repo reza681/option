@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-28T13:16:48.676Z",
+  "updatedAt": "2026-12-28T13:17:49.064Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3970000,
-      "change": -5316,
-      "changePercent": -0.001337252183222667,
-      "endDateTime": "2026-12-28T16:45:07+03:30",
-      "fetchedAt": "2026-12-28T13:16:48.676Z",
-      "checkedAt": "2026-12-28T13:16:48.676Z",
+      "price": 3969990,
+      "change": -5326,
+      "changePercent": -0.0013397677065169159,
+      "endDateTime": "2026-12-28T16:46:59+03:30",
+      "fetchedAt": "2026-12-28T13:17:49.064Z",
+      "checkedAt": "2026-12-28T13:17:49.064Z",
       "error": null
     },
     "gold": {
@@ -23,7 +23,7 @@ window.__PRICES__ = {
       "changePercent": 0.005488324249119576,
       "endDateTime": "2026-12-28T16:46:41+03:30",
       "fetchedAt": "2026-12-28T13:16:48.676Z",
-      "checkedAt": "2026-12-28T13:16:48.676Z",
+      "checkedAt": "2026-12-28T13:17:49.064Z",
       "error": null
     },
     "bitumen": {
@@ -33,26 +33,26 @@ window.__PRICES__ = {
       "price": 918990,
       "change": 983,
       "changePercent": 0.0010707979350919983,
-      "endDateTime": "2026-12-28T16:45:45+03:30",
-      "fetchedAt": "2026-12-28T13:16:48.676Z",
-      "checkedAt": "2026-12-28T13:16:48.676Z",
+      "endDateTime": "2026-12-28T16:47:00+03:30",
+      "fetchedAt": "2026-12-28T13:17:49.064Z",
+      "checkedAt": "2026-12-28T13:17:49.064Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-28T13:16:48.676Z",
+  "lastCheckedAt": "2026-12-28T13:17:49.064Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3970000,
+      "price": 3969990,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
       "price": 32562120,
-      "changed": true
+      "changed": false
     },
     {
       "key": "bitumen",
