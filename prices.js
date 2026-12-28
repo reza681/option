@@ -1,29 +1,29 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-28T10:06:48.667Z",
+  "updatedAt": "2026-12-28T10:07:48.988Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3988010,
-      "change": 12694,
-      "changePercent": 0.003193205269719439,
-      "endDateTime": "2026-12-28T13:36:24+03:30",
-      "fetchedAt": "2026-12-28T10:06:48.667Z",
-      "checkedAt": "2026-12-28T10:06:48.667Z",
+      "price": 3988000,
+      "change": 12684,
+      "changePercent": 0.00319068974642519,
+      "endDateTime": "2026-12-28T13:37:24+03:30",
+      "fetchedAt": "2026-12-28T10:07:48.988Z",
+      "checkedAt": "2026-12-28T10:07:48.988Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32550010,
-      "change": 165626,
-      "changePercent": 0.005114378584443663,
-      "endDateTime": "2026-12-28T13:36:10+03:30",
-      "fetchedAt": "2026-12-28T10:06:48.667Z",
-      "checkedAt": "2026-12-28T10:06:48.667Z",
+      "price": 32550040,
+      "change": 165656,
+      "changePercent": 0.005115304956858219,
+      "endDateTime": "2026-12-28T13:37:07+03:30",
+      "fetchedAt": "2026-12-28T10:07:48.988Z",
+      "checkedAt": "2026-12-28T10:07:48.988Z",
       "error": null
     },
     "bitumen": {
@@ -33,25 +33,25 @@ window.__PRICES__ = {
       "price": 924000,
       "change": 5993,
       "changePercent": 0.00652827266023026,
-      "endDateTime": "2026-12-28T13:36:31+03:30",
-      "fetchedAt": "2026-12-28T10:06:48.667Z",
-      "checkedAt": "2026-12-28T10:06:48.667Z",
+      "endDateTime": "2026-12-28T13:37:26+03:30",
+      "fetchedAt": "2026-12-28T10:07:48.988Z",
+      "checkedAt": "2026-12-28T10:07:48.988Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-28T10:06:48.667Z",
+  "lastCheckedAt": "2026-12-28T10:07:48.988Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3988010,
+      "price": 3988000,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 32550010,
+      "price": 32550040,
       "changed": true
     },
     {
