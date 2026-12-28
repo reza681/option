@@ -1,28 +1,28 @@
 {
-  "updatedAt": "2026-12-28T10:55:48.694Z",
+  "updatedAt": "2026-12-28T10:56:48.874Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 3975010,
-      "change": -306,
-      "changePercent": -0.00007697501280401357,
-      "endDateTime": "2026-12-28T14:25:43+03:30",
-      "fetchedAt": "2026-12-28T10:55:48.694Z",
-      "checkedAt": "2026-12-28T10:55:48.694Z",
+      "price": 3979490,
+      "change": 4174,
+      "changePercent": 0.001049979423019453,
+      "endDateTime": "2026-12-28T14:26:09+03:30",
+      "fetchedAt": "2026-12-28T10:56:48.874Z",
+      "checkedAt": "2026-12-28T10:56:48.874Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 32595000,
-      "change": 210616,
-      "changePercent": 0.006503628415473335,
-      "endDateTime": "2026-12-28T14:25:10+03:30",
-      "fetchedAt": "2026-12-28T10:55:48.694Z",
-      "checkedAt": "2026-12-28T10:55:48.694Z",
+      "price": 32600000,
+      "change": 215616,
+      "changePercent": 0.006658023817899392,
+      "endDateTime": "2026-12-28T14:26:38+03:30",
+      "fetchedAt": "2026-12-28T10:56:48.874Z",
+      "checkedAt": "2026-12-28T10:56:48.874Z",
       "error": null
     },
     "bitumen": {
@@ -32,25 +32,25 @@
       "price": 921000,
       "change": 2993,
       "changePercent": 0.00326032372302172,
-      "endDateTime": "2026-12-28T14:24:48+03:30",
-      "fetchedAt": "2026-12-28T10:55:48.694Z",
-      "checkedAt": "2026-12-28T10:55:48.694Z",
+      "endDateTime": "2026-12-28T14:25:55+03:30",
+      "fetchedAt": "2026-12-28T10:56:48.874Z",
+      "checkedAt": "2026-12-28T10:56:48.874Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-28T10:55:48.694Z",
+  "lastCheckedAt": "2026-12-28T10:56:48.874Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 3975010,
+      "price": 3979490,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 32595000,
+      "price": 32600000,
       "changed": true
     },
     {
