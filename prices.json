@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T10:13:48.840Z",
+  "updatedAt": "2026-12-29T10:14:48.666Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -8,37 +8,37 @@
       "price": 4061000,
       "change": 89525,
       "changePercent": 0.022542002656443766,
-      "endDateTime": "2026-12-29T13:43:42+03:30",
-      "fetchedAt": "2026-12-29T10:13:48.840Z",
-      "checkedAt": "2026-12-29T10:13:48.840Z",
+      "endDateTime": "2026-12-29T13:43:56+03:30",
+      "fetchedAt": "2026-12-29T10:14:48.666Z",
+      "checkedAt": "2026-12-29T10:14:48.666Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33523010,
-      "change": 951374,
-      "changePercent": 0.029208664864116742,
-      "endDateTime": "2026-12-29T13:43:36+03:30",
-      "fetchedAt": "2026-12-29T10:13:48.840Z",
-      "checkedAt": "2026-12-29T10:13:48.840Z",
+      "price": 33537990,
+      "change": 966354,
+      "changePercent": 0.0296685742159221,
+      "endDateTime": "2026-12-29T13:44:37+03:30",
+      "fetchedAt": "2026-12-29T10:14:48.666Z",
+      "checkedAt": "2026-12-29T10:14:48.666Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 943000,
-      "change": 27802,
-      "changePercent": 0.03037812582632392,
-      "endDateTime": "2026-12-29T13:42:55+03:30",
-      "fetchedAt": "2026-12-29T10:13:48.840Z",
-      "checkedAt": "2026-12-29T10:13:48.840Z",
+      "price": 950400,
+      "change": 35202,
+      "changePercent": 0.03846380783174788,
+      "endDateTime": "2026-12-29T13:43:57+03:30",
+      "fetchedAt": "2026-12-29T10:14:48.666Z",
+      "checkedAt": "2026-12-29T10:14:48.666Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-29T10:13:48.840Z",
+  "lastCheckedAt": "2026-12-29T10:14:48.666Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -50,13 +50,13 @@
     {
       "key": "gold",
       "ok": true,
-      "price": 33523010,
+      "price": 33537990,
       "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 943000,
+      "price": 950400,
       "changed": true
     }
   ]
