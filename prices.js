@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-29T11:07:48.667Z",
+  "updatedAt": "2026-12-29T11:08:48.895Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4067000,
-      "change": 95525,
-      "changePercent": 0.02405277636142743,
-      "endDateTime": "2026-12-29T14:35:29+03:30",
-      "fetchedAt": "2026-12-29T11:07:48.667Z",
-      "checkedAt": "2026-12-29T11:07:48.667Z",
+      "price": 4066000,
+      "change": 94525,
+      "changePercent": 0.023800980743930153,
+      "endDateTime": "2026-12-29T14:38:05+03:30",
+      "fetchedAt": "2026-12-29T11:08:48.895Z",
+      "checkedAt": "2026-12-29T11:08:48.895Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 33425000,
       "change": 853364,
       "changePercent": 0.026199605079708,
-      "endDateTime": "2026-12-29T14:37:41+03:30",
-      "fetchedAt": "2026-12-29T11:07:48.667Z",
-      "checkedAt": "2026-12-29T11:07:48.667Z",
+      "endDateTime": "2026-12-29T14:38:43+03:30",
+      "fetchedAt": "2026-12-29T11:08:48.895Z",
+      "checkedAt": "2026-12-29T11:08:48.895Z",
       "error": null
     },
     "bitumen": {
@@ -35,17 +35,17 @@ window.__PRICES__ = {
       "changePercent": 0.021746113955668608,
       "endDateTime": "2026-12-29T14:37:10+03:30",
       "fetchedAt": "2026-12-29T11:07:48.667Z",
-      "checkedAt": "2026-12-29T11:07:48.667Z",
+      "checkedAt": "2026-12-29T11:08:48.895Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-29T11:07:48.667Z",
+  "lastCheckedAt": "2026-12-29T11:08:48.895Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4067000,
+      "price": 4066000,
       "changed": true
     },
     {
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 935100,
-      "changed": true
+      "changed": false
     }
   ]
 };
