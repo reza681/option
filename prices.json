@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T13:14:49.160Z",
+  "updatedAt": "2026-12-29T13:15:48.753Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,20 +9,20 @@
       "change": 108815,
       "changePercent": 0.027399140117966247,
       "endDateTime": "2026-12-29T16:41:34+03:30",
-      "fetchedAt": "2026-12-29T13:13:48.764Z",
-      "checkedAt": "2026-12-29T13:14:49.160Z",
+      "fetchedAt": "2026-12-29T13:15:48.753Z",
+      "checkedAt": "2026-12-29T13:15:48.753Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33530500,
-      "change": 958864,
-      "changePercent": 0.02943861954001942,
-      "endDateTime": "2026-12-29T16:43:19+03:30",
-      "fetchedAt": "2026-12-29T13:13:48.764Z",
-      "checkedAt": "2026-12-29T13:14:49.160Z",
+      "price": 33543880,
+      "change": 972244,
+      "changePercent": 0.029849406397639958,
+      "endDateTime": "2026-12-29T16:45:28+03:30",
+      "fetchedAt": "2026-12-29T13:15:48.753Z",
+      "checkedAt": "2026-12-29T13:15:48.753Z",
       "error": null
     },
     "bitumen": {
@@ -32,26 +32,26 @@
       "price": 930000,
       "change": 14802,
       "changePercent": 0.016173549330308852,
-      "endDateTime": "2026-12-29T16:44:23+03:30",
-      "fetchedAt": "2026-12-29T13:14:49.160Z",
-      "checkedAt": "2026-12-29T13:14:49.160Z",
+      "endDateTime": "2026-12-29T16:45:08+03:30",
+      "fetchedAt": "2026-12-29T13:15:48.753Z",
+      "checkedAt": "2026-12-29T13:15:48.753Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-29T13:14:49.160Z",
+  "lastCheckedAt": "2026-12-29T13:15:48.753Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
       "price": 4080290,
-      "changed": false
+      "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 33530500,
-      "changed": false
+      "price": 33543880,
+      "changed": true
     },
     {
       "key": "bitumen",
