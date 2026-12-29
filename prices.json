@@ -1,28 +1,28 @@
 {
-  "updatedAt": "2026-12-29T12:51:49.095Z",
+  "updatedAt": "2026-12-29T12:52:48.746Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4080290,
-      "change": 108815,
-      "changePercent": 0.027399140117966247,
-      "endDateTime": "2026-12-29T16:21:32+03:30",
-      "fetchedAt": "2026-12-29T12:51:49.095Z",
-      "checkedAt": "2026-12-29T12:51:49.095Z",
+      "price": 4080280,
+      "change": 108805,
+      "changePercent": 0.027396622161791274,
+      "endDateTime": "2026-12-29T16:22:29+03:30",
+      "fetchedAt": "2026-12-29T12:52:48.746Z",
+      "checkedAt": "2026-12-29T12:52:48.746Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33505930,
-      "change": 934294,
-      "changePercent": 0.028684282238693813,
-      "endDateTime": "2026-12-29T16:20:27+03:30",
-      "fetchedAt": "2026-12-29T12:50:48.881Z",
-      "checkedAt": "2026-12-29T12:51:49.095Z",
+      "price": 33508000,
+      "change": 936364,
+      "changePercent": 0.02874783446554542,
+      "endDateTime": "2026-12-29T16:22:39+03:30",
+      "fetchedAt": "2026-12-29T12:52:48.746Z",
+      "checkedAt": "2026-12-29T12:52:48.746Z",
       "error": null
     },
     "bitumen": {
@@ -34,24 +34,24 @@
       "changePercent": 0.0233,
       "endDateTime": "2026-12-29T16:16:45+03:30",
       "fetchedAt": "2026-12-29T12:47:48.699Z",
-      "checkedAt": "2026-12-29T12:51:49.095Z",
+      "checkedAt": "2026-12-29T12:52:48.746Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-29T12:51:49.095Z",
+  "lastCheckedAt": "2026-12-29T12:52:48.746Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4080290,
+      "price": 4080280,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
-      "price": 33505930,
-      "changed": false
+      "price": 33508000,
+      "changed": true
     },
     {
       "key": "bitumen",
