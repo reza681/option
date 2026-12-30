@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T13:07:48.911Z",
+  "updatedAt": "2026-12-30T13:08:48.924Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -10,35 +10,35 @@
       "changePercent": 0.011284411148900683,
       "endDateTime": "2026-12-30T16:35:08+03:30",
       "fetchedAt": "2026-12-30T13:06:48.741Z",
-      "checkedAt": "2026-12-30T13:07:48.911Z",
+      "checkedAt": "2026-12-30T13:08:48.924Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33440010,
-      "change": -74732,
-      "changePercent": -0.0022298247141511636,
-      "endDateTime": "2026-12-30T16:37:46+03:30",
-      "fetchedAt": "2026-12-30T13:07:48.911Z",
-      "checkedAt": "2026-12-30T13:07:48.911Z",
+      "price": 33460010,
+      "change": -54732,
+      "changePercent": -0.0016330723954252728,
+      "endDateTime": "2026-12-30T16:38:38+03:30",
+      "fetchedAt": "2026-12-30T13:08:48.924Z",
+      "checkedAt": "2026-12-30T13:08:48.924Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 904950,
-      "change": -31501,
-      "changePercent": -0.03363870613625272,
-      "endDateTime": "2026-12-30T16:34:38+03:30",
-      "fetchedAt": "2026-12-30T13:06:48.741Z",
-      "checkedAt": "2026-12-30T13:07:48.911Z",
+      "price": 904850,
+      "change": -31601,
+      "changePercent": -0.0337454922895058,
+      "endDateTime": "2026-12-30T16:38:26+03:30",
+      "fetchedAt": "2026-12-30T13:08:48.924Z",
+      "checkedAt": "2026-12-30T13:08:48.924Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-30T13:07:48.911Z",
+  "lastCheckedAt": "2026-12-30T13:08:48.924Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -50,14 +50,14 @@
     {
       "key": "gold",
       "ok": true,
-      "price": 33440010,
+      "price": 33460010,
       "changed": true
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 904950,
-      "changed": false
+      "price": 904850,
+      "changed": true
     }
   ]
 }
