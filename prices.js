@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-30T10:35:48.881Z",
+  "updatedAt": "2026-12-30T10:36:48.935Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,9 +9,9 @@ window.__PRICES__ = {
       "price": 4120000,
       "change": 59797,
       "changePercent": 0.014727588743715523,
-      "endDateTime": "2026-12-30T14:05:41+03:30",
-      "fetchedAt": "2026-12-30T10:35:48.881Z",
-      "checkedAt": "2026-12-30T10:35:48.881Z",
+      "endDateTime": "2026-12-30T14:06:42+03:30",
+      "fetchedAt": "2026-12-30T10:36:48.935Z",
+      "checkedAt": "2026-12-30T10:36:48.935Z",
       "error": null
     },
     "gold": {
@@ -23,23 +23,23 @@ window.__PRICES__ = {
       "changePercent": 0.004035776256311327,
       "endDateTime": "2026-12-30T14:05:07+03:30",
       "fetchedAt": "2026-12-30T10:35:48.881Z",
-      "checkedAt": "2026-12-30T10:35:48.881Z",
+      "checkedAt": "2026-12-30T10:36:48.935Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 911310,
-      "change": -25141,
-      "changePercent": -0.02684710678935684,
-      "endDateTime": "2026-12-30T14:05:41+03:30",
-      "fetchedAt": "2026-12-30T10:35:48.881Z",
-      "checkedAt": "2026-12-30T10:35:48.881Z",
+      "price": 910000,
+      "change": -26451,
+      "changePercent": -0.028246005396972185,
+      "endDateTime": "2026-12-30T14:06:03+03:30",
+      "fetchedAt": "2026-12-30T10:36:48.935Z",
+      "checkedAt": "2026-12-30T10:36:48.935Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-30T10:35:48.881Z",
+  "lastCheckedAt": "2026-12-30T10:36:48.935Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -52,12 +52,12 @@ window.__PRICES__ = {
       "key": "gold",
       "ok": true,
       "price": 33650000,
-      "changed": true
+      "changed": false
     },
     {
       "key": "bitumen",
       "ok": true,
-      "price": 911310,
+      "price": 910000,
       "changed": true
     }
   ]
