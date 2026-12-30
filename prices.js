@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-30T13:45:48.801Z",
+  "updatedAt": "2026-12-30T13:46:49.079Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4104000,
-      "change": 43797,
-      "changePercent": 0.010786899078691386,
-      "endDateTime": "2026-12-30T17:14:08+03:30",
-      "fetchedAt": "2026-12-30T13:45:48.801Z",
-      "checkedAt": "2026-12-30T13:45:48.801Z",
+      "price": 4103000,
+      "change": 42797,
+      "changePercent": 0.010540605974627377,
+      "endDateTime": "2026-12-30T17:15:54+03:30",
+      "fetchedAt": "2026-12-30T13:46:49.079Z",
+      "checkedAt": "2026-12-30T13:46:49.079Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 33350000,
       "change": -164742,
       "changePercent": -0.004915508524577035,
-      "endDateTime": "2026-12-30T17:15:40+03:30",
-      "fetchedAt": "2026-12-30T13:45:48.801Z",
-      "checkedAt": "2026-12-30T13:45:48.801Z",
+      "endDateTime": "2026-12-30T17:16:45+03:30",
+      "fetchedAt": "2026-12-30T13:46:49.079Z",
+      "checkedAt": "2026-12-30T13:46:49.079Z",
       "error": null
     },
     "bitumen": {
@@ -35,17 +35,17 @@ window.__PRICES__ = {
       "changePercent": -0.033959064596011966,
       "endDateTime": "2026-12-30T17:14:30+03:30",
       "fetchedAt": "2026-12-30T13:45:48.801Z",
-      "checkedAt": "2026-12-30T13:45:48.801Z",
+      "checkedAt": "2026-12-30T13:46:49.079Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-30T13:45:48.801Z",
+  "lastCheckedAt": "2026-12-30T13:46:49.079Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4104000,
+      "price": 4103000,
       "changed": true
     },
     {
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 904650,
-      "changed": true
+      "changed": false
     }
   ]
 };
