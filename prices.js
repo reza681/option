@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-30T09:50:48.654Z",
+  "updatedAt": "2026-12-30T09:51:48.744Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4115500,
-      "change": 55297,
-      "changePercent": 0.013619269775427484,
-      "endDateTime": "2026-12-30T13:18:05+03:30",
-      "fetchedAt": "2026-12-30T09:48:49.282Z",
-      "checkedAt": "2026-12-30T09:50:48.654Z",
+      "price": 4124620,
+      "change": 64417,
+      "changePercent": 0.015865462884491244,
+      "endDateTime": "2026-12-30T13:21:45+03:30",
+      "fetchedAt": "2026-12-30T09:51:48.744Z",
+      "checkedAt": "2026-12-30T09:51:48.744Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 33510000,
       "change": -4742,
       "changePercent": -0.0001414899747699087,
-      "endDateTime": "2026-12-30T13:19:26+03:30",
-      "fetchedAt": "2026-12-30T09:50:48.654Z",
-      "checkedAt": "2026-12-30T09:50:48.654Z",
+      "endDateTime": "2026-12-30T13:21:26+03:30",
+      "fetchedAt": "2026-12-30T09:51:48.744Z",
+      "checkedAt": "2026-12-30T09:51:48.744Z",
       "error": null
     },
     "bitumen": {
@@ -34,19 +34,19 @@ window.__PRICES__ = {
       "change": -24451,
       "changePercent": -0.026110282331910584,
       "endDateTime": "2026-12-30T13:18:44+03:30",
-      "fetchedAt": "2026-12-30T09:48:49.282Z",
-      "checkedAt": "2026-12-30T09:50:48.654Z",
+      "fetchedAt": "2026-12-30T09:51:48.744Z",
+      "checkedAt": "2026-12-30T09:51:48.744Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-30T09:50:48.654Z",
+  "lastCheckedAt": "2026-12-30T09:51:48.744Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4115500,
-      "changed": false
+      "price": 4124620,
+      "changed": true
     },
     {
       "key": "gold",
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 912000,
-      "changed": false
+      "changed": true
     }
   ]
 };
