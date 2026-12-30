@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-30T08:31:48.858Z",
+  "updatedAt": "2026-12-30T08:32:49.288Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -11,7 +11,7 @@ window.__PRICES__ = {
       "changePercent": 0.03059694446018167,
       "endDateTime": "2026-12-29T17:59:31+03:30",
       "fetchedAt": "2026-12-29T14:31:48.665Z",
-      "checkedAt": "2026-12-30T08:31:48.858Z",
+      "checkedAt": "2026-12-30T08:32:49.288Z",
       "error": null
     },
     "gold": {
@@ -21,25 +21,25 @@ window.__PRICES__ = {
       "price": 33420000,
       "change": -94742,
       "changePercent": -0.0028268754090364175,
-      "endDateTime": "2026-12-30T12:01:35+03:30",
-      "fetchedAt": "2026-12-30T08:31:48.858Z",
-      "checkedAt": "2026-12-30T08:31:48.858Z",
+      "endDateTime": "2026-12-30T12:02:26+03:30",
+      "fetchedAt": "2026-12-30T08:32:49.288Z",
+      "checkedAt": "2026-12-30T08:32:49.288Z",
       "error": null
     },
     "bitumen": {
       "id": "44056",
       "name": "گواهی سپرده پیوسته قیر",
       "ok": true,
-      "price": 927720,
-      "change": 12522,
-      "changePercent": 0.0136822851448539,
-      "endDateTime": "2026-12-29T17:59:53+03:30",
-      "fetchedAt": "2026-12-29T14:31:48.665Z",
-      "checkedAt": "2026-12-30T08:31:48.858Z",
+      "price": 944440,
+      "change": 7989,
+      "changePercent": 0.00853114578338856,
+      "endDateTime": "2026-12-30T12:01:40+03:30",
+      "fetchedAt": "2026-12-30T08:32:49.288Z",
+      "checkedAt": "2026-12-30T08:32:49.288Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-30T08:31:48.858Z",
+  "lastCheckedAt": "2026-12-30T08:32:49.288Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -57,8 +57,8 @@ window.__PRICES__ = {
     {
       "key": "bitumen",
       "ok": true,
-      "price": 927720,
-      "changed": false
+      "price": 944440,
+      "changed": true
     }
   ]
 };
