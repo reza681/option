@@ -1,6 +1,6 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-30T13:50:48.848Z",
+  "updatedAt": "2026-12-30T13:51:48.776Z",
   "assets": {
     "silver": {
       "id": "35945",
@@ -9,21 +9,21 @@ window.__PRICES__ = {
       "price": 4108000,
       "change": 47797,
       "changePercent": 0.01177207149494742,
-      "endDateTime": "2026-12-30T17:20:30+03:30",
-      "fetchedAt": "2026-12-30T13:50:48.848Z",
-      "checkedAt": "2026-12-30T13:50:48.848Z",
+      "endDateTime": "2026-12-30T17:21:26+03:30",
+      "fetchedAt": "2026-12-30T13:51:48.776Z",
+      "checkedAt": "2026-12-30T13:51:48.776Z",
       "error": null
     },
     "gold": {
       "id": "27501",
       "name": "گواهی سپرده پیوسته شمش طلای +995",
       "ok": true,
-      "price": 33388000,
-      "change": -126742,
-      "changePercent": -0.003781679118997843,
-      "endDateTime": "2026-12-30T17:20:28+03:30",
-      "fetchedAt": "2026-12-30T13:50:48.848Z",
-      "checkedAt": "2026-12-30T13:50:48.848Z",
+      "price": 33409990,
+      "change": -104752,
+      "changePercent": -0.003125549944558726,
+      "endDateTime": "2026-12-30T17:21:32+03:30",
+      "fetchedAt": "2026-12-30T13:51:48.776Z",
+      "checkedAt": "2026-12-30T13:51:48.776Z",
       "error": null
     },
     "bitumen": {
@@ -34,12 +34,12 @@ window.__PRICES__ = {
       "change": -32451,
       "changePercent": -0.034653174592156985,
       "endDateTime": "2026-12-30T17:19:45+03:30",
-      "fetchedAt": "2026-12-30T13:50:48.848Z",
-      "checkedAt": "2026-12-30T13:50:48.848Z",
+      "fetchedAt": "2026-12-30T13:51:48.776Z",
+      "checkedAt": "2026-12-30T13:51:48.776Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-30T13:50:48.848Z",
+  "lastCheckedAt": "2026-12-30T13:51:48.776Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
@@ -51,7 +51,7 @@ window.__PRICES__ = {
     {
       "key": "gold",
       "ok": true,
-      "price": 33388000,
+      "price": 33409990,
       "changed": true
     },
     {
