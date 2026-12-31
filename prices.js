@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-31T10:29:49.056Z",
+  "updatedAt": "2026-12-31T10:30:48.886Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4158000,
-      "change": 43128,
-      "changePercent": 0.010481006456579938,
-      "endDateTime": "2026-12-31T13:58:54+03:30",
-      "fetchedAt": "2026-12-31T10:29:49.056Z",
-      "checkedAt": "2026-12-31T10:29:49.056Z",
+      "price": 4169990,
+      "change": 55118,
+      "changePercent": 0.01339482734821399,
+      "endDateTime": "2026-12-31T13:59:46+03:30",
+      "fetchedAt": "2026-12-31T10:30:48.886Z",
+      "checkedAt": "2026-12-31T10:30:48.886Z",
       "error": null
     },
     "gold": {
@@ -21,9 +21,9 @@ window.__PRICES__ = {
       "price": 33510000,
       "change": 20718,
       "changePercent": 0.0006186456908810407,
-      "endDateTime": "2026-12-31T13:59:39+03:30",
-      "fetchedAt": "2026-12-31T10:29:49.056Z",
-      "checkedAt": "2026-12-31T10:29:49.056Z",
+      "endDateTime": "2026-12-31T13:59:59+03:30",
+      "fetchedAt": "2026-12-31T10:30:48.886Z",
+      "checkedAt": "2026-12-31T10:30:48.886Z",
       "error": null
     },
     "bitumen": {
@@ -35,17 +35,17 @@ window.__PRICES__ = {
       "changePercent": 0.016194149231909157,
       "endDateTime": "2026-12-31T13:59:32+03:30",
       "fetchedAt": "2026-12-31T10:29:49.056Z",
-      "checkedAt": "2026-12-31T10:29:49.056Z",
+      "checkedAt": "2026-12-31T10:30:48.886Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-31T10:29:49.056Z",
+  "lastCheckedAt": "2026-12-31T10:30:48.886Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4158000,
+      "price": 4169990,
       "changed": true
     },
     {
@@ -58,7 +58,7 @@ window.__PRICES__ = {
       "key": "bitumen",
       "ok": true,
       "price": 923000,
-      "changed": true
+      "changed": false
     }
   ]
 };
