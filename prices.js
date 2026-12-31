@@ -1,17 +1,17 @@
 // Auto-generated — do not edit manually
 window.__PRICES__ = {
-  "updatedAt": "2026-12-31T10:56:48.740Z",
+  "updatedAt": "2026-12-31T10:57:48.825Z",
   "assets": {
     "silver": {
       "id": "35945",
       "name": "گواهی سپرده پیوسته شمش نقره 999.9",
       "ok": true,
-      "price": 4160000,
-      "change": 45128,
-      "changePercent": 0.010967048306727402,
-      "endDateTime": "2026-12-31T14:26:31+03:30",
-      "fetchedAt": "2026-12-31T10:56:48.740Z",
-      "checkedAt": "2026-12-31T10:56:48.740Z",
+      "price": 4158200,
+      "change": 43328,
+      "changePercent": 0.010529610641594684,
+      "endDateTime": "2026-12-31T14:27:00+03:30",
+      "fetchedAt": "2026-12-31T10:57:48.825Z",
+      "checkedAt": "2026-12-31T10:57:48.825Z",
       "error": null
     },
     "gold": {
@@ -23,7 +23,7 @@ window.__PRICES__ = {
       "changePercent": -0.001170284869051537,
       "endDateTime": "2026-12-31T14:26:22+03:30",
       "fetchedAt": "2026-12-31T10:56:48.740Z",
-      "checkedAt": "2026-12-31T10:56:48.740Z",
+      "checkedAt": "2026-12-31T10:57:48.825Z",
       "error": null
     },
     "bitumen": {
@@ -33,26 +33,26 @@ window.__PRICES__ = {
       "price": 933000,
       "change": 24709,
       "changePercent": 0.027203836655873503,
-      "endDateTime": "2026-12-31T14:26:41+03:30",
-      "fetchedAt": "2026-12-31T10:56:48.740Z",
-      "checkedAt": "2026-12-31T10:56:48.740Z",
+      "endDateTime": "2026-12-31T14:27:42+03:30",
+      "fetchedAt": "2026-12-31T10:57:48.825Z",
+      "checkedAt": "2026-12-31T10:57:48.825Z",
       "error": null
     }
   },
-  "lastCheckedAt": "2026-12-31T10:56:48.740Z",
+  "lastCheckedAt": "2026-12-31T10:57:48.825Z",
   "lastCheckOk": true,
   "lastCheckResults": [
     {
       "key": "silver",
       "ok": true,
-      "price": 4160000,
+      "price": 4158200,
       "changed": true
     },
     {
       "key": "gold",
       "ok": true,
       "price": 33450090,
-      "changed": true
+      "changed": false
     },
     {
       "key": "bitumen",
