@@ -1,0 +1,54 @@
+name: Fetch AloNews Telegram feed
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alonews-feed
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch public Telegram channel
+        run: python scripts/fetch-alonews.py
+
+      - name: Commit updated news snapshot
+        run: |
+          if git diff --quiet -- alonews-news.json; then
+            echo "News snapshot unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add alonews-news.json
+          git commit -m "news: update AloNews Telegram feed"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if git rebase origin/main && git push origin HEAD:main; then
+              echo "AloNews snapshot published."
+              exit 0
+            fi
+            git rebase --abort || true
+            sleep 2
+          done
+          echo "Unable to publish AloNews snapshot."
+          exit 1
