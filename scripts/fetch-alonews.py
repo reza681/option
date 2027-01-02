@@ -13,9 +13,9 @@ OUT = Path("alonews-news.json")
 MAX_ITEMS = 30
 
 def decode_text(value):
-    value = re.sub(r"<br\\s*/?>|</p>", " ", value, flags=re.I)
+    value = re.sub(r"<br\s*/?>|</p>", " ", value, flags=re.I)
     value = re.sub(r"<[^>]*>", " ", value)
-    return re.sub(r"\\s+", " ", html.unescape(value)).strip()
+    return re.sub(r"\s+", " ", html.unescape(value)).strip()
 
 def fetch():
     request = urllib.request.Request(URL, headers={
@@ -28,13 +28,13 @@ def fetch():
         raise RuntimeError("Telegram response too large")
     page = body.decode("utf-8", errors="replace")
 
-    matches = list(re.finditer(r'data-post=["\\'](alonews/\\d+)["\\']', page))
+    matches = list(re.finditer(r"""data-post=["'](alonews/\d+)["']""", page))
     posts = []
     for i, match in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(page)
         segment = page[match.end():end]
         found = re.search(
-            r'tgme_widget_message_text[^>]*>([\\s\\S]*?)</div>',
+            r"tgme_widget_message_text[^>]*>([\s\S]*?)</div>",
             segment, re.I
         )
         if not found:
@@ -68,7 +68,7 @@ def fetch():
 if __name__ == "__main__":
     try:
         snapshot = fetch()
-        OUT.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        OUT.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Published {len(snapshot['news'])} AloNews posts.")
     except Exception as exc:
         print(f"AloNews fetch failed: {exc}", file=sys.stderr)
