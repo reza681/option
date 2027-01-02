@@ -19,6 +19,69 @@ const REPO = "option";
 const WORKFLOW = "prices.yml";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/dispatches`;
 
+const ALONEWS_KV_KEY = "alonews:latest:v1";
+const ALONEWS_REFRESH_LOCK_KEY = "alonews:refresh-lock:v1";
+
+function decodeTelegramText(value) {
+  return String(value || "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/p>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function refreshAndStoreAlonews(env) {
+  if (!env.TGJU_NEWS_KV) throw new Error("TGJU_NEWS_KV is not configured");
+  const response = await fetch("https://t.me/s/alonews", {
+    headers: {
+      "Accept": "text/html",
+      "User-Agent": "Mozilla/5.0 (compatible; AloNewsTicker/1.0)",
+    },
+    cf: { cacheTtl: 0 },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("Telegram preview HTTP " + response.status);
+  const html = await response.text();
+  if (html.length > 5000000) throw new Error("Telegram preview response is too large");
+
+  const posts = [];
+  const postPattern = /data-post="(alonews\/\d+)"/g;
+  const matches = [...html.matchAll(postPattern)];
+  for (let i = 0; i < matches.length; i++) {
+    const start = matches[i].index + matches[i][0].length;
+    const end = i + 1 < matches.length ? matches[i + 1].index : html.length;
+    const segment = html.slice(start, end);
+    const textMatch = segment.match(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/i);
+    if (!textMatch) continue;
+    const title = decodeTelegramText(textMatch[1]).slice(0, 500);
+    if (!title) continue;
+    posts.push({ title, url: "https://t.me/" + matches[i][1] });
+  }
+
+  const unique = [];
+  const seen = new Set();
+  for (const item of posts.reverse()) {
+    if (seen.has(item.url)) continue;
+    seen.add(item.url);
+    unique.push(item);
+    if (unique.length >= 30) break;
+  }
+  if (!unique.length) throw new Error("No public AloNews posts could be parsed from Telegram");
+  const snapshot = { news: unique, fetchedAt: new Date().toISOString(), source: "telegram-public-preview" };
+  await env.TGJU_NEWS_KV.put(ALONEWS_KV_KEY, JSON.stringify(snapshot), { expirationTtl: 86400 });
+  return snapshot;
+}
+
+
 const POSITIONS_OWNER = "reza681";
 const POSITIONS_REPO = "option1";
 const POSITIONS_PATH = "data.json";
