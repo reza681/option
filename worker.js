@@ -1464,6 +1464,9 @@ export default {
         })
       );
     }
+    if (scheduledMinute % 10 === 0) {
+      ctx.waitUntil(refreshAndStoreAlonews(env).catch(error => console.error("Scheduled AloNews refresh failed:", error)));
+    }
   },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -1570,6 +1573,26 @@ export default {
       }
     }
 
+    if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "alonews-news") {
+      try {
+        if (!env.TGJU_NEWS_KV) return json({ news: [], status:"not-configured", message:"مخزن اخبار هنوز به Worker متصل نشده است." },200,cors);
+        let snapshot = await env.TGJU_NEWS_KV.get(ALONEWS_KV_KEY,"json");
+        const valid = snapshot && Array.isArray(snapshot.news) && snapshot.news.length;
+        const fetchedAt = valid ? Date.parse(snapshot.fetchedAt || "") : NaN;
+        if (!valid || !Number.isFinite(fetchedAt) || Date.now()-fetchedAt > 1200000) {
+          const lock = await env.TGJU_NEWS_KV.get(ALONEWS_REFRESH_LOCK_KEY);
+          if (!lock) {
+            await env.TGJU_NEWS_KV.put(ALONEWS_REFRESH_LOCK_KEY,String(Date.now()),{expirationTtl:120});
+            try { snapshot = await refreshAndStoreAlonews(env); } catch(error) { console.error("AloNews on-demand refresh failed:",error); }
+          }
+        }
+        if (!snapshot || !Array.isArray(snapshot.news) || !snapshot.news.length) return json({news:[],status:"warming",message:"خبرهای الونیوز هنوز دریافت نشده‌اند؛ کمی بعد دوباره تلاش کنید."},200,cors);
+        return new Response(JSON.stringify(snapshot),{status:200,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...cors}});
+      } catch(error) {
+        console.error("Could not read AloNews cache:",error);
+        return json({news:[],status:"cache-error",message:"فعلاً امکان خواندن آرشیو اخبار الونیوز وجود ندارد."},200,cors);
+      }
+    }
     // Serve the stored snapshot. If it is missing/stale, one request seeds the cache.
     if (request.method === "GET" && new URL(request.url).searchParams.get("action") === "tgju-news") {
       try {
