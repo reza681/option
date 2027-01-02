@@ -1,6 +1,13 @@
 name: Fetch AloNews Telegram feed
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/fetch-alonews.py"
+      - ".github/workflows/alonews.yml"
+      - "index.html"
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
