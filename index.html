@@ -191,7 +191,7 @@ body{padding-top:122px}
 <script>
 (function(){
  const win=document.getElementById("alonews-news-window"), track=document.getElementById("alonews-news-track"), status=document.getElementById("alonews-news-status");
- const endpoint="https://portfolio-price-refresh.rezaabdolahi10.workers.dev/?action=alonews-news";
+ const endpoint="https://raw.githubusercontent.com/reza681/option/main/alonews-news.json";
  let loading=false, timer=null, hasNews=false;
  function show(message){win.classList.remove("is-ready");track.replaceChildren();status.textContent=message;}
  function again(ms){if(timer)clearTimeout(timer);timer=setTimeout(load,ms);}
