@@ -17,6 +17,15 @@ h1{font-size:25px;margin:0 0 10px;font-weight:800}.subtitle{font-size:14px;color
 @media(max-width:980px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));max-width:700px}}
 @media(max-width:720px){.cards{grid-template-columns:1fr;max-width:390px}.card{min-height:190px}.subtitle{margin-bottom:25px}body{align-items:flex-start;padding-top:48px}}
 
+/* AloNews ticker below TGJU */
+body{padding-top:122px}
+#alonews-news-ticker{top:46px;background:#102b46;color:#fff;border-bottom-color:#183c5e}
+#alonews-news-ticker .news-ticker-label{color:#fff;border-left-color:#31516d;min-width:105px}
+#alonews-news-ticker .news-ticker-label .live-dot{background:#35c58a;box-shadow:0 0 0 3px #35c58a24}
+#alonews-news-ticker .news-ticker-item{color:#f0f6fc}
+#alonews-news-ticker .news-ticker-item:hover{color:#7dd3fc}
+#alonews-news-ticker .news-ticker-item:before{background:#35c58a}
+@media(max-width:600px){body{padding-top:112px}#alonews-news-ticker{top:42px}#alonews-news-ticker .news-ticker-label{min-width:78px;padding:0 9px}}
 /* TGJU live news ticker */
 body{padding-top:76px}
 .news-ticker{position:fixed;top:0;left:0;right:0;z-index:1000;height:46px;display:flex;align-items:center;gap:0;background:#f7f7f7;color:#252525;border-bottom:1px solid #e6e6e6;box-shadow:0 2px 8px #0000000a;direction:rtl;font-size:13px}
@@ -61,6 +70,13 @@ body{padding-top:76px}
   <div class="news-ticker-window" id="tgju-news-window">
     <span class="news-ticker-status" id="tgju-news-status">در حال بارگذاری خبرها…</span>
     <div class="news-ticker-track" id="tgju-news-track" aria-live="off"></div>
+  </div>
+</div>
+<div class="news-ticker" id="alonews-news-ticker" aria-label="اخبار الونیوز">
+  <div class="news-ticker-label"><span class="live-dot"></span><span>اخبار الونیوز</span></div>
+  <div class="news-ticker-window" id="alonews-news-window">
+    <span class="news-ticker-status" id="alonews-news-status">در حال بارگذاری خبرها…</span>
+    <div class="news-ticker-track" id="alonews-news-track" aria-live="off"></div>
   </div>
 </div>
 <main class="wrap">
@@ -166,6 +182,34 @@ body{padding-top:76px}
 
   showStatus("در حال آماده‌سازی خبرها…");
   loadNews();
+})();
+</script>
+<script>
+(function(){
+ const win=document.getElementById("alonews-news-window"), track=document.getElementById("alonews-news-track"), status=document.getElementById("alonews-news-status");
+ const endpoint="https://portfolio-price-refresh.rezaabdolahi10.workers.dev/?action=alonews-news";
+ let loading=false, timer=null, hasNews=false;
+ function show(message){win.classList.remove("is-ready");track.replaceChildren();status.textContent=message;}
+ function again(ms){if(timer)clearTimeout(timer);timer=setTimeout(load,ms);}
+ function safeLink(raw){try{const u=new URL(raw,"https://t.me/alonews");return u.protocol==="https:"&&u.hostname==="t.me"&&/^\/alonews\/\d+$/.test(u.pathname)?u.href:"https://t.me/alonews";}catch(_){return "https://t.me/alonews";}}
+ function render(items){
+  const base=items.map(item=>{const a=document.createElement("a");a.className="news-ticker-item";a.href=safeLink(item.url||"");a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(item.title||"").slice(0,500);return a;});
+  track.replaceChildren(...base.map(n=>n.cloneNode(true)));
+  const one=Math.max(1,track.scrollWidth), view=Math.max(1,win.clientWidth);let count=Math.max(2,Math.ceil(view*2/one));if(count%2)count++;
+  for(let i=1;i<count;i++)base.forEach(n=>track.appendChild(n.cloneNode(true)));
+  track.style.animationDuration=Math.max(35,Math.min(180,(track.scrollWidth/2)/55))+"s";win.classList.add("is-ready");hasNews=true;
+ }
+ async function load(){
+  if(loading)return;loading=true;
+  try{
+   const res=await fetch(endpoint,{cache:"no-store",headers:{Accept:"application/json"}});if(!res.ok)throw Error("HTTP "+res.status);
+   const data=await res.json(),items=Array.isArray(data.news)?data.news.filter(x=>x&&typeof x.title==="string"&&x.title.trim()):[];
+   if(!items.length){if(!hasNews)show(data.message||"خبرهای الونیوز هنوز آماده نشده است.");again(data.status==="not-configured"?60000:15000);return;}
+   render(items);again(300000);
+  }catch(e){if(!hasNews)show("ارتباط با آرشیو اخبار الونیوز برقرار نشد؛ تلاش دوباره انجام می‌شود…");again(30000);}
+  finally{loading=false;}
+ }
+ show("در حال آماده‌سازی خبرهای الونیوز…");load();
 })();
 </script>
 
